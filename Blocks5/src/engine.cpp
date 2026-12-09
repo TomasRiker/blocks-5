@@ -2021,8 +2021,10 @@ void Engine::runRendererSelfTest()
 	{
 		bool works = false;
 #ifndef __EMSCRIPTEN__
-		works = attachStencil(1) == GL_FRAMEBUFFER_COMPLETE_EXT;
+		const GLenum status = attachStencil(1);
 		while(glGetError() != GL_NO_ERROR) {}
+		works = status == GL_FRAMEBUFFER_COMPLETE_EXT;
+		if(!works) printfLog("  Renderer: a stencil buffer of its own leaves the frame buffer incomplete (0x%x).\n", static_cast<unsigned>(status));
 		works = works && renderer.stencilWorks(screenSize);
 		if(works) printfLog("- WARNING: Renderer: the packed depth-stencil does not work here; a stencil buffer of its own does.\n");
 		else

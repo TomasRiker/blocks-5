@@ -522,12 +522,24 @@ int Renderer::selfTest(const Vec2i& size)
 
 namespace
 {
-	// One pixel of the bound target, in the game's pixels, y down.
-	bool pixelIs(const Vec2i& size, int x, int y, int r, int g, int b)
+	// The whole target in one read, as selfTest() reads it: a driver may
+	// get a one-pixel glReadPixels wrong where the whole frame comes back
+	// right, and a probe that disagrees with the self-test is no probe.
+	void readTarget(const Vec2i& size, std::vector<uchar>* p_frame)
 	{
-		uchar px[4] = {0, 0, 0, 0};
+		p_frame->assign(size.x * size.y * 4, 0);
 		glPixelStorei(GL_PACK_ALIGNMENT, 1);
-		glReadPixels(x, size.y - 1 - y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+		glReadPixels(0, 0, size.x, size.y, GL_RGBA, GL_UNSIGNED_BYTE, &(*p_frame)[0]);
+	}
+
+	// One pixel of a read target, in the game's pixels, y down.
+	const uchar* pixelAt(const std::vector<uchar>& frame, const Vec2i& size, int x, int y)
+	{
+		return &frame[((size.y - 1 - y) * size.x + x) * 4];
+	}
+
+	bool pixelIs(const uchar* px, int r, int g, int b)
+	{
 		return abs(px[0] - r) <= TOLERANCE && abs(px[1] - g) <= TOLERANCE && abs(px[2] - b) <= TOLERANCE;
 	}
 }
@@ -545,12 +557,17 @@ bool Renderer::batchWorks(const Vec2i& size)
 		rect(Vec2f(x, y), Vec2f(x + 1.0f, y + 1.0f), (i & 1) ? Vec4f(1.0f, 1.0f, 0.0f, 1.0f) : Vec4f(1.0f, 0.0f, 1.0f, 1.0f));
 	}
 	frameEnd();
+	std::vector<uchar> frame;
+	readTarget(size, &frame);
 	const uint checks[4] = {0, quadLimit - 1, quadLimit, count - 1};
 	bool ok = true;
-	for(int k = 0; k < 4 && ok; k++)
+	for(int k = 0; k < 4; k++)
 	{
 		const uint i = checks[k];
-		ok = pixelIs(size, static_cast<int>(i % w), static_cast<int>(100 + i / w), 255, (i & 1) ? 255 : 0, (i & 1) ? 0 : 255);
+		const uchar* px = pixelAt(frame, size, static_cast<int>(i % w), static_cast<int>(100 + i / w));
+		if(pixelIs(px, 255, (i & 1) ? 255 : 0, (i & 1) ? 0 : 255)) continue;
+		printfLog("  Renderer: a draw of %u quads: quad %u is %d %d %d.\n", quadLimit, i, px[0], px[1], px[2]);
+		ok = false;
 	}
 	clear(Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
 	return ok;
@@ -586,7 +603,16 @@ bool Renderer::stencilWorks(const Vec2i& size)
 		rect(Vec2f(310.0f, 10.0f), Vec2f(340.0f, 30.0f), Vec4f(0.0f, 1.0f, 0.0f, 1.0f));
 	}
 	frameEnd();
-	const bool ok = pixelIs(size, 325, 20, 0, 255, 0) && pixelIs(size, 335, 20, 51, 102, 153);
+	std::vector<uchar> frame;
+	readTarget(size, &frame);
+	const uchar* p_in = pixelAt(frame, size, 325, 20);
+	const uchar* p_out = pixelAt(frame, size, 335, 20);
+	const bool ok = pixelIs(p_in, 0, 255, 0) && pixelIs(p_out, 51, 102, 153);
+	if(!ok)
+	{
+		printfLog("  Renderer: stencil test: written %d %d %d, not written %d %d %d.\n",
+				  p_in[0], p_in[1], p_in[2], p_out[0], p_out[1], p_out[2]);
+	}
 	clear(Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
 	return ok;
 }
