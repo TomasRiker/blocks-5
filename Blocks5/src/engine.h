@@ -122,6 +122,8 @@ public:
 	// The framebuffer the game renders into: always 640x480, whatever the
 	// window size. Every calculation in screen coordinates stays valid.
 	void createFrameBuffer();
+	void runRendererSelfTest();
+	GLenum attachStencil(int way);
 	void destroyFrameBuffer();
 	void bindFrameBuffer();      // target = framebuffer, viewport 640x480
 	void unbindFrameBuffer();    // target = window

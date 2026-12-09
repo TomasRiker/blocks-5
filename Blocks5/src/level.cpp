@@ -718,19 +718,26 @@ void Level::render()
 	// the stencil - the light mask masks colour, the star wipe clears its own.
 	if(renderLayersPresent & (RL_LAVA_EDGE | RL_LAVA_BACK | RL_LAVA_FRONT))
 	{
-		Texture* p_lavaEdges = Manager<Texture>::inst().request("lava_edges.png");
-		renderer.setTexture(p_lavaEdges->ref());
-		renderer.clearStencil();
+		// Where the driver has no working stencil the lava goes without its
+		// rounded edges rather than leaving it to whatever the test does.
+		const bool masked = renderer.hasStencil();
+		if(masked)
 		{
-			Renderer::DiscardTransparentScope discard;
-			Renderer::StencilWriteScope write(1);
-			Renderer::ColorMaskScope mask(false, false, false, false);
-			renderObjects(RL_LAVA_EDGE, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
+			Texture* p_lavaEdges = Manager<Texture>::inst().request("lava_edges.png");
+			renderer.setTexture(p_lavaEdges->ref());
+			renderer.clearStencil();
+			{
+				Renderer::DiscardTransparentScope discard;
+				Renderer::StencilWriteScope write(1);
+				Renderer::ColorMaskScope mask(false, false, false, false);
+				renderObjects(RL_LAVA_EDGE, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
+			}
+			p_lavaEdges->release();
 		}
-		p_lavaEdges->release();
 
 		// render the lava
-		Renderer::StencilTestScope test(0);
+		// A reference of -1 is no test at all.
+		Renderer::StencilTestScope test(masked ? 0 : -1);
 		renderer.setTexture(p_lava[0]->ref());
 		renderObjects(RL_LAVA_BACK, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
 		renderer.setBlend(BM_ADDITIVE);

@@ -73,6 +73,16 @@ public:
 	// where the program will not link.
 	void init();
 
+	// Logs each known pattern that reads back wrong; returns how many.
+	int selfTest(const Vec2i& size);
+	// The most quads a draw holds, halved until a draw of it reads back right.
+	void fitBatchToDriver(const Vec2i& size);
+	bool stencilWorks(const Vec2i& size);
+	void setStencilAvailable(bool on) { stencilAvailable = on; }
+	bool hasStencil() const { return stencilAvailable; }
+	// A point through the current transform, as a corner handed in is.
+	Vec2f transformed(const Vec2f& p) const;
+
 	// Per frame: the frame's projection, the stack on the identity, no
 	// scissor.
 	void frameBegin(const Vec2i& size);
@@ -259,6 +269,7 @@ public:
 
 	// -flushall: a flush after every quad.
 	void setFlushAll(bool on) { flushAll = on; }
+	bool isFlushAll() const { return flushAll; }
 
 private:
 	Renderer();
@@ -361,6 +372,9 @@ private:
 
 	Stats counters;
 	bool flushAll;
+	uint quadLimit;
+	bool stencilAvailable;
+	bool batchWorks(const Vec2i& size);
 };
 
 #endif
