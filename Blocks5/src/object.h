@@ -108,6 +108,11 @@ public:
 	const Vec2f& getRealShownPosition() const;
 	Vec2i getShownPosition() const;
 	Vec2i getShownPositionInPixels() const;
+
+	// Where the object is drawn: the shown position, smoothed into an even
+	// pace while it moves step after step (updateGlide). Only for drawing.
+	Vec2f getDrawnPosition() const;
+	Vec2i getDrawnPositionInPixels() const;
 	uint getFlags() const;
 	void setFlags(uint flags);
 
@@ -184,6 +189,10 @@ public:
 
 protected:
 	void handleSliding();
+	void resetGlide();
+	void updateGlide(const Vec2f& drawnBefore,
+					 float i);
+	Vec2f glidePoint(float behind) const;
 
 	// Enters this object's sprites into sprites. It is always called with an
 	// empty list: never clear it yourself and never chain to the base class,
@@ -197,6 +206,21 @@ protected:
 	std::string type;
 	Vec2i position;
 	Vec2f shownPosition;
+
+	// The drawn position's state (updateGlide in object.cpp). The offset is
+	// kept rather than the position itself, so an object that is never
+	// updated is drawn where it is shown.
+	enum { GLIDE_TRAIL = 4 };
+	enum GlideMode { GLIDE_FOLLOW, GLIDE_RUN, GLIDE_STOP };
+	GlideMode glideMode;
+	Vec2f glideOffset;
+	Vec2f glideCorrection;
+	Vec2i glideTrail[GLIDE_TRAIL];
+	int glideSinceStep;
+	float glideInterval;
+	float glideBehind;
+	float glideSpeed;
+	float glideDecay;
 	uint flags;
 	int depth;
 	bool ghost;

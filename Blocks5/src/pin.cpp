@@ -131,7 +131,7 @@ const Vec2i& Pin::getPosition() const
 
 Vec2i Pin::getScreenPosition() const
 {
-	return p_object->getShownPositionInPixels() + p_object->transformToScreen(position);
+	return p_object->getDrawnPositionInPixels() + p_object->transformToScreen(position);
 }
 
 PinType Pin::getType() const

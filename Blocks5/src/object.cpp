@@ -41,6 +41,20 @@ extern const float BEAM_DRAW_OFFSET = 0.5f;
 // an effect.
 static const float CONVERSION_GHOST = 0.22f;
 
+// The drawn position (updateGlide). A step whose start finds the object still
+// at least GLIDE_MIN_LAG cells short of the cell it is leaving continues a
+// movement, anything later is a step of its own and keeps the shown easing.
+// GLIDE_STOP_LAG is the least distance, in ticks at the run's pace, that the
+// drawn position keeps behind the logical one when the next step is due: what
+// is left there when no step comes is the stop, so the larger it is, the
+// softer the stop and the further behind the drawing walks. GLIDE_PACE_WEIGHT
+// is the share the latest interval between steps has in the expected one,
+// below 1 so that an enemy's uneven steps still make an even walk. All three
+// are taste.
+static const float GLIDE_MIN_LAG = 0.05f;
+static const float GLIDE_STOP_LAG = 1.5f;
+static const float GLIDE_PACE_WEIGHT = 0.5f;
+
 int Object::nextFallingDepth = 1000000;
 
 Object::Object(Level& level,
@@ -85,6 +99,14 @@ Object::Object(Level& level,
 	slideDir = -1;
 	slideMove = false;
 	onConveyorBelt = 0;
+	glideMode = GLIDE_FOLLOW;
+	glideOffset = glideCorrection = Vec2f(0.0f, 0.0f);
+	for(int k = 0; k < GLIDE_TRAIL; k++) glideTrail[k] = position;
+	glideSinceStep = 1000;
+	glideInterval = 0.0f;
+	glideBehind = 0.0f;
+	glideSpeed = 0.0f;
+	glideDecay = 0.0f;
 }
 
 Object::~Object()
@@ -107,7 +129,7 @@ void Object::render(RenderLayer layer,
 		if(layer == RL_WIRE) renderer.translate(static_cast<float>(offset.x), static_cast<float>(offset.y));
 		else
 		{
-			Vec2i sp = getShownPositionInPixels() + offset;
+			Vec2i sp = getDrawnPositionInPixels() + offset;
 			renderer.translate(static_cast<float>(sp.x), static_cast<float>(sp.y));
 		}
 
@@ -156,7 +178,7 @@ void Object::render(RenderLayer layer,
 				float t = 1.0f - deathCountDown;
 				if(t > 1.0f) t = 1.0f;
 				const float e = powf(t, COLLECT_EASE);
-				const Vec2f d = (collectTarget - shownPosition) * 16.0f * e;
+				const Vec2f d = (collectTarget - getDrawnPosition()) * 16.0f * e;
 				const float f = 1.0f - (1.0f - COLLECT_SHRINK) * e;
 
 				// About the cell's centre, not the matrix's corner, so the
@@ -365,6 +387,7 @@ void Object::update()
 	}
 
 	// update the shown position
+	const Vec2f drawnBefore = getDrawnPosition();
 	float i;
 	if(level.isElectricityOn() && level.getElevatorAt(position)) i = 0.12f;
 	else i = interpolation;
@@ -392,6 +415,8 @@ void Object::update()
 		shownPosition = shownPosition * (1.0f - i) + Vec2f(position) * i;
 	}
 
+	updateGlide(drawnBefore, i);
+
 	// run the death countdown down
 	if(newDeathTime != -1 && level.time >= newDeathTime)
 	{
@@ -408,7 +433,7 @@ void Object::update()
 	if(collectFlight)
 	{
 		const Object* p_collector = level.getObjectByUID(collectorUID);
-		if(p_collector) collectTarget = p_collector->shownPosition;
+		if(p_collector) collectTarget = p_collector->getDrawnPosition();
 		else collectorUID = 0;
 	}
 
@@ -982,6 +1007,7 @@ void Object::loadExtendedAttributes(TiXmlElement* p_element)
 	// position the preset warped the object to.
 	p_element->QueryFloatAttribute("shownPositionX", &shownPosition.x);
 	p_element->QueryFloatAttribute("shownPositionY", &shownPosition.y);
+	resetGlide();
 }
 
 void Object::frameBegin()
@@ -1026,7 +1052,7 @@ void Object::beginCollectFlight(const Object* p_collector)
 {
 	collectFlight = true;
 	collectorUID = p_collector->getUID();
-	collectTarget = p_collector->shownPosition;
+	collectTarget = p_collector->getDrawnPosition();
 }
 
 void Object::disappear(float duration)
@@ -1136,6 +1162,7 @@ void Object::moveTo(const Vec2i& position)
 void Object::warpTo(const Vec2i& position)
 {
 	this->position = this->shownPosition = position;
+	resetGlide();
 	level.hashObject(this);
 }
 
@@ -1171,6 +1198,142 @@ Vec2i Object::getShownPosition() const
 Vec2i Object::getShownPositionInPixels() const
 {
 	return Vec2f(0.5f, 0.5f) + shownPosition * 16.0f;
+}
+
+Vec2f Object::getDrawnPosition() const
+{
+	return shownPosition + glideOffset;
+}
+
+Vec2i Object::getDrawnPositionInPixels() const
+{
+	return Vec2f(0.5f, 0.5f) + getDrawnPosition() * 16.0f;
+}
+
+void Object::resetGlide()
+{
+	glideMode = GLIDE_FOLLOW;
+	glideOffset = glideCorrection = Vec2f(0.0f, 0.0f);
+	for(int k = 0; k < GLIDE_TRAIL; k++) glideTrail[k] = position;
+	glideSinceStep = 1000;
+	glideInterval = 0.0f;
+	glideBehind = glideSpeed = glideDecay = 0.0f;
+}
+
+// The point behind cells back along the way the object came: glideTrail[0] is
+// where it is, every further entry one step earlier.
+Vec2f Object::glidePoint(float behind) const
+{
+	int k = static_cast<int>(behind);
+	if(k > GLIDE_TRAIL - 2) k = GLIDE_TRAIL - 2;
+	const float f = behind - static_cast<float>(k);
+	return Vec2f(glideTrail[k]) + Vec2f(glideTrail[k + 1] - glideTrail[k]) * f;
+}
+
+// The shown position eases into every step, fast at its start and slow at its
+// end, so a walk of many steps visibly pulses. The drawn position goes the
+// same way at an even pace instead, and nothing but drawing reads it.
+//
+// Between steps it FOLLOWs the shown position, so a lone step looks as it
+// always did. A step that comes while the object is still under way starts or
+// continues a RUN: the drawn position moves along the cells the object
+// passed (the trail, so it turns corners where the object did rather than
+// cutting them like the shown position) at a speed planned at each step to
+// arrive, when the next step is due, about as far behind as the shown
+// position will be. If no step comes then it STOPs, slowing down by a
+// constant factor per tick that ends exactly on the cell, and follows again.
+// Whatever the trail cannot account for - the corner the shown position cut
+// before a run began - is a correction that dies away like the easing.
+void Object::updateGlide(const Vec2f& drawnBefore,
+						 float i)
+{
+	// Only -1 is used outside (0, 1), for an even pace of its own.
+	const float decay = (i > 0.0f && i < 1.0f) ? 1.0f - i : 0.0f;
+
+	if(glideSinceStep < 1000) glideSinceStep++;
+
+	const Vec2i step = position - glideTrail[0];
+	if(!step.isZero())
+	{
+		// A jump, a teleport or a fall is drawn just as it is shown.
+		if(abs(step.x) + abs(step.y) != 1 || decay == 0.0f || teleporting != 0.0f || falling != 0.0f)
+		{
+			resetGlide();
+			return;
+		}
+
+		const float interval = static_cast<float>(glideSinceStep);
+		glideSinceStep = 0;
+		for(int k = GLIDE_TRAIL - 1; k > 0; k--) glideTrail[k] = glideTrail[k - 1];
+		glideTrail[0] = position;
+
+		if(glideMode != GLIDE_FOLLOW || (drawnBefore - Vec2f(glideTrail[1])).length() >= GLIDE_MIN_LAG)
+		{
+			// Where on the new trail the drawn position is. A projection
+			// rather than the old distance plus one, because it also gets a
+			// step back right, and a run starting from the shown position.
+			float bestDistSq = -1.0f;
+			for(int k = 0; k < GLIDE_TRAIL - 1; k++)
+			{
+				const Vec2f a(glideTrail[k]);
+				const Vec2f ab = Vec2f(glideTrail[k + 1]) - a;
+				const float lenSq = ab.lengthSq();
+				float t = 0.0f;
+				if(lenSq > 0.0f)
+				{
+					t = ((drawnBefore - a) ^ ab) / lenSq;
+					if(t < 0.0f) t = 0.0f;
+					else if(t > 1.0f) t = 1.0f;
+				}
+
+				const float distSq = (drawnBefore - (a + ab * t)).lengthSq();
+				if(bestDistSq < 0.0f || distSq < bestDistSq)
+				{
+					bestDistSq = distSq;
+					glideBehind = static_cast<float>(k) + t;
+				}
+			}
+
+			glideCorrection = drawnBefore - glidePoint(glideBehind);
+
+			if(glideMode == GLIDE_RUN) glideInterval += GLIDE_PACE_WEIGHT * (interval - glideInterval);
+			else glideInterval = interval;
+
+			// How far behind the shown position will be when the next step
+			// is due, and never so little that the stop would be abrupt.
+			const float shownLag = (Vec2f(position) - shownPosition).length() * powf(decay, glideInterval - 1.0f);
+			const float stopLag = GLIDE_STOP_LAG * glideBehind / (glideInterval + GLIDE_STOP_LAG);
+			const float targetLag = shownLag > stopLag ? shownLag : stopLag;
+			glideSpeed = (glideBehind - targetLag) / glideInterval;
+			if(glideSpeed < 0.0f) glideSpeed = 0.0f;
+			glideMode = GLIDE_RUN;
+		}
+	}
+
+	if(glideMode == GLIDE_FOLLOW)
+	{
+		// The shown position closes in on the cell by the same factor, so
+		// a drawn position already there stays there.
+		glideOffset *= decay;
+		return;
+	}
+
+	// Half a tick of slack, since the expected interval is an average.
+	if(glideMode == GLIDE_RUN && static_cast<float>(glideSinceStep) + 0.5f >= glideInterval)
+	{
+		// v, vk, vk^2 ... adds up to exactly glideBehind.
+		glideDecay = glideBehind / (glideBehind + glideSpeed);
+		glideMode = GLIDE_STOP;
+	}
+
+	if(glideMode == GLIDE_STOP) glideSpeed *= glideDecay;
+	glideBehind -= glideSpeed;
+	if(glideBehind < 0.0f) glideBehind = 0.0f;
+
+	glideCorrection *= decay;
+	glideOffset = glidePoint(glideBehind) + glideCorrection - shownPosition;
+
+	if(glideMode == GLIDE_STOP && glideBehind < 0.002f) glideMode = GLIDE_FOLLOW;
 }
 
 uint Object::getFlags() const

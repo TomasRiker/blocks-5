@@ -92,6 +92,14 @@ pressed, and the two counters at the bottom left give the same one when a diamon
 `GS_Game`'s HUD pass draws the preset a second time under the same additive blend. The two constants live in
 `object.cpp` and are `extern` so the icons cannot drift away from the objects.
 
+**Three positions, and only two are the game's.** `position` is the cell, `shownPosition` eases towards it
+once a tick and is read by the logic too (collecting, the beams' hit tests, the elevator snap, the
+sort), and the *drawn* position (`getDrawnPosition`, `Object::updateGlide`) is the shown one evened out
+into a steady pace while an object walks step after step. Nothing but drawing may read the drawn one:
+`Object::render`'s translation, `Pin::getScreenPosition` for the wires, the beam emitters' and the hint's
+undoing of that translation, and the collect flight's start and target. A draw that pairs the object's
+translation with a shown position puts the two a fraction of a cell apart for as long as a walk lasts.
+
 **A collected item flies to whoever took it**, instead of going out where it lay. `Object::render` has a
 `collectFlight` branch beside the `falling` and `teleporting` ones, and it rides on the fade that was
 already there: `disappear(0.2f)` runs `deathCountDown` from 1 to 0 over ten ticks, so `1 - deathCountDown`
