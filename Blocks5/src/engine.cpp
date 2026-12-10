@@ -607,6 +607,26 @@ bool Engine::init(const std::string& windowCaption,
 
 	SDL_ShowCursor(0);
 
+	// The swap interval the driver works by, -1 where it cannot say.
+	int swapInterval = -1;
+#ifdef _WIN32
+	// SDL 1.2 passes SDL_GL_SWAP_CONTROL on only where WGL_EXT_swap_control
+	// stands in GL_EXTENSIONS, and many drivers name it in the WGL extension
+	// string alone, so the request never reached them. That shows in
+	// fullscreen, a popup over the whole desktop, which Windows scans out
+	// directly past the compositor: without the interval every swap tears.
+	typedef BOOL (WINAPI* SwapIntervalFunction)(int);
+	typedef int (WINAPI* GetSwapIntervalFunction)();
+	const SwapIntervalFunction p_setSwapInterval =
+		reinterpret_cast<SwapIntervalFunction>(wglGetProcAddress("wglSwapIntervalEXT"));
+	const GetSwapIntervalFunction p_getSwapInterval =
+		reinterpret_cast<GetSwapIntervalFunction>(wglGetProcAddress("wglGetSwapIntervalEXT"));
+	if(p_setSwapInterval) p_setSwapInterval(1);
+	if(p_getSwapInterval) swapInterval = p_getSwapInterval();
+#elif !defined(__EMSCRIPTEN__)
+	if(SDL_GL_GetAttribute(SDL_GL_SWAP_CONTROL, &swapInterval) != 0) swapInterval = -1;
+#endif
+
 	const char* p_vendor = reinterpret_cast<const char*>(glGetString(GL_VENDOR));
 	const char* p_renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
 	const char* p_version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
@@ -629,6 +649,10 @@ bool Engine::init(const std::string& windowCaption,
 	printfLog("  Depth bits:       %d\n", depth);
 	printfLog("  Stencil bits:     %d\n", stencil);
 	printfLog("  Double buffering: %s\n", dbuffer ? "On" : "Off");
+#ifndef __EMSCRIPTEN__
+	if(swapInterval < 0) printfLog("  Swap interval:    unknown\n");
+	else printfLog("  Swap interval:    %d%s\n", swapInterval, swapInterval ? "" : " (no vsync)");
+#endif
 	printfLog("  SDL display:      Flags=%x, BPP=%d, Masks=(%x, %x, %x, %x)\n", p_display->flags, p_display->format->BitsPerPixel, p_display->format->Rmask, p_display->format->Gmask, p_display->format->Bmask, p_display->format->Amask);
 	printfLog("  ============================================================\n");
 
