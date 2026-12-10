@@ -57,7 +57,7 @@ void Bomb::onUpdate()
 			p.gravity = 0.005f;
 			p.positionOnTexture = Vec2b(0, 0);
 			p.sizeOnTexture = Vec2b(16, 16);
-			p.position = position * 16 + Vec2i(11, 4);
+			p.position = getDrawnPositionInPixels() + Vec2i(11, 4);
 			p.velocity = Vec2f(random(-0.5f, 0.5f), -1.0f);
 			p.color = Vec4f(c, c, c, 0.2f);
 			p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -0.2f / p.lifetime);
@@ -94,7 +94,7 @@ void Bomb::onUpdate()
 						Vec2i offset;
 						if(!debris.sample(&sampled, &offset)) continue;
 
-						p.position = position * 16 + offset;
+						p.position = getDrawnPositionInPixels() + offset;
 						const float r = random(0.0f, 6.283f);
 						p.velocity = random(3.0f, 6.0f) * Vec2f(sinf(r), cosf(r));
 						p.color = sampled + Vec4f(0.0f, 0.0f, 0.0f, random(0.3f, 0.5f));
@@ -119,6 +119,7 @@ void Bomb::onUpdate()
 						const Sprites* p_sprites = 0;
 
 						Vec2i pos = position + Vec2i(x, y);
+						Vec2i debrisAt = pos * 16;
 						int tileID = level.getTileAt(1, pos);
 						const TileSet::TileInfo& tileInfo = level.getTileSet()->getTileInfo(tileID);
 						if(tileInfo.type == 2)
@@ -137,6 +138,7 @@ void Bomb::onUpdate()
 							{
 								destroyed = true;
 								p_sprites = &p_obj->getSprites();
+								debrisAt = p_obj->getDrawnPositionInPixels();
 							}
 						}
 
@@ -156,7 +158,7 @@ void Bomb::onUpdate()
 								Vec2i offset;
 								if(!p_sprites->sample(&sampled, &offset)) continue;
 
-								p.position = pos * 16 + offset + Vec2i(random(-2, 2), random(-2, 2));
+								p.position = debrisAt + offset + Vec2i(random(-2, 2), random(-2, 2));
 
 								// Away from the bomb. Its own cell has no away,
 								// and whoever stood on it - a player on their own
@@ -190,7 +192,7 @@ void Bomb::onUpdate()
 					p.gravity = 0.0f;
 					p.positionOnTexture = Vec2b(0, 0);
 					p.sizeOnTexture = Vec2b(16, 16);
-					p.position = position * 16 + Vec2i(8, 8);
+					p.position = getDrawnPositionInPixels() + Vec2i(8, 8);
 					const float r = random(0.0f, 6.283f);
 					p.velocity = random(13.0f, 15.0f) * Vec2f(sinf(r), cosf(r));
 					p.color = Vec4f(1.0f, 1.0f, 1.0f, 0.2f);
@@ -210,7 +212,7 @@ void Bomb::onUpdate()
 					p.gravity = 0.0f;
 					p.positionOnTexture = Vec2b(32, 0);
 					p.sizeOnTexture = Vec2b(16, 16);
-					p.position = position * 16 + Vec2i(8, 8);
+					p.position = getDrawnPositionInPixels() + Vec2i(8, 8);
 					const float r = random(0.0f, 6.283f);
 					p.velocity = random(1.0f, 8.0f) * Vec2f(sinf(r), cosf(r));
 					p.color = Vec4f(random(0.5f, 1.0f), random(0.5f, 1.0f), 1.0f, random(0.05f, 0.15f));
@@ -232,7 +234,7 @@ void Bomb::onUpdate()
 					p.gravity = 0.0f;
 					p.positionOnTexture = Vec2b(64, 0);
 					p.sizeOnTexture = Vec2b(16, 16);
-					p.position = position * 16 + Vec2i(8, 8);
+					p.position = getDrawnPositionInPixels() + Vec2i(8, 8);
 					const float r = random(0.0f, 6.283f);
 					p.velocity = random(0.0f, 5.0f) * Vec2f(sinf(r), cosf(r));
 					p.color = Vec4f(random(0.75f, 1.0f), random(0.4f, 0.75f), random(0.0f, 0.25f), 0.2f);
