@@ -456,7 +456,7 @@ void Object::update()
 			p.gravity = 0.0f;
 			p.positionOnTexture = Vec2b(0, 0);
 			p.sizeOnTexture = Vec2b(16, 16);
-			p.position = position * 16 + Vec2i(8, 8) + o;
+			p.position = getDrawnPositionInPixels() + Vec2i(8, 8) + o;
 			p.velocity = o * 0.01f;
 			p.color = Vec4f(0.1f, 0.1f, 1.0f, 0.6f);
 			p.deltaColor = Vec4f(2.0f, 1.0f, -2.0f, 0.4f) / p.lifetime;
@@ -968,7 +968,7 @@ void Object::burst()
 		Vec2i offset;
 		if(!debris.sample(&sampled, &offset)) continue;
 
-		p.position = position * 16 + offset;
+		p.position = getDrawnPositionInPixels() + offset;
 		const float r = random(0.0f, 6.283f);
 		p.velocity = random(2.0f, 5.0f) * Vec2f(sinf(r), cosf(r));
 		p.color = sampled + Vec4f(0.0f, 0.0f, 0.0f, 0.5f);

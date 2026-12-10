@@ -166,7 +166,7 @@ void Laser::onUpdate()
 			Vec2i offset;
 			if(!debris.sample(&sampled, &offset)) continue;
 
-			p.position = position * 16 + offset + Vec2i(random(-2, 2), random(-2, 2));
+			p.position = getDrawnPositionInPixels() + offset + Vec2i(random(-2, 2), random(-2, 2));
 			p.velocity = Vec2f(random(-0.2f, 0.2f), random(-0.2f, 0.2f));
 			p.color = sampled;
 			p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
@@ -238,7 +238,7 @@ void Laser::onUpdate()
 							p_obj->disappear(0.2f);
 							destroyed = true;
 							p_sprites = &p_obj->getSprites();
-							debrisAt = p_obj->getShownPositionInPixels();
+							debrisAt = p_obj->getDrawnPositionInPixels();
 						}
 					}
 					else

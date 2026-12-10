@@ -253,7 +253,7 @@ void Enemy::onUpdate()
 					p.gravity = random(-0.005f, -0.02f);
 					p.positionOnTexture = Vec2b(96, 32);
 					p.sizeOnTexture = Vec2b(16, 16);
-					p.position = position * 16 + Vec2i(8 + random(-4, 4), 6);
+					p.position = getDrawnPositionInPixels() + Vec2i(8 + random(-4, 4), 6);
 					p.velocity = Vec2f(random(-0.5f, 0.5f), random(-1.0f, -0.5f));
 					p.color = Vec4f(random(0.8f, 1.0f), random(0.8f, 1.0f), random(0.8f, 1.0f), 0.25f);
 					p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
@@ -402,7 +402,7 @@ void Enemy::onUpdate()
 			p.sizeOnTexture = Vec2b(16, 16);
 			const float r = random(0.0f, 6.283f);
 			const Vec2f vr(sinf(r), cosf(r));
-			p.position = position * 16 + Vec2f(7.5f, 7.5f - height) + 7.5f * vr;
+			p.position = Vec2f(getDrawnPositionInPixels()) + Vec2f(7.5f, 7.5f - height) + 7.5f * vr;
 			p.velocity = vr;
 			p.color = Vec4f(random(0.5f, 1.0f), random(0.8f, 1.0f), random(0.0f, 0.25f), random(0.2f, 0.4f));
 			const float dc = -1.5f / (p.lifetime + random(-25, 25));
@@ -445,7 +445,7 @@ void Enemy::onCollect(Player* p_player)
 				Vec2i offset;
 				if(!debris.sample(&sampled, &offset)) continue;
 
-				p.position = position * 16 + offset + Vec2i(random(-2, 2), random(-2, 2));
+				p.position = p_player->getDrawnPositionInPixels() + offset + Vec2i(random(-2, 2), random(-2, 2));
 				float a = random(0.0f, 1000.0f);
 				p.velocity = Vec2f(sinf(a), cosf(a)) * random(0.05f, 1.0f);
 				p.color = sampled;
@@ -490,7 +490,7 @@ void Enemy::onCollect(Player* p_player)
 				Vec2i offset;
 				if(!debris.sample(&sampled, &offset)) continue;
 
-				p.position = position * 16 + offset + Vec2i(random(-2, 2), random(-2, 2));
+				p.position = p_player->getDrawnPositionInPixels() + offset + Vec2i(random(-2, 2), random(-2, 2));
 				float a = random(0.0f, 1000.0f);
 				p.velocity = Vec2f(sinf(a), cosf(a)) * random(0.05f, 1.0f);
 				p.color = sampled;

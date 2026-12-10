@@ -87,7 +87,7 @@ void Fire::onUpdate()
 					Vec2i offset;
 					if(!debris.sample(&sampled, &offset)) continue;
 
-					p.position = p_obj->getPosition() * 16 + offset + Vec2i(random(-2, 2), random(-2, 2));
+					p.position = p_obj->getDrawnPositionInPixels() + offset + Vec2i(random(-2, 2), random(-2, 2));
 					p.velocity = Vec2f(random(-0.2f, 0.2f), random(-0.2f, 0.2f));
 					p.color = sampled;
 					p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
