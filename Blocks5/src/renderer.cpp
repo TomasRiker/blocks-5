@@ -105,21 +105,24 @@ namespace
 		p_blendFuncSeparate(f[0], f[1], f[2], f[3]);
 	}
 
-	void applyStencil(int writeRef, int testRef)
+	// The attribute pointers, set again after every glBufferData of the
+	// stream. A driver may give the buffer new storage when its size changes
+	// and keep the pointers aimed at the old one: an Intel HD Graphics on GL
+	// 2.1 (driver 8.15.10.2900) did, so every draw after the first read
+	// stale vertices - the menu a colour ramp, a window's controls gone - and
+	// only one quad a draw, which never changes the size, came out right.
+	void pointAttributes2D()
 	{
-		if(writeRef >= 0)
-		{
-			glEnable(GL_STENCIL_TEST);
-			glStencilFunc(GL_ALWAYS, writeRef, 0xFF);
-			glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
-		}
-		else if(testRef >= 0)
-		{
-			glEnable(GL_STENCIL_TEST);
-			glStencilFunc(GL_EQUAL, testRef, 0xFF);
-			glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
-		}
-		else glDisable(GL_STENCIL_TEST);
+		glExtVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(0));
+		glExtVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(2 * sizeof(float)));
+		glExtVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(4 * sizeof(float)));
+	}
+
+	void pointAttributes3D()
+	{
+		glExtVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(0));
+		glExtVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(3 * sizeof(float)));
+		glExtVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(5 * sizeof(float)));
 	}
 
 	// The pixels a one-pixel GL line lit along its length, measured on
@@ -154,7 +157,6 @@ namespace
 Renderer::Renderer()
 {
 	colorMask[0] = colorMask[1] = colorMask[2] = colorMask[3] = true;
-	stencilWriteRef = stencilTestRef = -1;
 	discardTransparent = false;
 	scissorOn = false;
 	scissorPosition = scissorSize = Vec2i(0, 0);
@@ -169,7 +171,6 @@ Renderer::Renderer()
 	glBlend = BM_NORMAL;
 	glBlendKnown = false;
 	glWriteMask[0] = glWriteMask[1] = glWriteMask[2] = glWriteMask[3] = true;
-	glStencilWriteRef = glStencilTestRef = -1;
 	glScissorOn = false;
 	glScissorPosition = glScissorSize = Vec2i(0, 0);
 	glDiscard = false;
@@ -344,7 +345,7 @@ void Renderer::frameEnd()
 	flush(FR_FRAME);
 }
 
-void Renderer::beginTarget(const Vec2i& size)
+void Renderer::beginTarget(const Vec2i& size, bool keepTransform)
 {
 	flush(FR_EXPLICIT);
 	Target target;
@@ -362,9 +363,9 @@ void Renderer::beginTarget(const Vec2i& size)
 	projection = Mat4::ortho(0.0f, static_cast<float>(size.x), static_cast<float>(size.y), 0.0f, -1.0f, 1.0f);
 	projectionDirty = true;
 	// A bake starts from the texture's origin whichever transform the
-	// caller stood under.
+	// caller stood under, unless it asks to keep it.
 	transforms.push_back(transforms.back());
-	loadIdentity();
+	if(!keepTransform) loadIdentity();
 }
 
 void Renderer::endTarget()
@@ -494,6 +495,13 @@ void Renderer::loadIdentity()
 	t.m00 = t.m11 = 1.0f;
 	t.m01 = t.m10 = t.tx = t.ty = 0.0f;
 	t.translationOnly = true;
+}
+
+Vec2f Renderer::transformed(const Vec2f& p) const
+{
+	Vec2f out;
+	bakePoint(p.x, p.y, &out.x, &out.y);
+	return out;
 }
 
 void Renderer::bakePoint(float x, float y, float* p_outX, float* p_outY) const
@@ -816,9 +824,6 @@ void Renderer::quads3D(const RenderState& s, const Mat4& transform, const Vertex
 	glExtUseProgram(program);
 	glExtBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
 	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
-	glExtVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(0));
-	glExtVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(3 * sizeof(float)));
-	glExtVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(5 * sizeof(float)));
 	glExtEnableVertexAttribArray(0);
 	glExtEnableVertexAttribArray(1);
 	glExtEnableVertexAttribArray(2);
@@ -853,6 +858,7 @@ void Renderer::quads3D(const RenderState& s, const Mat4& transform, const Vertex
 			checkTiling(s, u, v);
 		}
 		glExtBufferData(GL_ARRAY_BUFFER, n * sizeof(Vertex3), &baked[0], GL_STREAM_DRAW);
+		pointAttributes3D();
 		glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(n / 4 * 6), GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
 		counters.draws++;
 		counters.drawsByReason[FR_EXPLICIT]++;
@@ -1109,12 +1115,6 @@ void Renderer::applyRareState()
 		glColorMask(colorMask[0], colorMask[1], colorMask[2], colorMask[3]);
 		memcpy(glWriteMask, colorMask, sizeof(colorMask));
 	}
-	if(!glRareKnown || glStencilWriteRef != stencilWriteRef || glStencilTestRef != stencilTestRef)
-	{
-		applyStencil(stencilWriteRef, stencilTestRef);
-		glStencilWriteRef = stencilWriteRef;
-		glStencilTestRef = stencilTestRef;
-	}
 	if(!glRareKnown || glScissorOn != scissorOn ||
 	   (scissorOn && (glScissorPosition != scissorPosition || glScissorSize != scissorSize)))
 	{
@@ -1134,9 +1134,6 @@ void Renderer::applyState()
 		glExtUseProgram(program);
 		glExtBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
 		glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
-		glExtVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(0));
-		glExtVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(2 * sizeof(float)));
-		glExtVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(4 * sizeof(float)));
 		glExtEnableVertexAttribArray(0);
 		glExtEnableVertexAttribArray(1);
 		glExtEnableVertexAttribArray(2);
@@ -1164,6 +1161,7 @@ void Renderer::draw()
 {
 	const uint quadCount = static_cast<uint>(stream.size() / 4);
 	glExtBufferData(GL_ARRAY_BUFFER, stream.size() * sizeof(Vertex), &stream[0], GL_STREAM_DRAW);
+	pointAttributes2D();
 	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(quadCount * 6), GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
 }
 
@@ -1192,14 +1190,6 @@ void Renderer::clear(const Vec4f& color)
 	applyRareState();
 	glClearColor(color.r, color.g, color.b, color.a);
 	glClear(GL_COLOR_BUFFER_BIT);
-}
-
-void Renderer::clearStencil()
-{
-	flush(FR_EXPLICIT);
-	applyRareState();
-	glClearStencil(0);
-	glClear(GL_STENCIL_BUFFER_BIT);
 }
 
 void Renderer::copyRegion(uint textureId, const Vec2i& destination, const Vec2i& source, const Vec2i& size)
@@ -1247,34 +1237,6 @@ Renderer::ColorMaskScope::~ColorMaskScope()
 	Renderer& renderer = Renderer::inst();
 	renderer.flush(FR_SCOPE);
 	memcpy(renderer.colorMask, previous, sizeof(previous));
-}
-
-Renderer::StencilWriteScope::StencilWriteScope(int ref)
-{
-	Renderer& renderer = Renderer::inst();
-	renderer.flush(FR_SCOPE);
-	renderer.stencilWriteRef = ref;
-}
-
-Renderer::StencilWriteScope::~StencilWriteScope()
-{
-	Renderer& renderer = Renderer::inst();
-	renderer.flush(FR_SCOPE);
-	renderer.stencilWriteRef = -1;
-}
-
-Renderer::StencilTestScope::StencilTestScope(int ref)
-{
-	Renderer& renderer = Renderer::inst();
-	renderer.flush(FR_SCOPE);
-	renderer.stencilTestRef = ref;
-}
-
-Renderer::StencilTestScope::~StencilTestScope()
-{
-	Renderer& renderer = Renderer::inst();
-	renderer.flush(FR_SCOPE);
-	renderer.stencilTestRef = -1;
 }
 
 Renderer::DiscardTransparentScope::DiscardTransparentScope()
@@ -1367,8 +1329,6 @@ void Renderer::checkRecord()
 	glGetBooleanv(GL_COLOR_WRITEMASK, mask);
 	for(int i = 0; i < 4; i++)
 		if((mask[i] != 0) != colorMask[i]) { wrong += " color-mask"; break; }
-	const bool stencilOn = glIsEnabled(GL_STENCIL_TEST) != 0;
-	if(stencilOn != (stencilWriteRef >= 0 || stencilTestRef >= 0)) wrong += " stencil";
 	const bool scissorIsOn = glIsEnabled(GL_SCISSOR_TEST) != 0;
 	if(scissorIsOn != scissorOn) wrong += " scissor";
 	else if(scissorOn)

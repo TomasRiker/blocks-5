@@ -14,6 +14,9 @@ public:
 	void render(float t, uint oldImageID, uint newImageID);
 
 private:
+	enum { POINTS = 5 };
+
+	void starOutline(Vec2f* p_v);
 	void renderStar(const Vec4f& color);
 };
 

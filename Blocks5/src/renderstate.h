@@ -4,7 +4,7 @@
 /*** What a quad is drawn under, as far as it can differ from quad to quad ***/
 
 // Only the texture and the blend alternate from quad to quad inside a pass.
-// Everything rarer - colour mask, stencil, scissor, target - is a scope on the
+// Everything rarer - colour mask, discard, scissor, target - is a scope on the
 // Renderer (renderer.h) around a group of quads, so this stays two fields and
 // an equality test two compares.
 

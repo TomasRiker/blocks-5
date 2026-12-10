@@ -57,6 +57,8 @@ public:
 	// The offset is not a position: it places the glow relative to the cell
 	// the object is drawn in, inside the caller's matrix, so that the many
 	// glows along a beam (renderBeamShines) need no matrix bracket each.
+	// One lava layer, through a texture, see render().
+	void renderLava(RenderLayer layer, Texture* p_texture, BlendMode bakeBlend, BlendMode composeBlend);
 	void renderShine(float intensity, float size, const Vec2f& offset = Vec2f(0.0f));
 	// The light a laser or a light barrier lays along its beam. Drawn inside
 	// the object's own matrix, so the points are taken relative to origin.

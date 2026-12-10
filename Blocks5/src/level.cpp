@@ -707,36 +707,15 @@ void Level::render()
 
 	Engine& engine = Engine::inst();
 
-	// The lava edges write the stencil wherever they have any alpha at all
-	// and nothing into the colour; the lava then draws only where they did
-	// not. Scopes, so that the mask, the stencil and the discard cannot be
-	// left on.
-	//
-	// Only where there is lava: clearStencil() is a glClear the renderer must
-	// flush for, and that flush would split the backdrop and the tiles, which
-	// share an atlas page, into two draws. Nothing else in a level frame reads
-	// the stencil - the light mask masks colour, the star wipe clears its own.
-	if(renderLayersPresent & (RL_LAVA_EDGE | RL_LAVA_BACK | RL_LAVA_FRONT))
+	// The lava goes through a texture of the frame's size: drawn there, its
+	// outline punched out wherever the edge sprites have any alpha at all,
+	// then laid over the frame. The back blends normally, so it is baked
+	// premultiplied and laid on that way; the front adds. Only where there is
+	// lava, since each pass costs a full-screen quad and two flushes.
+	if(renderLayersPresent & (RL_LAVA_BACK | RL_LAVA_FRONT))
 	{
-		Texture* p_lavaEdges = Manager<Texture>::inst().request("lava_edges.png");
-		renderer.setTexture(p_lavaEdges->ref());
-		renderer.clearStencil();
-		{
-			Renderer::DiscardTransparentScope discard;
-			Renderer::StencilWriteScope write(1);
-			Renderer::ColorMaskScope mask(false, false, false, false);
-			renderObjects(RL_LAVA_EDGE, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
-		}
-		p_lavaEdges->release();
-
-		// render the lava
-		Renderer::StencilTestScope test(0);
-		renderer.setTexture(p_lava[0]->ref());
-		renderObjects(RL_LAVA_BACK, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
-		renderer.setBlend(BM_ADDITIVE);
-		renderer.setTexture(p_lava[1]->ref());
-		renderObjects(RL_LAVA_FRONT, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
-		renderer.setBlend(BM_NORMAL);
+		renderLava(RL_LAVA_BACK, p_lava[0], BM_BAKE, BM_PREMULTIPLIED);
+		renderLava(RL_LAVA_FRONT, p_lava[1], BM_ADDITIVE, BM_ADD_ALL);
 	}
 
 	// render the background objects
@@ -1302,11 +1281,68 @@ void Level::sortObjects()
 	std::sort(objects.begin(), objects.end(), cmp);
 
 	// Which layers have anything on them at all: renderObjects() skips the
-	// walk of an empty one, and render() the lava's stencil clear, a glClear
-	// the renderer must flush for.
+	// walk of an empty one, and render() the lava's passes through a texture,
+	// which the renderer must flush for.
 	renderLayersPresent = 0;
 	for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
 		renderLayersPresent |= (*i)->getRenderLayers();
+}
+
+void Level::renderLava(RenderLayer layer,
+						Texture* p_texture,
+						BlendMode bakeBlend,
+						BlendMode composeBlend)
+{
+	Engine& engine = Engine::inst();
+	Renderer& renderer = Renderer::inst();
+
+	// A power of two like the frame's own texture, since WebGL 1 restricts
+	// the others. Under the caller's transform, so a texel lands on the
+	// frame pixel it stands for.
+	const Vec2i size(1024, 512);
+	const uint target = engine.acquireOffscreenTexture(size);
+	if(!engine.beginRenderToTexture(target, size, true))
+	{
+		if(target) engine.releaseOffscreenTexture(target);
+		return;
+	}
+
+	renderer.clear(Vec4f(0.0f, 0.0f, 0.0f, 0.0f));
+	renderer.setBlend(bakeBlend);
+	renderer.setTexture(p_texture->ref());
+	renderObjects(layer, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
+
+	if(renderLayersPresent & RL_LAVA_EDGE)
+	{
+		// Zero in all four channels: the frame shows through there.
+		Texture* p_lavaEdges = Manager<Texture>::inst().request("lava_edges.png");
+		renderer.setTexture(p_lavaEdges->ref());
+		renderer.setBlend(BM_ZERO);
+		{
+			Renderer::DiscardTransparentScope discard;
+			renderObjects(RL_LAVA_EDGE, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
+		}
+		p_lavaEdges->release();
+	}
+
+	renderer.setBlend(BM_NORMAL);
+	engine.endRenderToTexture();
+
+	// The texture's rows run bottom up, as GL draws them, and the picture
+	// fills its top left 640x480.
+	const Vec2f s = static_cast<Vec2f>(engine.getScreenSize());
+	const Vec2f corners[4] = {Vec2f(0.0f, 0.0f), Vec2f(s.x, 0.0f), s, Vec2f(0.0f, s.y)};
+	Vec2f uvs[4];
+	for(int i = 0; i < 4; i++)
+		uvs[i] = Vec2f(corners[i].x / size.x, 1.0f - corners[i].y / size.y);
+	renderer.push();
+	renderer.loadIdentity();
+	renderer.quad(RenderState(TextureRef(target, Vec2f(1.0f, 1.0f)), composeBlend), corners, uvs, Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
+	renderer.pop();
+
+	// Back in the pool while the quad still waits in the batch: the next
+	// beginRenderToTexture flushes before it draws into the texture again.
+	engine.releaseOffscreenTexture(target);
 }
 
 void Level::renderShine(float intensity,

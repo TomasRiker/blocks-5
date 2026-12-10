@@ -129,16 +129,14 @@ public:
 
 	// A second target: draw into a texture instead of into the framebuffer.
 	// In between, (0,0) is the top left corner of the texture; afterwards
-	// everything is back the way the rest of the frame expects it. false means
-	// this machine cannot do it - and then nothing has been touched either.
-	bool beginRenderToTexture(uint textureID, const Vec2i& size);
+	// everything is back the way the rest of the frame expects it.
+	// keepTransform draws under the caller's transform. false: not possible.
+	bool beginRenderToTexture(uint textureID, const Vec2i& size, bool keepTransform = false);
 	void endRenderToTexture();
 
-	// Borrow a texture to draw into and hand it back. The Engine owns them and
-	// deletes them with the framebuffer, while the GL context stands; a
-	// borrower only hands one back, and the next note gets it again. acquire
-	// gives 0 where it does not work. A pool: two hint notes overlap while one
-	// fades out and the next in.
+	// Borrow a texture to draw into and hand it back, from a pool the Engine
+	// deletes with the framebuffer: two hint notes overlap while one fades out,
+	// and the lava borrows one too. acquire gives 0 where it does not work.
 	uint acquireOffscreenTexture(const Vec2i& size);
 	void releaseOffscreenTexture(uint textureID);
 	// Where in the window the 640x480 picture goes: centred, aspect kept, y its
@@ -669,7 +667,6 @@ private:
 	// NPOT textures only with restrictions; the bottom left corner is used.
 	uint frameBufferID;
 	uint frameTextureID;
-	uint frameDepthStencilID;
 	Vec2i frameTextureSize;
 	uint renderTargetID;       // the FBO to draw into, with no fixed texture
 	// The pool of textures to draw into, see acquireOffscreenTexture().

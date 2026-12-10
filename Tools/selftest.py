@@ -433,8 +433,8 @@ def c_config_upscaler(p):
 @case('ctor_init', 'Blocks5/src/engine.cpp')
 def c_ctor(p):
     # The first of the three places is the one in the constructor.
-    p.replace('\tframeDepthStencilID = 0;\n\trenderTargetID = 0;\n',
-              '\tframeDepthStencilID = 0;\n')
+    p.replace('\tframeTextureID = 0;\n\trenderTargetID = 0;\n',
+              '\tframeTextureID = 0;\n')
 
 
 # The pointer half of the same check, which has neither of the exemptions the

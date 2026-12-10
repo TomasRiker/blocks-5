@@ -26,25 +26,8 @@ namespace GLExtensions
 // EXT_framebuffer_object and in GL 3.0 core, only the names differ.
 #ifndef GL_FRAMEBUFFER_EXT
 #define GL_FRAMEBUFFER_EXT                0x8D40
-#define GL_RENDERBUFFER_EXT               0x8D41
 #define GL_COLOR_ATTACHMENT0_EXT          0x8CE0
-#define GL_DEPTH_ATTACHMENT_EXT           0x8D00
-#define GL_STENCIL_ATTACHMENT_EXT         0x8D20
 #define GL_FRAMEBUFFER_COMPLETE_EXT       0x8CD5
-#endif
-
-// EXT_packed_depth_stencil is younger than the glext.h in the vendored SDL
-// 1.2.15 (version 29, from 2005). GL_DEPTH_STENCIL_ATTACHMENT_EXT is the
-// tree's own name for WebGL's combined attachment point (core GL 3.0's
-// GL_DEPTH_STENCIL_ATTACHMENT); the extension has none.
-#ifndef GL_DEPTH24_STENCIL8_EXT
-#define GL_DEPTH24_STENCIL8_EXT           0x88F0
-#endif
-#ifndef GL_DEPTH_STENCIL_EXT
-#define GL_DEPTH_STENCIL_EXT              0x84F9
-#endif
-#ifndef GL_DEPTH_STENCIL_ATTACHMENT_EXT
-#define GL_DEPTH_STENCIL_ATTACHMENT_EXT   0x821A
 #endif
 
 #ifdef __EMSCRIPTEN__
@@ -58,11 +41,6 @@ extern "C"
 	void   glBindFramebuffer(GLenum, GLuint);
 	void   glDeleteFramebuffers(GLsizei, const GLuint*);
 	void   glFramebufferTexture2D(GLenum, GLenum, GLenum, GLuint, GLint);
-	void   glGenRenderbuffers(GLsizei, GLuint*);
-	void   glBindRenderbuffer(GLenum, GLuint);
-	void   glDeleteRenderbuffers(GLsizei, const GLuint*);
-	void   glRenderbufferStorage(GLenum, GLenum, GLsizei, GLsizei);
-	void   glFramebufferRenderbuffer(GLenum, GLenum, GLenum, GLuint);
 	GLenum glCheckFramebufferStatus(GLenum);
 }
 
@@ -70,11 +48,6 @@ extern "C"
 #define glExtBindFramebuffer         glBindFramebuffer
 #define glExtDeleteFramebuffers      glDeleteFramebuffers
 #define glExtFramebufferTexture2D    glFramebufferTexture2D
-#define glExtGenRenderbuffers        glGenRenderbuffers
-#define glExtBindRenderbuffer        glBindRenderbuffer
-#define glExtDeleteRenderbuffers     glDeleteRenderbuffers
-#define glExtRenderbufferStorage     glRenderbufferStorage
-#define glExtFramebufferRenderbuffer glFramebufferRenderbuffer
 #define glExtCheckFramebufferStatus  glCheckFramebufferStatus
 
 extern "C"
@@ -140,11 +113,6 @@ extern PFNGLGENFRAMEBUFFERSEXTPROC         glExtGenFramebuffers;
 extern PFNGLBINDFRAMEBUFFEREXTPROC         glExtBindFramebuffer;
 extern PFNGLDELETEFRAMEBUFFERSEXTPROC      glExtDeleteFramebuffers;
 extern PFNGLFRAMEBUFFERTEXTURE2DEXTPROC    glExtFramebufferTexture2D;
-extern PFNGLGENRENDERBUFFERSEXTPROC        glExtGenRenderbuffers;
-extern PFNGLBINDRENDERBUFFEREXTPROC        glExtBindRenderbuffer;
-extern PFNGLDELETERENDERBUFFERSEXTPROC     glExtDeleteRenderbuffers;
-extern PFNGLRENDERBUFFERSTORAGEEXTPROC     glExtRenderbufferStorage;
-extern PFNGLFRAMEBUFFERRENDERBUFFEREXTPROC glExtFramebufferRenderbuffer;
 extern PFNGLCHECKFRAMEBUFFERSTATUSEXTPROC  glExtCheckFramebufferStatus;
 
 extern PFNGLCREATESHADERPROC                glExtCreateShader;

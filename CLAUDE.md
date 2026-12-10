@@ -124,12 +124,11 @@ rather than measuring dt. Each tick is handed the keys and the mouse as they sto
 of the frame.
 
 **Presentation.** The game always renders 640x480 into a framebuffer object (`createFrameBuffer`: a 640x480
-region of a 1024x512 texture plus a packed depth-stencil renderbuffer — `cf_star.cpp` and `level.cpp` both
-need the stencil), and `presentFrame` puts that on screen as one letterboxed quad. Every hardcoded
+region of a 1024x512 texture and nothing else, no depth and no stencil — `rendering.md` says why), and `presentFrame` puts that on screen as one letterboxed quad. Every hardcoded
 coordinate in the tree — the single `glViewport`, the `glScissor` calls, the GUI layouts — therefore stays
 valid whatever size the window is; only `computePresentRect` changes, and the cursor mapping in
 `getCursorPosition`/`setCursorPosition` is its exact inverse. Video capture and screenshots read
-`GL_COLOR_ATTACHMENT0` at 640x480 and never see the window size. `glextensions.cpp` loads ten framebuffer-object
+`GL_COLOR_ATTACHMENT0` at 640x480 and never see the window size. `glextensions.cpp` loads five framebuffer-object
 entry points and twenty-six more for the shaders and the buffers, `glGenFramebuffersEXT` first and the core spelling as fallback; in the
 browser they are core and the header `#define`s them through.
 

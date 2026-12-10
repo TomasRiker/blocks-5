@@ -42,7 +42,7 @@
 #
 # It is also the run that puts the renderer's record through its paces, which
 # is why it ends by reading the log: a hooks build reads the real binding,
-# blend, program, buffers, mask, stencil and scissor back after every draw and
+# blend, program, buffers, mask and scissor back after every draw and
 # reports a record that disagrees, and every onRender in the tree goes past
 # here. A line there is a problem and the exit code says so.
 #
@@ -134,8 +134,8 @@ write_level '!2plain' 0 \
 write_level '!1night' 1 \
 	'<Object type="Player" x="3" y="3" character="0" active="1"/><Object type="Laser" x="20" y="21" dir="3"/><Object type="LightBarrierSender" x="2" y="12" dir="1"/><Object type="LightBarrierSender" x="34" y="4" dir="2"/><Object type="Fire" x="8" y="16"/>'
 
-# A pool of lava under rain, thunder and clouds: the three lava passes with
-# their stencil, the weather's scrolling textures, the lightning's two passes
+# A pool of lava under rain, thunder and clouds: the lava's two passes
+# through a texture, the weather's scrolling textures, the lightning's two passes
 # and the flash, none of which the two levels above draw. The pool's rows
 # take the three shapes of lava the shipped levels use most, straight flows
 # (0, 3) and a two-pass one (8).
