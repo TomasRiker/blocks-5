@@ -125,14 +125,10 @@ public:
 	// Quads with a colour per vertex: the particle systems, the toxic grid.
 	void quads(const RenderState& s, const Vertex* p_vertices, uint count);
 
-	// A quad whose texture coordinates go through a matrix first, in the
-	// float arithmetic GL's texture matrix used: the weather and the menu's
-	// clouds scroll that way. The matrix starts from the texture's texel
-	// scale (Mat4::scaling), so what reaches the stream is already normalised
-	// and no origin can be added to it: the whole texture must be the
-	// picture. That is only true of a texture nothing shares, which is what
-	// WM_REPEAT declares, and checkTiling() cannot hold a caller to it: the
-	// ref built here keeps neither the picture's origin nor its extent.
+	// A quad whose uv goes through a matrix first, as GL's texture matrix
+	// did: the weather and the menu's clouds scroll that way. The matrix
+	// starts from the texel scale, so the whole texture must be the picture:
+	// only true of a WM_REPEAT texture, and checkTiling() cannot check it.
 	void scrolledQuad(const TextureRef& texture, const Mat4& textureMatrix, const Vec2f* p_corners, const Vec2f* p_uvs, const Vec4f& color);
 
 	// A quad that samples more than one copy of its picture, cut at the
@@ -201,14 +197,6 @@ public:
 		~ColorMaskScope();
 	private:
 		bool previous[4];
-	};
-
-	// Discard fragments whose alpha is 0.
-	class DiscardTransparentScope
-	{
-	public:
-		DiscardTransparentScope();
-		~DiscardTransparentScope();
 	};
 
 	// Clip to a rectangle of the target, top-left origin; one inside
@@ -302,7 +290,6 @@ private:
 
 	// The rare state as the scopes left it.
 	bool colorMask[4];
-	bool discardTransparent;
 	bool scissorOn;
 	Vec2i scissorPosition;
 	Vec2i scissorSize;
@@ -320,7 +307,6 @@ private:
 	Texture* p_builtIn;
 	int uniformProjection;
 	int uniformTexture;
-	int uniformDiscard;
 	bool glKnown;
 	bool glRareKnown;
 	uint glBinding;
@@ -331,7 +317,6 @@ private:
 	bool glScissorOn;
 	Vec2i glScissorPosition;
 	Vec2i glScissorSize;
-	bool glDiscard;
 	Mat4 projection;
 	bool projectionDirty;
 

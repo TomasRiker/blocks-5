@@ -50,7 +50,7 @@ quad to quad — where a scope begins or ends, where the stream is full, where t
 something raw needs the screen in order. The test hook reports every one of those by reason
 (`batch.byReason`), which is the instrument every later tuning decision is made with. One GL 2.0 program
 draws everything: `texture2D * colour`, the colour clamped to 0..1 in the vertex stage on every platform,
-and a `discard` of alpha 0 behind a uniform for the one pass that needs an alpha test.
+and no `discard`.
 
 **Flat geometry is textured too.** The renderer owns a 32x32 texture with a white block and a soft disc.
 A rectangle, a line, a keycap frame or a beam samples the centre of a texel inside the block — the centre,
@@ -61,11 +61,10 @@ no longer state the batch is drawn under. A line is a quad per segment, half the
 with a wedge on the outside of a turn so a laser, a wire or a shot has no notch where it bends —
 `Renderer::polyline`, `line`, `point` and `rect` in place of a `glBegin`.
 
-**The rare state is a scope, never a field.** Colour mask, the alpha discard and the scissor are RAII
-objects (`ColorMaskScope`, `DiscardTransparentScope`, `ScissorScope`): each flushes on construction, applies through the renderer at
+**The rare state is a scope, never a field.** Colour mask and scissor are RAII
+objects (`ColorMaskScope`, `ScissorScope`): each flushes on construction, applies through the renderer at
 the next flush, flushes on destruction and puts the previous value back, so a restore cannot be forgotten
-and nesting is the C stack — a scissor inside a scissor clips to their intersection. The lava punches its
-outline out under the discard; the night vision and the credits mask channels; a window, an edit box
+and nesting is the C stack — a scissor inside a scissor clips to their intersection. The night vision and the credits mask channels; a window, an edit box
 and a list clip their contents, the level select its preview. Drawing inside a scope is ordinary batched
 drawing, and a clear obeys the scopes as a draw does. A render target of another size
 (`Renderer::beginTarget`, inside `Engine::beginRenderToTexture`'s framebuffer switch) pushes the
@@ -76,8 +75,8 @@ projection, an identity transform (or the caller's, with `keepTransform`) and no
 8.15.10.2900) completes an FBO with a packed or a stencil-only renderbuffer and then fails every stencil
 test on it, so the two things that masked with one now mask without. The star wipe draws the new frame
 inside the star as triangles whose uv is their own screen position (`Renderer::transformed`). The lava
-draws each of its two layers into a frame-sized texture under the caller's transform, sets the texels
-under its edge sprites to zero, and lays the texture over the frame: the back baked premultiplied
+draws each of its two layers into a frame-sized texture under the caller's transform, takes away as
+much of it as the edge sprites' alpha says (`BM_ERASE`, so a soft edge cuts softly), and lays the texture over the frame: the back baked premultiplied
 (`BM_BAKE`, then `BM_PREMULTIPLIED`), the front added (`BM_ADDITIVE`, then `BM_ADD_ALL`).
 
 **The transform is baked in `float`, in GL's own arithmetic, and that is what makes a frame byte-exact.**
