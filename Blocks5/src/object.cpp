@@ -1247,6 +1247,16 @@ Vec2f Object::glidePoint(float behind) const
 void Object::updateGlide(const Vec2f& drawnBefore,
 						 float i)
 {
+	// What is dying stays where it was drawn: its fade and its debris belong
+	// to that spot, while the logic may still carry it on into the cell a
+	// step had already reached.
+	if(!isAlive())
+	{
+		resetGlide();
+		glideOffset = drawnBefore - shownPosition;
+		return;
+	}
+
 	// Only -1 is used outside (0, 1), for an even pace of its own.
 	const float decay = (i > 0.0f && i < 1.0f) ? 1.0f - i : 0.0f;
 
