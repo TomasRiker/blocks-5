@@ -25,7 +25,7 @@ void LightBarrierSender::updateSprites()
 void LightBarrierSender::onRender(RenderLayer layer,
 								  const Vec4f& color)
 {
-	Vec2i sp = getShownPositionInPixels();
+	Vec2i sp = getDrawnPositionInPixels();
 
 	if(layer == RL_MAIN) Engine::inst().renderSprites(sprites, color);
 	else if(layer == RL_EFFECT || layer == RL_SPARKLE)

@@ -390,13 +390,13 @@ void Hint::onRender(RenderLayer layer,
 
 			Renderer& renderer = Renderer::inst();
 			renderer.push();
-			Vec2f p = static_cast<Vec2f>(-getShownPositionInPixels());
+			Vec2f p = static_cast<Vec2f>(-getDrawnPositionInPixels());
 			renderer.translate(p.x, p.y);
 
 			Vec4f realColor(color.r, color.g, color.b, color.a * a);
 
 			renderer.push();
-			Vec2f sp = (1.0f - i) * static_cast<Vec2f>(getShownPositionInPixels()) + i * static_cast<Vec2f>(target);
+			Vec2f sp = (1.0f - i) * static_cast<Vec2f>(getDrawnPositionInPixels()) + i * static_cast<Vec2f>(target);
 			renderer.translate(sp.x, sp.y);
 			renderer.scale(s, s);
 			renderer.rotate(r);
