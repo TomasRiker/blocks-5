@@ -56,7 +56,9 @@ public:
 	ParticleSystem(Texture* p_sprites);
 	~ParticleSystem();
 
-	void render();
+	// fraction is how far past the last tick the frame stands
+	// (Engine::getTickFraction), 0 for the tick's own picture.
+	void render(float fraction);
 	void update();
 	void addParticle(const Particle& particle);
 	Particle* getNewParticle();

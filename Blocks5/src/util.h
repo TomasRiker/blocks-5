@@ -128,9 +128,15 @@ inline bool isReturnKey(int key)
 // true sine at any clock this game reaches; a fmodf by a float 2*pi, itself
 // 1.7e-07 off, errs by 2.0e-03 an hour into a level, and more with every
 // turn it throws away.
-inline float clockPhase(uint ticks, float perTick, float base)
+//
+// extra is how far the frame stands past the clock's last tick, in the
+// clock's own units (Engine::getTickFraction): added after the line, so the
+// tick's own picture (extra 0) is what it always was.
+inline float clockPhase(uint ticks, float perTick, float base, float extra = 0.0f)
 {
-	return perTick * static_cast<float>(ticks) + base;
+	float value = perTick * static_cast<float>(ticks) + base;
+	if(extra != 0.0f) value += perTick * extra;
+	return value;
 }
 
 // The same line reduced to one period, for a quantity whose period is not a
@@ -138,9 +144,10 @@ inline float clockPhase(uint ticks, float perTick, float base)
 // since whole periods sample the same texel, and needed there: a phone
 // without highp gives the fragment shader a mediump varying, ten mantissa
 // bits, and an unreduced offset turns visibly steppy within a minute.
-inline float scrollOffset(uint ticks, float perTick, float base, float period)
+inline float scrollOffset(uint ticks, float perTick, float base, float period, float extra = 0.0f)
 {
-	const float value = perTick * static_cast<float>(ticks) + base;
+	float value = perTick * static_cast<float>(ticks) + base;
+	if(extra != 0.0f) value += perTick * extra;
 	if(period <= 0.0f) return value;
 	return fmodf(value, period);
 }

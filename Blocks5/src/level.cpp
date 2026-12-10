@@ -55,6 +55,7 @@ const int LIGHT_OPEN_TICKS = 63;
 
 Level::Level()
 {
+	tickedAt = ~0u;
 	p_activePlayer = 0;
 	p_exit = 0;
 	p_tiles = 0;
@@ -634,6 +635,11 @@ void Level::render()
 
 	Renderer& renderer = Renderer::inst();
 
+	// How far past the last tick this frame stands: what the particles and
+	// the weather's clocks are drawn on by.
+	const float fraction = getTickFraction();
+	const float extraMs = 20.0f * fraction;
+
 	bool targetRaining = raining;
 	bool targetThunderstorm = thunderstorm;
 	if(inEditor) targetRaining = false, targetThunderstorm = false;
@@ -732,7 +738,7 @@ void Level::render()
 	renderer.pop();
 
 	// render the rain particle system
-	p_rainParticleSystem->render();
+	p_rainParticleSystem->render(fraction);
 
 	// render the shadows
 	Vec2i samples[] = {Vec2i(2, 1), Vec2i(1, 2), Vec2i(2, 2)};
@@ -753,9 +759,9 @@ void Level::render()
 
 	// render the particle systems
 	renderer.setBlend(BM_ADDITIVE);
-	p_fireParticleSystem->render();
+	p_fireParticleSystem->render(fraction);
 	renderer.setBlend(BM_NORMAL);
-	p_particleSystem->render();
+	p_particleSystem->render(fraction);
 
 	// render the special effect layer
 	renderObjects(RL_EFFECT, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
@@ -786,8 +792,8 @@ void Level::render()
 			// rather than from a value that has already grown: rain scrolls
 			// twenty texels a tick and is the first to go steppy without it.
 			// The angle's phase reads 0.02 * s of the same clock.
-			const float angle = 15.0f + sinf(clockPhase(time, 0.02f * s[i], 2.0f * s[i] * fi + fi));
-			const float y = scrollOffset(time, 1.0f, 100.0f * fi, static_cast<float>(p_rain->getSize().y));
+			const float angle = 15.0f + sinf(clockPhase(time, 0.02f * s[i], 2.0f * s[i] * fi + fi, extraMs));
+			const float y = scrollOffset(time, 1.0f, 100.0f * fi, static_cast<float>(p_rain->getSize().y), extraMs);
 
 			Mat4 scroll = Mat4::scaling(rain.texelScale.x, rain.texelScale.y, 1.0f);
 			scroll.scale(s[i], s[i], s[i]);
@@ -816,10 +822,10 @@ void Level::render()
 			// and y is not, but both are wrapped: the snow translates on both
 			// axes, and one rule is easier to keep right than two.
 			const float f = 0.1f * (1.0f + 1.0f / (1.0f + fi));
-			const float phase = clockPhase(time, 0.001f * f, fi);
+			const float phase = clockPhase(time, 0.001f * f, fi, extraMs);
 			const float x = wrapTextureOffset(500.0f * sinf(phase), p_snow->getSize().x);
 			const float y = wrapTextureOffset(
-				scrollOffset(time, 0.15f, 0.0f, static_cast<float>(p_snow->getSize().y)) + 300.0f * cosf(phase),
+				scrollOffset(time, 0.15f, 0.0f, static_cast<float>(p_snow->getSize().y), extraMs) + 300.0f * cosf(phase),
 				p_snow->getSize().y);
 
 			Mat4 scroll = Mat4::scaling(snow.texelScale.x, snow.texelScale.y, 1.0f);
@@ -846,8 +852,8 @@ void Level::render()
 			// 0.02 * s of it, so both are a line in the clock. The wobble is
 			// added after the reduction and the sum wrapped again: it is
 			// bounded by its own sine, so whole periods stay whole periods.
-			float x = scrollOffset(time, 0.05f, 100.0f * fi, static_cast<float>(p_clouds->getSize().x));
-			x += 2.0f * sinf(clockPhase(time, 0.001f * s[i], 2.0f * s[i] * fi + fi));
+			float x = scrollOffset(time, 0.05f, 100.0f * fi, static_cast<float>(p_clouds->getSize().x), extraMs);
+			x += 2.0f * sinf(clockPhase(time, 0.001f * s[i], 2.0f * s[i] * fi + fi, extraMs));
 			x = wrapTextureOffset(x, p_clouds->getSize().x);
 
 			Mat4 scroll = Mat4::scaling(clouds.texelScale.x, clouds.texelScale.y, 1.0f);
@@ -945,6 +951,17 @@ void Level::render()
 	}
 
 	renderer.pop();
+}
+
+float Level::getTickFraction() const
+{
+	const Engine& engine = Engine::inst();
+	return engine.getTime() == tickedAt ? engine.getTickFraction() : 0.0f;
+}
+
+float Level::getTickFractionMs() const
+{
+	return 20.0f * getTickFraction();
 }
 
 void Level::update()
@@ -1170,6 +1187,9 @@ void Level::update()
 
 	counter++;
 	time += 20;
+
+	Engine& engine = Engine::inst();
+	tickedAt = engine.getTime() + engine.getLogicRate();
 
 	// The clock the frame oracle runs on - see Engine::sceneTick: the level's
 	// own, which starts at zero with the screen, as GS_Loading and GS_Credits

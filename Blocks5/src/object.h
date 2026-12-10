@@ -189,10 +189,36 @@ public:
 
 protected:
 	void handleSliding();
+
+	// The drawn position's state (updateGlide in object.cpp). The offset is
+	// kept rather than the position itself, so an object that is never
+	// updated is drawn where it is shown. A struct of its own, because
+	// getDrawnPosition() runs the next tick's glide on a copy.
+	enum { GLIDE_TRAIL = 4 };
+	enum GlideMode { GLIDE_FOLLOW, GLIDE_RUN, GLIDE_STOP };
+	struct Glide
+	{
+		GlideMode mode;
+		Vec2f offset;
+		Vec2f correction;
+		Vec2i trail[GLIDE_TRAIL];
+		int sinceStep;
+		float interval;
+		float behind;
+		float speed;
+		float decay;
+	};
+
+	// How the shown position eases this tick, and where that takes it.
+	float shownEasing() const;
+	Vec2f easeShown(float i) const;
 	void resetGlide();
-	void updateGlide(const Vec2f& drawnBefore,
-					 float i);
-	Vec2f glidePoint(float behind) const;
+	void resetGlide(Glide& g) const;
+	void updateGlide(Glide& g,
+					 const Vec2f& shown,
+					 const Vec2f& drawnBefore,
+					 float i) const;
+	static Vec2f glidePoint(const Glide& g, float behind);
 
 	// Enters this object's sprites into sprites. It is always called with an
 	// empty list: never clear it yourself and never chain to the base class,
@@ -207,20 +233,7 @@ protected:
 	Vec2i position;
 	Vec2f shownPosition;
 
-	// The drawn position's state (updateGlide in object.cpp). The offset is
-	// kept rather than the position itself, so an object that is never
-	// updated is drawn where it is shown.
-	enum { GLIDE_TRAIL = 4 };
-	enum GlideMode { GLIDE_FOLLOW, GLIDE_RUN, GLIDE_STOP };
-	GlideMode glideMode;
-	Vec2f glideOffset;
-	Vec2f glideCorrection;
-	Vec2i glideTrail[GLIDE_TRAIL];
-	int glideSinceStep;
-	float glideInterval;
-	float glideBehind;
-	float glideSpeed;
-	float glideDecay;
+	Glide glide;
 	uint flags;
 	int depth;
 	bool ghost;

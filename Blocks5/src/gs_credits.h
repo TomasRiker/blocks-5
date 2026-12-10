@@ -26,7 +26,9 @@ public:
 private:
 	void leaveToMenu();
 	void renderStarField(float t);
-	void renderStars(const Mat4& projection, const Mat4& view);
+	// eye is where the camera is drawn from, fraction how far past the last
+	// tick the frame stands (Engine::getTickFraction).
+	void renderStars(const Mat4& projection, const Mat4& view, const Vec3f& eye, float fraction);
 	void updateStars();
 
 	struct Star

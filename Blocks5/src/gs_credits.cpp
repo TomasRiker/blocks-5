@@ -69,7 +69,11 @@ void GS_Credits::onRender()
 {
 	Renderer& renderer = Renderer::inst();
 	renderer.setBlend(BM_NORMAL);
+	// The clock as far past the last tick as the frame stands, at the speed
+	// the tick runs it.
 	float t = 0.001f * time;
+	const float fraction = engine.getTickFraction();
+	if(fraction != 0.0f) t = 0.001f * (static_cast<float>(time) + fraction * 20.0f * static_cast<float>(speed));
 
 	{
 		// The colour channels only, up to the darkness at the end: the alpha
@@ -355,12 +359,20 @@ void GS_Credits::renderStarField(float t)
 	// trails; the scale puts the texture coordinates in pixels.
 	const Vec2f s = static_cast<Vec2f>(screenSize);
 	const Vec2f screen[4] = {Vec2f(0.0f, 0.0f), Vec2f(s.x, 0.0f), s, Vec2f(0.0f, s.y)};
-	renderer.quad(RenderState(engine.getFrameCopyRef(bufferID), BM_NORMAL), screen, screen, Vec4f(1.0f, 1.0f, 1.0f, 0.75f));
+	// Three quarters a tick, so over as many ticks as the frames are apart.
+	const float step = engine.getRenderStep();
+	const float keep = step == 1.0f ? 0.75f : powf(0.75f, step);
+	renderer.quad(RenderState(engine.getFrameCopyRef(bufferID), BM_NORMAL), screen, screen, Vec4f(1.0f, 1.0f, 1.0f, keep));
+
+	// The camera as far on as the next tick takes it, for a frame between two.
+	const float fraction = engine.getTickFraction();
+	Vec3f eye = cameraPos;
+	if(fraction != 0.0f) eye += (fraction * 0.02f * 50.0f * static_cast<float>(speed)) * cameraDir;
 
 	const Mat4 projection = Mat4::perspective(90.0f, 1.0f, 0.1f, 500.0f);
-	Vec3f lookAt = cameraPos + cameraDir;
-	const Mat4 view = Mat4::lookAt(cameraPos.x, cameraPos.y, cameraPos.z, lookAt.x, lookAt.y, lookAt.z, 0.0f, 1.0f, 0.0f);
-	renderStars(projection, view);
+	Vec3f lookAt = eye + cameraDir;
+	const Mat4 view = Mat4::lookAt(eye.x, eye.y, eye.z, lookAt.x, lookAt.y, lookAt.z, 0.0f, 1.0f, 0.0f);
+	renderStars(projection, view, eye, fraction);
 
 	// Before the text and after the stars: what is copied is what the next
 	// frame draws back as trails, and the names are not meant to smear.
@@ -368,7 +380,9 @@ void GS_Credits::renderStarField(float t)
 }
 
 void GS_Credits::renderStars(const Mat4& projection,
-							 const Mat4& view)
+							 const Mat4& view,
+							 const Vec3f& eye,
+							 float fraction)
 {
 	// Every star in one draw. quads3D takes one matrix per call, so each
 	// star's model transform, which is affine, is applied to its corners here
@@ -384,11 +398,13 @@ void GS_Credits::renderStars(const Mat4& projection,
 		Mat4 model = Mat4::identity();
 		model.translate(i->position.x, i->position.y, i->position.z);
 		model.scale(i->size, i->size, i->size);
-		model.rotate(i->rotation.x, 1.0f, 0.0f, 0.0f);
-		model.rotate(i->rotation.y, 0.0f, 1.0f, 0.0f);
-		model.rotate(i->rotation.z, 0.0f, 0.0f, 1.0f);
+		Vec3f rotation = i->rotation;
+		if(fraction != 0.0f) rotation += (fraction * 0.02f) * i->deltaRotation;
+		model.rotate(rotation.x, 1.0f, 0.0f, 0.0f);
+		model.rotate(rotation.y, 0.0f, 1.0f, 0.0f);
+		model.rotate(rotation.z, 0.0f, 0.0f, 1.0f);
 
-		float distSq = (i->position - cameraPos).lengthSq();
+		float distSq = (i->position - eye).lengthSq();
 		float alpha = 1.0f / (1.0f + 0.001f * distSq);
 
 		const Vec2f t = static_cast<Vec2f>(i->positionOnTexture);
