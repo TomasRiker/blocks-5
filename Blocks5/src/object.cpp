@@ -1267,7 +1267,10 @@ void Object::updateGlide(const Vec2f& drawnBefore,
 		for(int k = GLIDE_TRAIL - 1; k > 0; k--) glideTrail[k] = glideTrail[k - 1];
 		glideTrail[0] = position;
 
-		if(glideMode != GLIDE_FOLLOW || (drawnBefore - Vec2f(glideTrail[1])).length() >= GLIDE_MIN_LAG)
+		// Asked of a run too: a stop can crawl on for a long time over its
+		// last hundredth of a cell, and a step after it is a step of its own.
+		if((drawnBefore - Vec2f(glideTrail[1])).length() < GLIDE_MIN_LAG) glideMode = GLIDE_FOLLOW;
+		else
 		{
 			// Where on the new trail the drawn position is. A projection
 			// rather than the old distance plus one, because it also gets a
@@ -1296,14 +1299,23 @@ void Object::updateGlide(const Vec2f& drawnBefore,
 
 			glideCorrection = drawnBefore - glidePoint(glideBehind);
 
-			if(glideMode == GLIDE_RUN) glideInterval += GLIDE_PACE_WEIGHT * (interval - glideInterval);
-			else glideInterval = interval;
+			// No longer than the easing takes to come within GLIDE_MIN_LAG:
+			// a longer pause is not a pace, and taken for one it would plan a
+			// crawl over the whole of it.
+			const float longest = logf(GLIDE_MIN_LAG) / logf(decay);
+			const float paced = interval < longest ? interval : longest;
+			if(glideMode == GLIDE_RUN) glideInterval += GLIDE_PACE_WEIGHT * (paced - glideInterval);
+			else glideInterval = paced;
 
 			// How far behind the shown position will be when the next step
 			// is due, and never so little that the stop would be abrupt.
 			const float shownLag = (Vec2f(position) - shownPosition).length() * powf(decay, glideInterval - 1.0f);
 			const float stopLag = GLIDE_STOP_LAG * glideBehind / (glideInterval + GLIDE_STOP_LAG);
-			const float targetLag = shownLag > stopLag ? shownLag : stopLag;
+			// Nor more than the easing would leave from here, or the speed
+			// can come out as nothing and the run stand still.
+			const float easedLag = glideBehind * powf(decay, glideInterval);
+			float targetLag = shownLag > stopLag ? shownLag : stopLag;
+			if(targetLag > easedLag) targetLag = easedLag;
 			glideSpeed = (glideBehind - targetLag) / glideInterval;
 			if(glideSpeed < 0.0f) glideSpeed = 0.0f;
 			glideMode = GLIDE_RUN;
@@ -1322,12 +1334,19 @@ void Object::updateGlide(const Vec2f& drawnBefore,
 	if(glideMode == GLIDE_RUN && static_cast<float>(glideSinceStep) + 0.5f >= glideInterval)
 	{
 		// v, vk, vk^2 ... adds up to exactly glideBehind.
-		glideDecay = glideBehind / (glideBehind + glideSpeed);
+		glideDecay = (glideBehind + glideSpeed > 0.0f) ? glideBehind / (glideBehind + glideSpeed) : 0.0f;
 		glideMode = GLIDE_STOP;
 	}
 
-	if(glideMode == GLIDE_STOP) glideSpeed *= glideDecay;
-	glideBehind -= glideSpeed;
+	if(glideMode == GLIDE_STOP)
+	{
+		// Never slower than the easing itself, so a stop always ends.
+		glideSpeed *= glideDecay;
+		const float eased = glideBehind * decay;
+		glideBehind -= glideSpeed;
+		if(glideBehind > eased) glideBehind = eased;
+	}
+	else glideBehind -= glideSpeed;
 	if(glideBehind < 0.0f) glideBehind = 0.0f;
 
 	glideCorrection *= decay;
