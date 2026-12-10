@@ -22,6 +22,18 @@ class Rail;
 class SoundInstance;
 class Electronics;
 
+// What a traced beam point's two coordinates were taken from: the emitter,
+// whatever the beam last struck along that axis, or a tile (uid 0), with
+// that object's shown position in pixels as the trace read it. The point
+// keeps its place relative to that object and is drawn where it is drawn
+// (Level::getDrawnBeam).
+struct BeamAnchor
+{
+	uint uidX;
+	uint uidY;
+	Vec2i shownAt;
+};
+
 class Level
 {
 	friend class Object;
@@ -64,8 +76,14 @@ public:
 	// the object's own matrix, so the points are taken relative to origin.
 	// Each shine's size varies by up to jitter, differently along the beam and
 	// steady for as long as seed is - pass the object's per-tick glowJitter.
-	void renderBeamShines(const std::list<Vec2f>& beam, const Vec2i& origin,
-						  float intensity, float size, float jitter, float seed);
+	// beam decides where the corners are and drawnBeam where each glow
+	// goes; the two are the same length.
+	void renderBeamShines(const std::list<Vec2f>& beam, const std::list<Vec2f>& drawnBeam,
+						  const Vec2i& origin, float intensity, float size, float jitter, float seed);
+	// A beam traced from shown positions, moved to the drawn ones.
+	Vec2f getDrawnBeamPoint(const Vec2f& point, const BeamAnchor& anchor) const;
+	void getDrawnBeam(const std::list<Vec2f>& beam, const std::vector<BeamAnchor>& anchors,
+					  std::list<Vec2f>* p_drawnOut) const;
 	bool isFreeAt(const Vec2i& position, int* p_tileTypeOut = 0);
 	bool isFreeAt2(const Vec2i& positionInPixels, Object* p_except, Object** pp_objectOut, Vec2i* p_tileOut, float radiusSq = 74.0f);
 	Object* getFrontObjectAt(const Vec2i& position);

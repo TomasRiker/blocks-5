@@ -1388,13 +1388,14 @@ namespace
 }
 
 void Level::renderBeamShines(const std::list<Vec2f>& beam,
+							 const std::list<Vec2f>& drawnBeam,
 							 const Vec2i& origin,
 							 float intensity,
 							 float size,
 							 float jitter,
 							 float seed)
 {
-	if(beam.empty()) return;
+	if(beam.empty() || beam.size() != drawnBeam.size()) return;
 
 	// A beam holds a point every four pixels, and a glow on every fourth of
 	// them carries the light along it. The field goes as intensity * size /
@@ -1410,7 +1411,8 @@ void Level::renderBeamShines(const std::list<Vec2f>& beam,
 	Vec2f previous(0.0f);
 	int n = 0;
 
-	for(std::list<Vec2f>::const_iterator i = beam.begin(); i != beam.end(); ++i, n++)
+	std::list<Vec2f>::const_iterator drawn = drawnBeam.begin();
+	for(std::list<Vec2f>::const_iterator i = beam.begin(); i != beam.end(); ++i, ++drawn, n++)
 	{
 		std::list<Vec2f>::const_iterator after = i;
 		++after;
@@ -1432,7 +1434,78 @@ void Level::renderBeamShines(const std::list<Vec2f>& beam,
 		if(n % 4 && !corner) continue;
 
 		renderShine(intensity, size + jitter * pointJitter(seed, n),
-					*i - origin - Vec2f(7.5f, 7.5f));
+					*drawn - origin - Vec2f(7.5f, 7.5f));
+	}
+}
+
+Vec2f Level::getDrawnBeamPoint(const Vec2f& point,
+							   const BeamAnchor& anchor) const
+{
+	// Whole pixels on both sides, as the trace read the shown position and
+	// as Object::render() places the sprite, so a beam leaves an emitter
+	// exactly where its art is.
+	Vec2f p(point);
+	const Object* p_x = getObjectByUID(anchor.uidX);
+	if(p_x) p.x += static_cast<float>(p_x->getDrawnPositionInPixels().x - anchor.shownAt.x);
+	const Object* p_y = getObjectByUID(anchor.uidY);
+	if(p_y) p.y += static_cast<float>(p_y->getDrawnPositionInPixels().y - anchor.shownAt.y);
+	return p;
+}
+
+// Only the corners are anchored: a point between two of them took its
+// coordinate along the run from the run's start, and moving it with that
+// alone would carry it past the run's end whenever the start moves and the
+// end does not. It keeps its share of the run instead. The corners are
+// found as renderBeamShines() finds them.
+void Level::getDrawnBeam(const std::list<Vec2f>& beam,
+						 const std::vector<BeamAnchor>& anchors,
+						 std::list<Vec2f>* p_drawnOut) const
+{
+	p_drawnOut->clear();
+	if(beam.size() != anchors.size())
+	{
+		*p_drawnOut = beam;
+		return;
+	}
+
+	if(beam.empty()) return;
+
+	const std::vector<Vec2f> points(beam.begin(), beam.end());
+	const size_t n = points.size();
+
+	size_t a = 0;
+	Vec2f drawnA = getDrawnBeamPoint(points[0], anchors[0]);
+	p_drawnOut->push_back(drawnA);
+
+	for(size_t i = 1; i < n; i++)
+	{
+		if(i != n - 1)
+		{
+			const Vec2f in(points[i] - points[i - 1]);
+			const Vec2f out(points[i + 1] - points[i]);
+			if(in.x * out.y == in.y * out.x) continue;
+		}
+
+		const Vec2f drawnB = getDrawnBeamPoint(points[i], anchors[i]);
+		const Vec2f shiftA = drawnA - points[a];
+		const Vec2f shiftB = drawnB - points[i];
+		const Vec2f ab = points[i] - points[a];
+		const float lenSq = ab.lengthSq();
+		for(size_t k = a + 1; k < i; k++)
+		{
+			// Both ends moved alike, which is every run of a beam at rest:
+			// the point moves alike too, bit for bit.
+			if(shiftA == shiftB) p_drawnOut->push_back(points[k] + shiftA);
+			else
+			{
+				const float t = (lenSq > 0.0f) ? ((points[k] - points[a]) ^ ab) / lenSq : 0.0f;
+				p_drawnOut->push_back(drawnA + (drawnB - drawnA) * t);
+			}
+		}
+
+		p_drawnOut->push_back(drawnB);
+		a = i;
+		drawnA = drawnB;
 	}
 }
 

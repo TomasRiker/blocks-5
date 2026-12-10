@@ -27,6 +27,8 @@ private:
 	int counter;
 	float on;
 	std::list<Vec2f> beam;
+	// One per point of beam, for drawing it where its objects are drawn.
+	std::vector<BeamAnchor> beamAnchors;
 	// The corners of the beam, for the renderer's polyline.
 	std::vector<Vec2f> beamPoints;
 

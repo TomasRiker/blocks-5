@@ -85,14 +85,22 @@ void Laser::onRender(RenderLayer layer,
 
 			beamPoints.clear();
 
+			// The corners are chosen on the traced points and taken from
+			// the drawn ones.
+			std::list<Vec2f> drawnBeam;
+			level.getDrawnBeam(beam, beamAnchors, &drawnBeam);
+			std::list<Vec2f>::const_iterator drawn = drawnBeam.begin();
+			Vec2f drawnP(0.0f);
+
 			std::list<Vec2f>::const_iterator last = beam.end();
 			last--;
 			uint n = 0;
-			for(std::list<Vec2f>::const_iterator i = beam.begin(); i != beam.end(); ++i, ++n)
+			for(std::list<Vec2f>::const_iterator i = beam.begin(); i != beam.end(); ++i, ++drawn, ++n)
 			{
 				oldP = p;
 				oldDir = dir;
 				p = *i;
+				drawnP = *drawn;
 				dir = p - oldP;
 
 				// The first two points and the last always: the second is
@@ -100,7 +108,7 @@ void Laser::onRender(RenderLayer layer,
 				// third on does a point that keeps it add nothing.
 				if(n < 2 || i == last || dir != oldDir)
 				{
-					beamPoints.push_back(p);
+					beamPoints.push_back(drawnP);
 				}
 			}
 
@@ -118,13 +126,13 @@ void Laser::onRender(RenderLayer layer,
 			if(layer == RL_EFFECT) color = Vec4f(1.0f, 0.25f, 0.0f, on * deathCountDown * (0.2f + 0.05f * sinf(x)));
 			else color = Vec4f(0.0f, 0.25f, 0.0f, 0.4f * on * deathCountDown * (0.2f + 0.05f * sinf(x)));
 			renderer.polyline(beamPoints, 6.0f, color);
-			renderer.point(p, 6.0f, color);
+			renderer.point(drawnP, 6.0f, color);
 
 			const float green = 0.625f + 0.025f * glowJitter;
 			if(layer == RL_EFFECT) color = Vec4f(1.0f, green, 0.0f, on * deathCountDown * (0.9f + 0.1f * cosf(x)));
 			else color = Vec4f(0.0f, green, 0.0f, 0.4f * on * deathCountDown * (0.9f + 0.1f * cosf(x)));
 			renderer.polyline(beamPoints, 2.0f, color);
-			renderer.point(p, 4.0f, color);
+			renderer.point(drawnP, 4.0f, color);
 
 			renderer.pop();
 		}
@@ -133,7 +141,12 @@ void Laser::onRender(RenderLayer layer,
 	{
 		// The jitter ramps with the beam, so a laser coming on brightens
 		// evenly instead of flickering at full depth from the first tick.
-		if(on > 0.0f) level.renderBeamShines(beam, sp, 0.25f, on * 0.4f, on * 0.05f, glowJitter);
+		if(on > 0.0f)
+		{
+			std::list<Vec2f> drawnBeam;
+			level.getDrawnBeam(beam, beamAnchors, &drawnBeam);
+			level.renderBeamShines(beam, drawnBeam, sp, 0.25f, on * 0.4f, on * 0.05f, glowJitter);
+		}
 	}
 }
 
@@ -181,13 +194,18 @@ void Laser::onUpdate()
 	}
 
 	beam.clear();
+	beamAnchors.clear();
 	if(on > 0.0f)
 	{
 		// compute the beam
 		Vec2i beamDir = numberToDir(dir);
 		Vec2f beamPos = Vec2f(7.5f, 7.5f) + getShownPositionInPixels();
 		Vec2i beamPosF;
+		BeamAnchor anchor;
+		anchor.uidX = anchor.uidY = getUID();
+		anchor.shownAt = getShownPositionInPixels();
 		beam.push_back(beamPos);
+		beamAnchors.push_back(anchor);
 		beamPos += beamDir;
 
 		bool destroyed = false;
@@ -205,6 +223,7 @@ void Laser::onUpdate()
 			beamPosF = beamPos / 16;
 
 			beam.push_back(beamPos);
+			beamAnchors.push_back(anchor);
 			if(!level.isValidPosition(beamPosF))
 			{
 				infinity = true;
@@ -221,9 +240,21 @@ void Laser::onUpdate()
 				if(p_obj)
 				{
 					// An object blocks the way.
-					if(beamDir.x) beamPos.x = 7.5f + p_obj->getShownPositionInPixels().x;
-					else if(beamDir.y) beamPos.y = 7.5f + p_obj->getShownPositionInPixels().y;
+					const Vec2i objectAt = p_obj->getShownPositionInPixels();
+					if(beamDir.x)
+					{
+						beamPos.x = 7.5f + objectAt.x;
+						anchor.uidX = p_obj->getUID();
+						anchor.shownAt.x = objectAt.x;
+					}
+					else if(beamDir.y)
+					{
+						beamPos.y = 7.5f + objectAt.y;
+						anchor.uidY = p_obj->getUID();
+						anchor.shownAt.y = objectAt.y;
+					}
 					beam.back() = beamPos;
+					beamAnchors.back() = anchor;
 
 					if(p_obj->reflectLaser(beamDir))
 					{
@@ -264,9 +295,18 @@ void Laser::onUpdate()
 						}
 					}
 
-					if(beamDir.x) beamPos.x = 7.5f + tileHit.x * 16;
-					else if(beamDir.y) beamPos.y = 7.5f + tileHit.y * 16;
+					if(beamDir.x)
+					{
+						beamPos.x = 7.5f + tileHit.x * 16;
+						anchor.uidX = 0;
+					}
+					else if(beamDir.y)
+					{
+						beamPos.y = 7.5f + tileHit.y * 16;
+						anchor.uidY = 0;
+					}
 					beam.back() = beamPos;
+					beamAnchors.back() = anchor;
 
 					if(tileInfo.type == 1)
 					{
@@ -297,6 +337,8 @@ void Laser::onUpdate()
 
 		if(!infinity)
 		{
+			// Where the beam is drawn to end, which is where the sparks fly.
+			const Vec2f beamEnd = level.getDrawnBeamPoint(beamPos, beamAnchors.back());
 			ParticleSystem* p_particleSystem = level.getParticleSystem();
 			ParticleSystem* p_fireParticleSystem = level.getFireParticleSystem();
 			ParticleSystem::Particle p;
@@ -309,7 +351,7 @@ void Laser::onUpdate()
 				p.gravity = 0.005f;
 				p.positionOnTexture = Vec2b(0, 0);
 				p.sizeOnTexture = Vec2b(16, 16);
-				p.position = beamPos + Vec2f(BEAM_DRAW_OFFSET, BEAM_DRAW_OFFSET);
+				p.position = beamEnd + Vec2f(BEAM_DRAW_OFFSET, BEAM_DRAW_OFFSET);
 				p.velocity = Vec2f(random(-0.25f, 0.25f), -1.0f);
 				p.color = Vec4f(0.0f, 0.0f, 0.0f, on * 0.2f);
 				p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
@@ -329,11 +371,11 @@ void Laser::onUpdate()
 				p.positionOnTexture = Vec2b(32, 32);
 				p.sizeOnTexture = Vec2b(16, 16);
 				// Two pixels of scatter about the beam's end and no half cell:
-				// a particle's position is its centre, and beamPos is already
+				// a particle's position is its centre, and beamEnd is already
 				// a point in the level, not a cell's corner. The
 				// "position * 16 + random(6, 10)" of the fire, the toxic waste
 				// and the teleporter adds the eight that a corner needs.
-				p.position = beamPos + Vec2f(BEAM_DRAW_OFFSET + random(-2.0f, 2.0f),
+				p.position = beamEnd + Vec2f(BEAM_DRAW_OFFSET + random(-2.0f, 2.0f),
 											 BEAM_DRAW_OFFSET + random(-2.0f, 2.0f));
 				const float r = random(0.0f, 6.283f);
 				p.velocity = random(3.0f, 6.0f) * Vec2f(sinf(r), cosf(r));

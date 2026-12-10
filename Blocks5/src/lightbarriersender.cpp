@@ -39,14 +39,22 @@ void LightBarrierSender::onRender(RenderLayer layer,
 
 			beamPoints.clear();
 
+			// The corners are chosen on the traced points and taken from
+			// the drawn ones.
+			std::list<Vec2f> drawnBeam;
+			level.getDrawnBeam(beam, beamAnchors, &drawnBeam);
+			std::list<Vec2f>::const_iterator drawn = drawnBeam.begin();
+			Vec2f drawnP(0.0f);
+
 			std::list<Vec2f>::const_iterator last = beam.end();
 			last--;
 			uint n = 0;
-			for(std::list<Vec2f>::const_iterator i = beam.begin(); i != beam.end(); ++i, ++n)
+			for(std::list<Vec2f>::const_iterator i = beam.begin(); i != beam.end(); ++i, ++drawn, ++n)
 			{
 				oldP = p;
 				oldDir = dir;
 				p = *i;
+				drawnP = *drawn;
 				dir = p - oldP;
 
 				// The first two points and the last always: the second is
@@ -54,7 +62,7 @@ void LightBarrierSender::onRender(RenderLayer layer,
 				// third on does a point that keeps it add nothing.
 				if(n < 2 || i == last || dir != oldDir)
 				{
-					beamPoints.push_back(p);
+					beamPoints.push_back(drawnP);
 				}
 			}
 
@@ -78,12 +86,12 @@ void LightBarrierSender::onRender(RenderLayer layer,
 			if(layer == RL_EFFECT) color = Vec4f(1.0f, 0.1f, 0.0f, 0.2f + 0.05f * sinf(x));
 			else color = Vec4f(0.0f, 0.25f, 0.0f, 0.2f * (0.2f + 0.05f * sinf(x)));
 			renderer.polyline(beamPoints, 4.0f, color);
-			renderer.point(p, 4.0f, color);
+			renderer.point(drawnP, 4.0f, color);
 
 			if(layer == RL_EFFECT) color = Vec4f(1.0f, 0.225f + 0.025f * glowJitter, 0.0f, 0.3f + 0.1f * cosf(x));
 			else color = Vec4f(0.0f, 0.625f + 0.025f * glowJitter, 0.0f, 0.2f * (0.9f + 0.1f * cosf(x)));
 			renderer.polyline(beamPoints, 2.0f, color);
-			renderer.point(p, 2.0f, color);
+			renderer.point(drawnP, 2.0f, color);
 
 			renderer.pop();
 		}
@@ -92,19 +100,26 @@ void LightBarrierSender::onRender(RenderLayer layer,
 	{
 		// A size of 0.3 against the laser's 0.4, which by the relation
 		// renderBeamShines describes is three quarters of its light.
-		level.renderBeamShines(beam, sp, 0.25f, 0.3f, 0.05f, glowJitter);
+		std::list<Vec2f> drawnBeam;
+		level.getDrawnBeam(beam, beamAnchors, &drawnBeam);
+		level.renderBeamShines(beam, drawnBeam, sp, 0.25f, 0.3f, 0.05f, glowJitter);
 	}
 }
 
 void LightBarrierSender::onUpdate()
 {
 	beam.clear();
+beamAnchors.clear();
 
 	// compute the beam
 	Vec2i beamDir = numberToDir(dir);
 	Vec2f beamPos = Vec2f(7.5f, 7.5f) + getShownPositionInPixels();
 	Vec2i beamPosF;
+	BeamAnchor anchor;
+	anchor.uidX = anchor.uidY = getUID();
+	anchor.shownAt = getShownPositionInPixels();
 	beam.push_back(beamPos);
+	beamAnchors.push_back(anchor);
 	beamPos += beamDir;
 
 	int z = 0;
@@ -114,6 +129,7 @@ void LightBarrierSender::onUpdate()
 		beamPosF = beamPos / 16;
 
 		beam.push_back(beamPos);
+		beamAnchors.push_back(anchor);
 		if(!level.isValidPosition(beamPosF))
 		{
 			break;
@@ -129,9 +145,21 @@ void LightBarrierSender::onUpdate()
 			if(p_obj)
 			{
 				// An object blocks the way.
-				if(beamDir.x) beamPos.x = 7.5f + p_obj->getShownPositionInPixels().x;
-				else if(beamDir.y) beamPos.y = 7.5f + p_obj->getShownPositionInPixels().y;
+				const Vec2i objectAt = p_obj->getShownPositionInPixels();
+				if(beamDir.x)
+				{
+					beamPos.x = 7.5f + objectAt.x;
+					anchor.uidX = p_obj->getUID();
+					anchor.shownAt.x = objectAt.x;
+				}
+				else if(beamDir.y)
+				{
+					beamPos.y = 7.5f + objectAt.y;
+					anchor.uidY = p_obj->getUID();
+					anchor.shownAt.y = objectAt.y;
+				}
 				beam.back() = beamPos;
+				beamAnchors.back() = anchor;
 
 				if(p_obj->reflectLaser(beamDir, true))
 				{
@@ -150,10 +178,19 @@ void LightBarrierSender::onUpdate()
 				// is not always the beam's own cell: the test reaches a pixel
 				// either side, and a sender or a mirror on the move puts the
 				// beam on a cell's edge.
-				if(beamDir.x) beamPos.x = 7.5f + tileHit.x * 16;
-				else if(beamDir.y) beamPos.y = 7.5f + tileHit.y * 16;
+				if(beamDir.x)
+				{
+					beamPos.x = 7.5f + tileHit.x * 16;
+					anchor.uidX = 0;
+				}
+				else if(beamDir.y)
+				{
+					beamPos.y = 7.5f + tileHit.y * 16;
+					anchor.uidY = 0;
+				}
 				beamPos -= 5 * beamDir;
 				beam.back() = beamPos;
+				beamAnchors.back() = anchor;
 			}
 
 			if(reflected && !beamDir.isZero())
