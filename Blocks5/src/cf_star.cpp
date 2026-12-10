@@ -17,13 +17,12 @@ CF_Star::~CF_Star()
 
 void CF_Star::starOutline(Vec2f* p_v)
 {
-	const int n = POINTS;
 	const float outerRadius = 1.0f;
 	const float innerRadius = 0.4f;
-	const float angleStep = 6.283185307179586476925286766559f / (2 * n);
+	const float angleStep = 6.283185307179586476925286766559f / (2 * POINTS);
 
 	float angle = 0.0f;
-	for(int i = 0; i < 2 * n; i++)
+	for(int i = 0; i < 2 * POINTS; i++)
 	{
 		float radius = (i % 2) ? innerRadius : outerRadius;
 		p_v[i] = Vec2f(sinf(angle) * radius, -cosf(angle) * radius);
@@ -56,9 +55,6 @@ void CF_Star::render(float t,
 	Renderer& renderer = Renderer::inst();
 	renderer.setBlend(BM_NORMAL);
 
-	// clear the stencil buffer
-	if(renderer.hasStencil()) renderer.clearStencil();
-
 	// draw the old image
 	drawImage(oldImageID, Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
 
@@ -70,46 +66,28 @@ void CF_Star::render(float t,
 	renderer.scale(size, size);
 	renderer.rotate(t * 180.0f);
 	renderStar(black);
+
+	// The new image inside the smaller star, textured by screen position:
+	// each corner's uv is where the transform puts it, so the image stays
+	// still on screen while the star turns and grows over it.
+	const int n = POINTS;
 	const Vec4f tint(t, t * t, t * t * t, 1.0f);
 	renderer.scale(0.9f, 0.9f);
-
-	if(!renderer.hasStencil())
+	Vec2f v[2 * n];
+	starOutline(v);
+	Vertex vertices[2 * n * 3];
+	for(int i = 0; i < 2 * n; i++)
 	{
-		// No working stencil on this driver: the inner star's own triangles
-		// carry the new image, each corner sampling the frame copy at the
-		// pixel the transform puts it on, which is what the mask lets through.
-		const int n = POINTS;
-		Vec2f v[2 * n];
-		starOutline(v);
-		Vertex vertices[2 * n * 3];
-		for(int i = 0; i < 2 * n; i++)
+		const Vec2f corners[3] = {Vec2f(0.0f, 0.0f), v[i], v[(i + 1) % (2 * n)]};
+		for(int k = 0; k < 3; k++)
 		{
-			const Vec2f corners[3] = {Vec2f(0.0f, 0.0f), v[i], v[(i + 1) % (2 * n)]};
-			for(int k = 0; k < 3; k++)
-			{
-				Vertex& vertex = vertices[i * 3 + k];
-				vertex.position = corners[k];
-				vertex.uv = renderer.transformed(corners[k]);
-				vertex.color = tint;
-			}
+			Vertex& vertex = vertices[i * 3 + k];
+			vertex.position = corners[k];
+			vertex.uv = renderer.transformed(corners[k]);
+			vertex.color = tint;
 		}
-		renderer.triangles(imageState(newImageID), vertices, 2 * n * 3);
-		renderer.pop();
-		return;
 	}
-
-	{
-		// draw the star into the stencil buffer, in colour too: the ring
-		// between the two is the border
-		Renderer::StencilWriteScope write(1);
-		renderStar(black);
-	}
+	renderer.triangles(imageState(newImageID), vertices, 2 * n * 3);
 
 	renderer.pop();
-
-	// draw the new image into the masked area
-	{
-		Renderer::StencilTestScope test(1);
-		drawImage(newImageID, tint);
-	}
 }

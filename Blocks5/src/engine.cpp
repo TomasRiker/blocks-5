@@ -112,7 +112,6 @@ Engine::Engine()
 	cursorScale = 0;
 	frameBufferID = 0;
 	frameTextureID = 0;
-	frameDepthStencilID = 0;
 	renderTargetID = 0;
 	presentVertexBuffer = 0;
 	// The four filters. They stand before loadConfig(), which looks one of them
@@ -506,7 +505,7 @@ bool Engine::init(const std::string& windowCaption,
 	printfLog("* Initializing OpenGL ...\n");
 
 	// Only a colour buffer: the game draws into its framebuffer object, which
-	// has its own depth and stencil, and the window receives only the present.
+	// needs neither depth nor stencil, and the window receives only the present.
 	// SDL 1.2 cannot ask for a GL version; GLExtensions::init resolves what the
 	// game needs from whatever context the driver gives, and stops where
 	// something is missing.
@@ -624,7 +623,6 @@ bool Engine::init(const std::string& windowCaption,
 	GLExtensions::init();
 	Renderer::inst().init();
 	createFrameBuffer();
-	runRendererSelfTest();
 	createUpscalerGL();
 
 	// If the game starts in fullscreen, the style change comes now.
@@ -1944,9 +1942,7 @@ void Engine::createFrameBuffer()
 	glExtFramebufferTexture2D(GL_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0_EXT,
 							  GL_TEXTURE_2D, frameTextureID, 0);
 
-	// The star wipe (cf_star.cpp) and the lava in level.cpp both need a
-	// stencil buffer. A pure colour buffer would not be enough.
-	const GLenum status = attachStencil(0);
+	const GLenum status = glExtCheckFramebufferStatus(GL_FRAMEBUFFER_EXT);
 	glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, 0);
 
 	if(status != GL_FRAMEBUFFER_COMPLETE_EXT)
@@ -1963,93 +1959,10 @@ void Engine::createFrameBuffer()
 			  screenSize.x, screenSize.y, frameTextureSize.x, frameTextureSize.y);
 }
 
-GLenum Engine::attachStencil(int way)
-{
-	// With the frame buffer bound. Whatever stood attached goes first.
-	Renderer::DirectGL direct;
-	if(frameDepthStencilID)
-	{
-		glExtFramebufferRenderbuffer(GL_FRAMEBUFFER_EXT, GL_DEPTH_ATTACHMENT_EXT, GL_RENDERBUFFER_EXT, 0);
-		glExtFramebufferRenderbuffer(GL_FRAMEBUFFER_EXT, GL_STENCIL_ATTACHMENT_EXT, GL_RENDERBUFFER_EXT, 0);
-		glExtDeleteRenderbuffers(1, &frameDepthStencilID);
-		frameDepthStencilID = 0;
-	}
-	glExtGenRenderbuffers(1, &frameDepthStencilID);
-	glExtBindRenderbuffer(GL_RENDERBUFFER_EXT, frameDepthStencilID);
-#ifdef __EMSCRIPTEN__
-	// WebGL 1 knows exactly one combined format and one attachment point.
-	(void)way;
-	glExtRenderbufferStorage(GL_RENDERBUFFER_EXT, GL_DEPTH_STENCIL_EXT,
-							 frameTextureSize.x, frameTextureSize.y);
-	glExtFramebufferRenderbuffer(GL_FRAMEBUFFER_EXT, GL_DEPTH_STENCIL_ATTACHMENT_EXT,
-								 GL_RENDERBUFFER_EXT, frameDepthStencilID);
-#else
-	if(way == 0)
-	{
-		// EXT_packed_depth_stencil has no combined attachment point: the
-		// same renderbuffer goes to both, as the specification requires.
-		glExtRenderbufferStorage(GL_RENDERBUFFER_EXT, GL_DEPTH24_STENCIL8_EXT,
-								 frameTextureSize.x, frameTextureSize.y);
-		glExtFramebufferRenderbuffer(GL_FRAMEBUFFER_EXT, GL_DEPTH_ATTACHMENT_EXT,
-									 GL_RENDERBUFFER_EXT, frameDepthStencilID);
-		glExtFramebufferRenderbuffer(GL_FRAMEBUFFER_EXT, GL_STENCIL_ATTACHMENT_EXT,
-									 GL_RENDERBUFFER_EXT, frameDepthStencilID);
-	}
-	else
-	{
-		// Nothing in the game depth-tests, so a stencil of its own will do.
-		glExtRenderbufferStorage(GL_RENDERBUFFER_EXT, GL_STENCIL_INDEX8_EXT,
-								 frameTextureSize.x, frameTextureSize.y);
-		glExtFramebufferRenderbuffer(GL_FRAMEBUFFER_EXT, GL_STENCIL_ATTACHMENT_EXT,
-									 GL_RENDERBUFFER_EXT, frameDepthStencilID);
-	}
-#endif
-	return glExtCheckFramebufferStatus(GL_FRAMEBUFFER_EXT);
-}
-
-void Engine::runRendererSelfTest()
-{
-	bindFrameBuffer();
-	Renderer& renderer = Renderer::inst();
-	while(glGetError() != GL_NO_ERROR) {}
-
-	// Both measured here because a driver can accept the frame buffer and
-	// still get either wrong: the old Intel GL 2.1 driver did both.
-	renderer.fitBatchToDriver(screenSize);
-
-	if(!renderer.stencilWorks(screenSize))
-	{
-		bool works = false;
-#ifndef __EMSCRIPTEN__
-		const GLenum status = attachStencil(1);
-		while(glGetError() != GL_NO_ERROR) {}
-		works = status == GL_FRAMEBUFFER_COMPLETE_EXT;
-		if(!works) printfLog("  Renderer: a stencil buffer of its own leaves the frame buffer incomplete (0x%x).\n", static_cast<unsigned>(status));
-		works = works && renderer.stencilWorks(screenSize);
-		if(works) printfLog("- WARNING: Renderer: the packed depth-stencil does not work here; a stencil buffer of its own does.\n");
-		else
-		{
-			// Without one the frame buffer still has to complete.
-			attachStencil(0);
-			while(glGetError() != GL_NO_ERROR) {}
-		}
-#endif
-		if(!works)
-		{
-			renderer.setStencilAvailable(false);
-			printfLog("- WARNING: Renderer: no working stencil on this driver; the star wipe and the lava do without.\n");
-		}
-	}
-
-	renderer.selfTest(screenSize);
-	unbindFrameBuffer();
-}
-
 void Engine::destroyFrameBuffer()
 {
 	Renderer& renderer = Renderer::inst();
 	Renderer::DirectGL direct;
-	if(frameDepthStencilID)  { glExtDeleteRenderbuffers(1, &frameDepthStencilID); frameDepthStencilID = 0; }
 	if(frameBufferID)        { glExtDeleteFramebuffers(1, &frameBufferID);        frameBufferID = 0; }
 	if(frameTextureID)       { renderer.deleteTexture(frameTextureID);            frameTextureID = 0; }
 	if(renderTargetID)       { glExtDeleteFramebuffers(1, &renderTargetID);       renderTargetID = 0; }
@@ -2097,7 +2010,8 @@ void Engine::releaseOffscreenTexture(uint textureID)
 }
 
 bool Engine::beginRenderToTexture(uint textureID,
-								  const Vec2i& size)
+								  const Vec2i& size,
+								  bool keepTransform)
 {
 	if(!textureID) return false;
 
@@ -2122,10 +2036,9 @@ bool Engine::beginRenderToTexture(uint textureID,
 	}
 
 	// The projection, the transform and the scissor are the renderer's:
-	// its target begins from the texture's origin whichever transform the
-	// caller stood under, with no scissor of the frame's clipping it.
+	// no scissor of the frame's clips the target.
 	glViewport(0, 0, size.x, size.y);
-	Renderer::inst().beginTarget(size);
+	Renderer::inst().beginTarget(size, keepTransform);
 	return true;
 }
 
@@ -2835,7 +2748,6 @@ void Engine::presentFrame()
 	// until that flush.
 	Renderer::DirectGL direct;
 	glDisable(GL_BLEND);
-	glDisable(GL_STENCIL_TEST);
 	glDisable(GL_SCISSOR_TEST);
 	glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 

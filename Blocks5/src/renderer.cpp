@@ -105,23 +105,6 @@ namespace
 		p_blendFuncSeparate(f[0], f[1], f[2], f[3]);
 	}
 
-	void applyStencil(int writeRef, int testRef)
-	{
-		if(writeRef >= 0)
-		{
-			glEnable(GL_STENCIL_TEST);
-			glStencilFunc(GL_ALWAYS, writeRef, 0xFF);
-			glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
-		}
-		else if(testRef >= 0)
-		{
-			glEnable(GL_STENCIL_TEST);
-			glStencilFunc(GL_EQUAL, testRef, 0xFF);
-			glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
-		}
-		else glDisable(GL_STENCIL_TEST);
-	}
-
 	// The attribute pointers, set again after every glBufferData of the
 	// stream. A driver may give the buffer new storage when its size changes
 	// and keep the pointers aimed at the old one: an Intel HD Graphics on GL
@@ -174,7 +157,6 @@ namespace
 Renderer::Renderer()
 {
 	colorMask[0] = colorMask[1] = colorMask[2] = colorMask[3] = true;
-	stencilWriteRef = stencilTestRef = -1;
 	discardTransparent = false;
 	scissorOn = false;
 	scissorPosition = scissorSize = Vec2i(0, 0);
@@ -189,15 +171,12 @@ Renderer::Renderer()
 	glBlend = BM_NORMAL;
 	glBlendKnown = false;
 	glWriteMask[0] = glWriteMask[1] = glWriteMask[2] = glWriteMask[3] = true;
-	glStencilWriteRef = glStencilTestRef = -1;
 	glScissorOn = false;
 	glScissorPosition = glScissorSize = Vec2i(0, 0);
 	glDiscard = false;
 	projection = Mat4::identity();
 	projectionDirty = true;
 	flushAll = false;
-	quadLimit = MAX_QUADS;
-	stencilAvailable = true;
 	resetStats();
 
 	Transform identity;
@@ -348,302 +327,6 @@ void Renderer::init()
 			  program, p_builtIn ? p_builtIn->ref().id : 0, MAX_QUADS);
 }
 
-// --- the self-test -------------------------------------------------------------
-
-namespace
-{
-	struct Probe
-	{
-		const char* p_what;
-		int x, y;        // in the game's pixels, y down
-		int r, g, b;     // what should be there
-	};
-
-	// Shared by the probes and the drawing, so the two cannot disagree.
-	const Vec4f CLEAR_COLOR(0.2f, 0.4f, 0.6f, 1.0f);
-	const int TOLERANCE = 24;
-}
-
-// A driver that compiles the program, completes the framebuffer and then draws
-// something else is invisible to every check init() can make, and it is what
-// an old Intel GL 2.1 driver did: the menu came out as a colour ramp with half
-// its widgets missing, on a machine nobody here can run. So the start draws a
-// few known things through the paths the game leans on and reads them back.
-// One line when all of it came out right; otherwise a line per wrong probe,
-// which is what turns one log from such a machine into a diagnosis.
-int Renderer::selfTest(const Vec2i& size)
-{
-	const char* p_glsl = reinterpret_cast<const char*>(glGetString(GL_SHADING_LANGUAGE_VERSION));
-	printfLog("  GLSL:             %s\n", p_glsl ? p_glsl : "(none)");
-	while(glGetError() != GL_NO_ERROR) {}
-
-	std::vector<Probe> probes;
-	std::vector<std::string> glErrors;
-	const Vec4f red(1.0f, 0.0f, 0.0f, 1.0f), green(0.0f, 1.0f, 0.0f, 1.0f);
-	const Vec4f blue(0.0f, 0.0f, 1.0f, 1.0f), yellow(1.0f, 1.0f, 0.0f, 1.0f);
-	const Vec4f black(0.0f, 0.0f, 0.0f, 1.0f), white(1.0f, 1.0f, 1.0f, 1.0f);
-	const Vec4f magenta(1.0f, 0.0f, 1.0f, 1.0f);
-	const int clearR = 51, clearG = 102, clearB = 153;
-
-	frameBegin(size);
-	clear(CLEAR_COLOR);
-	Probe clearProbe = {"clear", 630, 470, clearR, clearG, clearB};
-	probes.push_back(clearProbe);
-
-	// A flat rectangle: the built-in block and one vertex colour.
-	rect(Vec2f(10.0f, 10.0f), Vec2f(30.0f, 30.0f), red);
-	Probe flat = {"flat rectangle", 20, 20, 255, 0, 0};
-	probes.push_back(flat);
-
-	// Four corner colours: the colour attribute per vertex, interpolated.
-	{
-		const Vec2f corners[4] = {Vec2f(40.0f, 10.0f), Vec2f(104.0f, 10.0f), Vec2f(104.0f, 74.0f), Vec2f(40.0f, 74.0f)};
-		const Vec4f colors[4] = {black, red, yellow, green};
-		quad(corners, colors);
-		Probe tl = {"vertex colours, top left", 41, 11, 0, 0, 0};
-		Probe tr = {"vertex colours, top right", 102, 11, 255, 0, 0};
-		Probe br = {"vertex colours, bottom right", 102, 72, 255, 255, 0};
-		Probe bl = {"vertex colours, bottom left", 41, 72, 0, 255, 0};
-		probes.push_back(tl); probes.push_back(tr); probes.push_back(br); probes.push_back(bl);
-	}
-
-	// A texture of its own, 2x2, nearest: the texture coordinate and the sampler.
-	uint ownTexture = 0;
-	{
-		const uchar pixels[16] = {255, 0, 0, 255,   0, 255, 0, 255,
-								  0, 0, 255, 255,   255, 255, 255, 255};
-		ownTexture = Texture::createGLTexture(Vec2i(2, 2), pixels, true, false, true);
-		const Vec2f corners[4] = {Vec2f(120.0f, 10.0f), Vec2f(184.0f, 10.0f), Vec2f(184.0f, 74.0f), Vec2f(120.0f, 74.0f)};
-		const Vec2f uvs[4] = {Vec2f(0.0f, 0.0f), Vec2f(2.0f, 0.0f), Vec2f(2.0f, 2.0f), Vec2f(0.0f, 2.0f)};
-		quad(RenderState(TextureRef(ownTexture, Vec2f(0.5f, 0.5f)), BM_NORMAL), corners, uvs, white);
-		Probe t0 = {"texture, first texel", 130, 20, 255, 0, 0};
-		Probe t1 = {"texture, second texel", 174, 20, 0, 255, 0};
-		Probe t2 = {"texture, third texel", 130, 64, 0, 0, 255};
-		Probe t3 = {"texture, fourth texel", 174, 64, 255, 255, 255};
-		probes.push_back(t0); probes.push_back(t1); probes.push_back(t2); probes.push_back(t3);
-	}
-
-	// The scissor every window clips its controls with.
-	{
-		ScissorScope clip(Vec2i(200, 10), Vec2i(20, 20));
-		rect(Vec2f(190.0f, 0.0f), Vec2f(240.0f, 50.0f), blue);
-	}
-	Probe inside = {"scissor, inside", 210, 20, 0, 0, 255};
-	Probe outside = {"scissor, outside", 195, 5, clearR, clearG, clearB};
-	probes.push_back(inside); probes.push_back(outside);
-
-	// Half transparent over the clear colour: the blend.
-	rect(Vec2f(250.0f, 10.0f), Vec2f(270.0f, 30.0f), Vec4f(1.0f, 1.0f, 1.0f, 0.5f));
-	Probe blend = {"blend", 260, 20, (clearR + 255) / 2, (clearG + 255) / 2, (clearB + 255) / 2};
-	probes.push_back(blend);
-
-	// Two draws in a row: the second refills the stream the first drew from.
-	flush(FR_EXPLICIT);
-	rect(Vec2f(280.0f, 10.0f), Vec2f(300.0f, 30.0f), magenta);
-	flush(FR_EXPLICIT);
-	Probe second = {"second draw", 290, 20, 255, 0, 255};
-	probes.push_back(second);
-
-	// The stencil, as the lava and the star wipe use it.
-	if(stencilAvailable)
-	{
-		clearStencil();
-		{
-			StencilWriteScope write(1);
-			ColorMaskScope mask(false, false, false, false);
-			rect(Vec2f(320.0f, 10.0f), Vec2f(330.0f, 30.0f), white);
-		}
-		{
-			StencilTestScope test(1);
-			rect(Vec2f(310.0f, 10.0f), Vec2f(340.0f, 30.0f), green);
-		}
-		Probe stencilIn = {"stencil, written", 325, 20, 0, 255, 0};
-		Probe stencilOut = {"stencil, not written", 335, 20, clearR, clearG, clearB};
-		probes.push_back(stencilIn); probes.push_back(stencilOut);
-	}
-
-	// More quads than one draw holds: a full stream and the one after it.
-	// One pixel each along rows from y = 100, alternating two colours.
-	{
-		const uint count = quadLimit + 1000;
-		for(uint i = 0; i < count; i++)
-		{
-			const float x = static_cast<float>(i % static_cast<uint>(size.x));
-			const float y = static_cast<float>(100 + i / static_cast<uint>(size.x));
-			rect(Vec2f(x, y), Vec2f(x + 1.0f, y + 1.0f), (i & 1) ? yellow : magenta);
-		}
-		const uint checks[4] = {0, quadLimit - 1, quadLimit, count - 1};
-		const char* p_names[4] = {"big batch, first quad", "big batch, last quad of a draw",
-								  "big batch, first quad of the next", "big batch, last quad"};
-		for(int k = 0; k < 4; k++)
-		{
-			const uint i = checks[k];
-			Probe p = {p_names[k], static_cast<int>(i % static_cast<uint>(size.x)),
-					   static_cast<int>(100 + i / static_cast<uint>(size.x)),
-					   255, (i & 1) ? 255 : 0, (i & 1) ? 0 : 255};
-			probes.push_back(p);
-		}
-	}
-
-	// The frame copy every crossfade starts from: the flat rectangle's red,
-	// copied into an RGB texture and drawn back as one texel.
-	uint copyTexture = 0;
-	{
-		Vec2i pow2(1, 1);
-		while(pow2.x < size.x) pow2.x *= 2;
-		while(pow2.y < size.y) pow2.y *= 2;
-		copyTexture = Texture::createGLTexture(pow2, 0, false, false, true);
-		copyFrame(copyTexture, Vec2i(0, pow2.y - size.y), size);
-		const float u = 20.5f / static_cast<float>(pow2.x);
-		const float v = (static_cast<float>(pow2.y) - 20.5f) / static_cast<float>(pow2.y);
-		const Vec2f corners[4] = {Vec2f(360.0f, 10.0f), Vec2f(380.0f, 10.0f), Vec2f(380.0f, 30.0f), Vec2f(360.0f, 30.0f)};
-		const Vec2f uvs[4] = {Vec2f(u, v), Vec2f(u, v), Vec2f(u, v), Vec2f(u, v)};
-		quad(RenderState(TextureRef(copyTexture, Vec2f(1.0f, 1.0f)), BM_NORMAL), corners, uvs, white);
-		Probe copied = {"frame copy", 370, 20, 255, 0, 0};
-		probes.push_back(copied);
-	}
-
-	frameEnd();
-
-	for(GLenum e = glGetError(); e != GL_NO_ERROR; e = glGetError())
-	{
-		char text[32];
-		sprintf(text, "0x%x", static_cast<unsigned>(e));
-		glErrors.push_back(text);
-	}
-
-	std::vector<uchar> frame(size.x * size.y * 4);
-	glPixelStorei(GL_PACK_ALIGNMENT, 1);
-	glReadPixels(0, 0, size.x, size.y, GL_RGBA, GL_UNSIGNED_BYTE, &frame[0]);
-
-	int failed = 0;
-	for(uint i = 0; i < probes.size(); i++)
-	{
-		const Probe& p = probes[i];
-		const uchar* px = &frame[((size.y - 1 - p.y) * size.x + p.x) * 4];
-		if(abs(px[0] - p.r) <= TOLERANCE && abs(px[1] - p.g) <= TOLERANCE && abs(px[2] - p.b) <= TOLERANCE)
-			continue;
-		printfLog("- WARNING: Renderer self-test: %s at (%d, %d) is %d %d %d, should be %d %d %d.\n",
-				  p.p_what, p.x, p.y, px[0], px[1], px[2], p.r, p.g, p.b);
-		failed++;
-	}
-	for(uint i = 0; i < glErrors.size(); i++)
-		printfLog("- WARNING: Renderer self-test: GL error %s.\n", glErrors[i].c_str());
-
-	if(!failed && glErrors.empty())
-		printfLog("  Renderer self-test: %u probes right\n", static_cast<uint>(probes.size()));
-
-	// Nothing of it may show: the first frame does not clear.
-	clear(Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
-	deleteTexture(ownTexture);
-	deleteTexture(copyTexture);
-	return failed + static_cast<int>(glErrors.size());
-}
-
-namespace
-{
-	// The whole target in one read, as selfTest() reads it: a driver may
-	// get a one-pixel glReadPixels wrong where the whole frame comes back
-	// right, and a probe that disagrees with the self-test is no probe.
-	void readTarget(const Vec2i& size, std::vector<uchar>* p_frame)
-	{
-		p_frame->assign(size.x * size.y * 4, 0);
-		glPixelStorei(GL_PACK_ALIGNMENT, 1);
-		glReadPixels(0, 0, size.x, size.y, GL_RGBA, GL_UNSIGNED_BYTE, &(*p_frame)[0]);
-	}
-
-	// One pixel of a read target, in the game's pixels, y down.
-	const uchar* pixelAt(const std::vector<uchar>& frame, const Vec2i& size, int x, int y)
-	{
-		return &frame[((size.y - 1 - y) * size.x + x) * 4];
-	}
-
-	bool pixelIs(const uchar* px, int r, int g, int b)
-	{
-		return abs(px[0] - r) <= TOLERANCE && abs(px[1] - g) <= TOLERANCE && abs(px[2] - b) <= TOLERANCE;
-	}
-}
-
-// A draw of quadLimit quads and the one after it, one pixel each from row 100.
-bool Renderer::batchWorks(const Vec2i& size)
-{
-	const uint count = quadLimit + quadLimit / 2 + 1;
-	const uint w = static_cast<uint>(size.x);
-	frameBegin(size);
-	clear(CLEAR_COLOR);
-	for(uint i = 0; i < count; i++)
-	{
-		const float x = static_cast<float>(i % w), y = static_cast<float>(100 + i / w);
-		rect(Vec2f(x, y), Vec2f(x + 1.0f, y + 1.0f), (i & 1) ? Vec4f(1.0f, 1.0f, 0.0f, 1.0f) : Vec4f(1.0f, 0.0f, 1.0f, 1.0f));
-	}
-	frameEnd();
-	std::vector<uchar> frame;
-	readTarget(size, &frame);
-	const uint checks[4] = {0, quadLimit - 1, quadLimit, count - 1};
-	bool ok = true;
-	for(int k = 0; k < 4; k++)
-	{
-		const uint i = checks[k];
-		const uchar* px = pixelAt(frame, size, static_cast<int>(i % w), static_cast<int>(100 + i / w));
-		if(pixelIs(px, 255, (i & 1) ? 255 : 0, (i & 1) ? 0 : 255)) continue;
-		printfLog("  Renderer: a draw of %u quads: quad %u is %d %d %d.\n", quadLimit, i, px[0], px[1], px[2]);
-		ok = false;
-	}
-	clear(Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
-	return ok;
-}
-
-// An Intel HD Graphics on GL 2.1 (driver 8.15.10.2900) drew nothing at all of
-// a draw of 16384 quads and drew one of a single quad right. Where the line
-// lies on such a driver is not written down anywhere, so it is measured.
-void Renderer::fitBatchToDriver(const Vec2i& size)
-{
-	while(quadLimit > 1 && !batchWorks(size)) quadLimit /= 2;
-	if(quadLimit == MAX_QUADS) return;
-	GLint vertices = 0, indices = 0;
-	glGetIntegerv(GL_MAX_ELEMENTS_VERTICES, &vertices);
-	glGetIntegerv(GL_MAX_ELEMENTS_INDICES, &indices);
-	printfLog("- WARNING: Renderer: this driver draws at most %u quads at once "
-			  "(it names %d vertices and %d indices as its range).\n", quadLimit, vertices, indices);
-}
-
-// Written where a rectangle went, tested over a wider one.
-bool Renderer::stencilWorks(const Vec2i& size)
-{
-	frameBegin(size);
-	clear(CLEAR_COLOR);
-	clearStencil();
-	{
-		StencilWriteScope write(1);
-		ColorMaskScope mask(false, false, false, false);
-		rect(Vec2f(320.0f, 10.0f), Vec2f(330.0f, 30.0f), Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
-	}
-	{
-		StencilTestScope test(1);
-		rect(Vec2f(310.0f, 10.0f), Vec2f(340.0f, 30.0f), Vec4f(0.0f, 1.0f, 0.0f, 1.0f));
-	}
-	frameEnd();
-	std::vector<uchar> frame;
-	readTarget(size, &frame);
-	const uchar* p_in = pixelAt(frame, size, 325, 20);
-	const uchar* p_out = pixelAt(frame, size, 335, 20);
-	const bool ok = pixelIs(p_in, 0, 255, 0) && pixelIs(p_out, 51, 102, 153);
-	if(!ok)
-	{
-		printfLog("  Renderer: stencil test: written %d %d %d, not written %d %d %d.\n",
-				  p_in[0], p_in[1], p_in[2], p_out[0], p_out[1], p_out[2]);
-	}
-	clear(Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
-	return ok;
-}
-
-Vec2f Renderer::transformed(const Vec2f& p) const
-{
-	Vec2f out;
-	bakePoint(p.x, p.y, &out.x, &out.y);
-	return out;
-}
-
 void Renderer::frameBegin(const Vec2i& size)
 {
 	targetSize = size;
@@ -662,7 +345,7 @@ void Renderer::frameEnd()
 	flush(FR_FRAME);
 }
 
-void Renderer::beginTarget(const Vec2i& size)
+void Renderer::beginTarget(const Vec2i& size, bool keepTransform)
 {
 	flush(FR_EXPLICIT);
 	Target target;
@@ -680,9 +363,9 @@ void Renderer::beginTarget(const Vec2i& size)
 	projection = Mat4::ortho(0.0f, static_cast<float>(size.x), static_cast<float>(size.y), 0.0f, -1.0f, 1.0f);
 	projectionDirty = true;
 	// A bake starts from the texture's origin whichever transform the
-	// caller stood under.
+	// caller stood under, unless it asks to keep it.
 	transforms.push_back(transforms.back());
-	loadIdentity();
+	if(!keepTransform) loadIdentity();
 }
 
 void Renderer::endTarget()
@@ -814,6 +497,13 @@ void Renderer::loadIdentity()
 	t.translationOnly = true;
 }
 
+Vec2f Renderer::transformed(const Vec2f& p) const
+{
+	Vec2f out;
+	bakePoint(p.x, p.y, &out.x, &out.y);
+	return out;
+}
+
 void Renderer::bakePoint(float x, float y, float* p_outX, float* p_outY) const
 {
 	// The arithmetic a GL vertex stage does with a float matrix: float
@@ -845,7 +535,7 @@ void Renderer::requireState(const RenderState& s)
 	if(stream.empty()) { streamState = s; return; }
 	if(streamState.texture.id != s.texture.id) flush(FR_TEXTURE);
 	else if(streamState.blend != s.blend) flush(FR_BLEND);
-	else if(stream.size() >= 4 * quadLimit) flush(FR_FULL);
+	else if(stream.size() >= 4 * MAX_QUADS) flush(FR_FULL);
 	if(stream.empty()) streamState = s;
 }
 
@@ -1150,9 +840,9 @@ void Renderer::quads3D(const RenderState& s, const Mat4& transform, const Vertex
 
 	// The uv normalised on the way in, as for a 2D quad.
 	std::vector<Vertex3> baked;
-	for(uint q = 0; q + 4 <= count; q += quadLimit * 4)
+	for(uint q = 0; q + 4 <= count; q += MAX_QUADS * 4)
 	{
-		const uint n = min(count - q, quadLimit * 4) / 4 * 4;
+		const uint n = min(count - q, MAX_QUADS * 4) / 4 * 4;
 		baked.assign(p_vertices + q, p_vertices + q + n);
 		for(uint i = 0; i < n; i++)
 		{
@@ -1425,12 +1115,6 @@ void Renderer::applyRareState()
 		glColorMask(colorMask[0], colorMask[1], colorMask[2], colorMask[3]);
 		memcpy(glWriteMask, colorMask, sizeof(colorMask));
 	}
-	if(!glRareKnown || glStencilWriteRef != stencilWriteRef || glStencilTestRef != stencilTestRef)
-	{
-		applyStencil(stencilWriteRef, stencilTestRef);
-		glStencilWriteRef = stencilWriteRef;
-		glStencilTestRef = stencilTestRef;
-	}
 	if(!glRareKnown || glScissorOn != scissorOn ||
 	   (scissorOn && (glScissorPosition != scissorPosition || glScissorSize != scissorSize)))
 	{
@@ -1508,14 +1192,6 @@ void Renderer::clear(const Vec4f& color)
 	glClear(GL_COLOR_BUFFER_BIT);
 }
 
-void Renderer::clearStencil()
-{
-	flush(FR_EXPLICIT);
-	applyRareState();
-	glClearStencil(0);
-	glClear(GL_STENCIL_BUFFER_BIT);
-}
-
 void Renderer::copyRegion(uint textureId, const Vec2i& destination, const Vec2i& source, const Vec2i& size)
 {
 	flush(FR_EXPLICIT);
@@ -1561,34 +1237,6 @@ Renderer::ColorMaskScope::~ColorMaskScope()
 	Renderer& renderer = Renderer::inst();
 	renderer.flush(FR_SCOPE);
 	memcpy(renderer.colorMask, previous, sizeof(previous));
-}
-
-Renderer::StencilWriteScope::StencilWriteScope(int ref)
-{
-	Renderer& renderer = Renderer::inst();
-	renderer.flush(FR_SCOPE);
-	renderer.stencilWriteRef = ref;
-}
-
-Renderer::StencilWriteScope::~StencilWriteScope()
-{
-	Renderer& renderer = Renderer::inst();
-	renderer.flush(FR_SCOPE);
-	renderer.stencilWriteRef = -1;
-}
-
-Renderer::StencilTestScope::StencilTestScope(int ref)
-{
-	Renderer& renderer = Renderer::inst();
-	renderer.flush(FR_SCOPE);
-	renderer.stencilTestRef = ref;
-}
-
-Renderer::StencilTestScope::~StencilTestScope()
-{
-	Renderer& renderer = Renderer::inst();
-	renderer.flush(FR_SCOPE);
-	renderer.stencilTestRef = -1;
 }
 
 Renderer::DiscardTransparentScope::DiscardTransparentScope()
@@ -1681,8 +1329,6 @@ void Renderer::checkRecord()
 	glGetBooleanv(GL_COLOR_WRITEMASK, mask);
 	for(int i = 0; i < 4; i++)
 		if((mask[i] != 0) != colorMask[i]) { wrong += " color-mask"; break; }
-	const bool stencilOn = glIsEnabled(GL_STENCIL_TEST) != 0;
-	if(stencilOn != (stencilWriteRef >= 0 || stencilTestRef >= 0)) wrong += " stencil";
 	const bool scissorIsOn = glIsEnabled(GL_SCISSOR_TEST) != 0;
 	if(scissorIsOn != scissorOn) wrong += " scissor";
 	else if(scissorOn)

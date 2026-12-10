@@ -61,17 +61,24 @@ no longer state the batch is drawn under. A line is a quad per segment, half the
 with a wedge on the outside of a turn so a laser, a wire or a shot has no notch where it bends —
 `Renderer::polyline`, `line`, `point` and `rect` in place of a `glBegin`.
 
-**The rare state is a scope, never a field.** Colour mask, stencil write, stencil test, the alpha discard
-and the scissor are RAII objects (`ColorMaskScope`, `StencilWriteScope`, `StencilTestScope`,
-`DiscardTransparentScope`, `ScissorScope`): each flushes on construction, applies through the renderer at
+**The rare state is a scope, never a field.** Colour mask, the alpha discard and the scissor are RAII
+objects (`ColorMaskScope`, `DiscardTransparentScope`, `ScissorScope`): each flushes on construction, applies through the renderer at
 the next flush, flushes on destruction and puts the previous value back, so a restore cannot be forgotten
-and nesting is the C stack — a scissor inside a scissor clips to their intersection. The lava writes the
-stencil under a colour mask of nothing and the discard and draws where it wrote nothing; the star wipe
-writes it and draws where it did; the night vision and the credits mask channels; a window, an edit box
+and nesting is the C stack — a scissor inside a scissor clips to their intersection. The lava punches its
+outline out under the discard; the night vision and the credits mask channels; a window, an edit box
 and a list clip their contents, the level select its preview. Drawing inside a scope is ordinary batched
 drawing, and a clear obeys the scopes as a draw does. A render target of another size
 (`Renderer::beginTarget`, inside `Engine::beginRenderToTexture`'s framebuffer switch) pushes the
-projection, an identity transform and no scissor, and `endTarget` puts all three back.
+projection, an identity transform (or the caller's, with `keepTransform`) and no scissor, and
+`endTarget` puts all three back.
+
+**Nothing uses a stencil, and the framebuffer has none.** An Intel HD Graphics on GL 2.1 (driver
+8.15.10.2900) completes an FBO with a packed or a stencil-only renderbuffer and then fails every stencil
+test on it, so the two things that masked with one now mask without. The star wipe draws the new frame
+inside the star as triangles whose uv is their own screen position (`Renderer::transformed`). The lava
+draws each of its two layers into a frame-sized texture under the caller's transform, sets the texels
+under its edge sprites to zero, and lays the texture over the frame: the back baked premultiplied
+(`BM_BAKE`, then `BM_PREMULTIPLIED`), the front added (`BM_ADDITIVE`, then `BM_ADD_ALL`).
 
 **The transform is baked in `float`, in GL's own arithmetic, and that is what makes a frame byte-exact.**
 `Renderer::push`, `pop`, `translate`, `scale`, `rotate` and `loadIdentity` keep a 2D affine stack of
@@ -109,9 +116,7 @@ where it used to be rounded once by the product — 197 of the oracle frame's 30
 of 255.
 
 **Nothing in this game depth-tests, so the order geometry is handed over in *is* the depth order.**
-`GL_DEPTH_TEST` appears in no source in the tree; the framebuffer's renderbuffer is a packed
-depth-stencil only because `cf_star.cpp` and `level.cpp` want the stencil half, and the depth half is
-never written or read. Everything on screen is an alpha-blended quad painted over whatever was queued
+`GL_DEPTH_TEST` appears in no source in the tree, and the framebuffer has no depth buffer at all. Everything on screen is an alpha-blended quad painted over whatever was queued
 before it, so anything whose pieces can overlap each other has to be submitted back to front, and the
 sort that does it belongs in the code that owns the list rather than in the render path — a render that
 sorts is a render writing to what it draws, and it pays per frame for an order that can only change per
@@ -180,7 +185,7 @@ one file that owns it.
 
 **A native test-hooks build reads GL back after every draw.** `Renderer::checkRecord` compares the
 binding, the four blend factors and the blend enable, the program, both buffer bindings, the colour
-mask, the stencil enable, the scissor enable and its box against what the renderer applied, and
+mask, the scissor enable and its box against what the renderer applied, and
 `frames.sh` fails on any line it prints. A wrong record is a wrong picture rather than a slow one, and a
 message in a log nobody reads is not a check. Not in the browser, where that is a WebGL `getParameter`
 per draw and would swamp `perf.js`; what it looks for is the tree's own code, the same on both platforms.
@@ -367,9 +372,9 @@ set — `data/` and one skin, 8.7 Mtexel of which 6.2 can be packed — where on
 64 MB to keep 25 MB of pictures. Draws a frame when the atlas went in: **menu 29 to 6, plain 16.4 to 7.4,
 toxic 21 to 10, night and lava 24 to 14**. Two later changes took them further and the figures are worth
 re-reading rather than carrying — measured on the oracle at seed 12345, **menu 5.0, plain 3.4, toxic 7.0,
-night 11.0, lava 12.0**. What moved them is the lava's stencil pass, skipped where a level has no lava,
-and the renderer's own block and disc going into a page: the first is a `glClear` the renderer had to
-flush for in every level, and the second stopped every crossing between flat and textured drawing from
+night 11.0, lava 12.0**. What moved them is the lava's masking pass, skipped where a level has no lava,
+and the renderer's own block and disc going into a page: the first flushes the renderer in every level
+that runs it, and the second stopped every crossing between flat and textured drawing from
 ending a batch.
 
 **A picture says at its request whether it tiles**, because that is what decides whether it can share.

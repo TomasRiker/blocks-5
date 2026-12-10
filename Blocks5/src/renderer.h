@@ -3,13 +3,9 @@
 
 /*** The one path every quad takes to the screen ***/
 
-// Everything the game draws goes through here: a quad is baked - transform,
-// uv, colour - into a stream of 32-byte vertices and drawn with the next
-// flush, which happens only where the state a quad is drawn under changes
-// (the texture or the blend, see renderstate.h), where a scope begins or
-// ends, where the stream is full, or where raw GL is about to read or
-// replace what was drawn. .claude/rules/rendering.md has the design;
-// renderer.cpp carries the reasons.
+// Everything the game draws goes through here: a quad is baked into a stream
+// of 32-byte vertices and drawn with the next flush (see flush() below).
+// .claude/rules/rendering.md has the design, renderer.cpp the reasons.
 
 #include "renderstate.h"
 
@@ -73,16 +69,6 @@ public:
 	// where the program will not link.
 	void init();
 
-	// Logs each known pattern that reads back wrong; returns how many.
-	int selfTest(const Vec2i& size);
-	// The most quads a draw holds, halved until a draw of it reads back right.
-	void fitBatchToDriver(const Vec2i& size);
-	bool stencilWorks(const Vec2i& size);
-	void setStencilAvailable(bool on) { stencilAvailable = on; }
-	bool hasStencil() const { return stencilAvailable; }
-	// A point through the current transform, as a corner handed in is.
-	Vec2f transformed(const Vec2f& p) const;
-
 	// Per frame: the frame's projection, the stack on the identity, no
 	// scissor.
 	void frameBegin(const Vec2i& size);
@@ -90,9 +76,9 @@ public:
 
 	// A target of another size for the length of a bake, which
 	// Engine::beginRenderToTexture binds the framebuffer around: its
-	// projection, an identity transform on top of the stack, the scissor
-	// suspended; endTarget puts all three back. Both flush.
-	void beginTarget(const Vec2i& size);
+	// projection, an identity transform (or the caller's), no scissor.
+	// endTarget puts all three back. Both flush.
+	void beginTarget(const Vec2i& size, bool keepTransform = false);
 	void endTarget();
 
 	// --- the state a quad is drawn under ---------------------------------
@@ -116,6 +102,8 @@ public:
 	void scale(float x, float y);
 	void rotate(float degrees);
 	void loadIdentity();
+	// Where the current transform puts p.
+	Vec2f transformed(const Vec2f& p) const;
 
 	// --- drawing -------------------------------------------------------------
 	//
@@ -191,7 +179,6 @@ public:
 	// Clears flush first, because they replace what was drawn; the scissor
 	// and the mask apply to them as to a draw.
 	void clear(const Vec4f& color);
-	void clearStencil();
 
 	// The target's pixels from its origin, size wide, into a texture at
 	// destination, after a flush.
@@ -216,23 +203,7 @@ public:
 		bool previous[4];
 	};
 
-	// Write ref into the stencil wherever a fragment lands (ALWAYS/REPLACE).
-	class StencilWriteScope
-	{
-	public:
-		explicit StencilWriteScope(int ref);
-		~StencilWriteScope();
-	};
-
-	// Draw only where the stencil holds ref (EQUAL/KEEP).
-	class StencilTestScope
-	{
-	public:
-		explicit StencilTestScope(int ref);
-		~StencilTestScope();
-	};
-
-	// Discard fragments whose alpha is 0 before they touch the stencil.
+	// Discard fragments whose alpha is 0.
 	class DiscardTransparentScope
 	{
 	public:
@@ -269,17 +240,15 @@ public:
 
 	// -flushall: a flush after every quad.
 	void setFlushAll(bool on) { flushAll = on; }
-	bool isFlushAll() const { return flushAll; }
 
 private:
 	Renderer();
 	~Renderer();
 
-	// Put up everything queued, under the state it was queued against. Every
-	// flush is one of this file's own: a state change, a scope, a full
-	// stream, a clear, a copy, a texture deletion, a 3D draw, a target
-	// switch, -flushall, the frame's end or a DirectGL bracket opening -
-	// nothing outside asks for one.
+	// Put up everything queued, under the state it was queued against: on a
+	// state change, a scope, a full stream, a clear, a copy, a texture
+	// deletion, a 3D draw, a target switch, -flushall, the frame's end or a
+	// DirectGL bracket opening. Nothing outside asks for one.
 	void flush(FlushReason reason = FR_EXPLICIT);
 
 	// Forget what GL is holding, and nothing else; the bracket's destructor.
@@ -333,8 +302,6 @@ private:
 
 	// The rare state as the scopes left it.
 	bool colorMask[4];
-	int stencilWriteRef;   // -1 for none
-	int stencilTestRef;    // -1 for none
 	bool discardTransparent;
 	bool scissorOn;
 	Vec2i scissorPosition;
@@ -361,8 +328,6 @@ private:
 	BlendMode glBlend;
 	bool glBlendKnown;
 	bool glWriteMask[4];
-	int glStencilWriteRef;
-	int glStencilTestRef;
 	bool glScissorOn;
 	Vec2i glScissorPosition;
 	Vec2i glScissorSize;
@@ -372,9 +337,6 @@ private:
 
 	Stats counters;
 	bool flushAll;
-	uint quadLimit;
-	bool stencilAvailable;
-	bool batchWorks(const Vec2i& size);
 };
 
 #endif

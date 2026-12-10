@@ -15,6 +15,7 @@ public:
 
 private:
 	enum { POINTS = 5 };
+
 	void starOutline(Vec2f* p_v);
 	void renderStar(const Vec4f& color);
 };

@@ -8,11 +8,6 @@ PFNGLGENFRAMEBUFFERSEXTPROC         glExtGenFramebuffers         = 0;
 PFNGLBINDFRAMEBUFFEREXTPROC         glExtBindFramebuffer         = 0;
 PFNGLDELETEFRAMEBUFFERSEXTPROC      glExtDeleteFramebuffers      = 0;
 PFNGLFRAMEBUFFERTEXTURE2DEXTPROC    glExtFramebufferTexture2D    = 0;
-PFNGLGENRENDERBUFFERSEXTPROC        glExtGenRenderbuffers        = 0;
-PFNGLBINDRENDERBUFFEREXTPROC        glExtBindRenderbuffer        = 0;
-PFNGLDELETERENDERBUFFERSEXTPROC     glExtDeleteRenderbuffers     = 0;
-PFNGLRENDERBUFFERSTORAGEEXTPROC     glExtRenderbufferStorage     = 0;
-PFNGLFRAMEBUFFERRENDERBUFFEREXTPROC glExtFramebufferRenderbuffer = 0;
 PFNGLCHECKFRAMEBUFFERSTATUSEXTPROC  glExtCheckFramebufferStatus  = 0;
 
 PFNGLCREATESHADERPROC                glExtCreateShader = 0;
@@ -120,22 +115,15 @@ void GLExtensions::init()
 	glExtBindFramebuffer         = reinterpret_cast<PFNGLBINDFRAMEBUFFEREXTPROC>        (getProc("glBindFramebufferEXT",         "glBindFramebuffer"));
 	glExtDeleteFramebuffers      = reinterpret_cast<PFNGLDELETEFRAMEBUFFERSEXTPROC>     (getProc("glDeleteFramebuffersEXT",      "glDeleteFramebuffers"));
 	glExtFramebufferTexture2D    = reinterpret_cast<PFNGLFRAMEBUFFERTEXTURE2DEXTPROC>   (getProc("glFramebufferTexture2DEXT",    "glFramebufferTexture2D"));
-	glExtGenRenderbuffers        = reinterpret_cast<PFNGLGENRENDERBUFFERSEXTPROC>       (getProc("glGenRenderbuffersEXT",        "glGenRenderbuffers"));
-	glExtBindRenderbuffer        = reinterpret_cast<PFNGLBINDRENDERBUFFEREXTPROC>       (getProc("glBindRenderbufferEXT",        "glBindRenderbuffer"));
-	glExtDeleteRenderbuffers     = reinterpret_cast<PFNGLDELETERENDERBUFFERSEXTPROC>    (getProc("glDeleteRenderbuffersEXT",     "glDeleteRenderbuffers"));
-	glExtRenderbufferStorage     = reinterpret_cast<PFNGLRENDERBUFFERSTORAGEEXTPROC>    (getProc("glRenderbufferStorageEXT",     "glRenderbufferStorage"));
-	glExtFramebufferRenderbuffer = reinterpret_cast<PFNGLFRAMEBUFFERRENDERBUFFEREXTPROC>(getProc("glFramebufferRenderbufferEXT", "glFramebufferRenderbuffer"));
 	glExtCheckFramebufferStatus  = reinterpret_cast<PFNGLCHECKFRAMEBUFFERSTATUSEXTPROC> (getProc("glCheckFramebufferStatusEXT",  "glCheckFramebufferStatus"));
 
-	// The extension list is only information; what decides is whether all ten
+	// The extension list is only information; what decides is whether all five
 	// pointers are there. A driver that carries the names but does not
 	// advertise them is usable - the other way round is not.
 	printfLog("  Framebuffer objects: %s in the extension string\n",
 			  advertised ? "advertised" : "NOT advertised");
 	require(glExtGenFramebuffers && glExtBindFramebuffer && glExtDeleteFramebuffers &&
-	        glExtFramebufferTexture2D && glExtGenRenderbuffers && glExtBindRenderbuffer &&
-	        glExtDeleteRenderbuffers && glExtRenderbufferStorage &&
-	        glExtFramebufferRenderbuffer && glExtCheckFramebufferStatus,
+	        glExtFramebufferTexture2D && glExtCheckFramebufferStatus,
 	        "framebuffer objects");
 
 	// GL 2.0: the programs the renderer and the present filters draw with, and

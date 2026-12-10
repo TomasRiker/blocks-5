@@ -13,7 +13,7 @@
 // stores a layer, so the values can be renumbered freely.
 enum RenderLayer
 {
-	RL_LAVA_EDGE	= 0x001,	// the lava outline, drawn into the stencil buffer
+	RL_LAVA_EDGE	= 0x001,	// the lava outline, cut out of the lava
 	RL_LAVA_BACK	= 0x002,	// the lava itself
 	RL_LAVA_FRONT	= 0x004,	// and its second, additive pass
 	RL_FLOOR		= 0x008,	// panels lying on the ground, under everything
