@@ -149,8 +149,10 @@ void Lava::onRender(RenderLayer layer,
 		Renderer& renderer = Renderer::inst();
 		const RenderState state = renderer.state();
 		const Vec2f corners[4] = {Vec2f(0.0f, 0.0f), Vec2f(16.0f, 0.0f), Vec2f(16.0f, 16.0f), Vec2f(0.0f, 16.0f)};
-		Vec2f shift(2.0f * sinf(clockPhase(anim, 0.1f, 0.0f)),
-					3.0f * cosf(clockPhase(anim, 0.05f, 0.0f)));
+		// anim counts ticks, and the frame stands this far past the last.
+		const float extra = level.getTickFraction();
+		Vec2f shift(2.0f * sinf(clockPhase(anim, 0.1f, 0.0f, extra)),
+					3.0f * cosf(clockPhase(anim, 0.05f, 0.0f, extra)));
 		float a[4];
 		if(layer == RL_LAVA_BACK) getAlpha1(position, a);
 		else if(layer == RL_LAVA_FRONT) getAlpha2(position, a);
@@ -161,7 +163,7 @@ void Lava::onRender(RenderLayer layer,
 			for(int k = 0; k < 4; k++)
 			{
 				const Vec2i corner = position + Vec2i(k == 1 || k == 2, k >= 2);
-				a[k] *= 0.5f + 0.5f * sinf(clockPhase(anim, 0.02f, 0.0f) + 0.9f * static_cast<float>(corner.x) + 0.6f * static_cast<float>(corner.y));
+				a[k] *= 0.5f + 0.5f * sinf(clockPhase(anim, 0.02f, 0.0f, extra) + 0.9f * static_cast<float>(corner.x) + 0.6f * static_cast<float>(corner.y));
 			}
 		}
 
@@ -203,7 +205,7 @@ void Lava::onRender(RenderLayer layer,
 			// to sinf and cosf: neither wobble period divides SCROLL_PERIOD,
 			// so feeding them the reduced anim would jog the wobble at every
 			// wrap.
-			const float scroll = scrollOffset(anim, 1.0f, 0.0f, SCROLL_PERIOD);
+			const float scroll = scrollOffset(anim, 1.0f, 0.0f, SCROLL_PERIOD, extra);
 
 			Vec2f t;
 			switch(ndir % 4)
@@ -400,6 +402,8 @@ void Lava::getAlpha1(const Vec2i& where,
 {
 	float po = 0.3f * (where.x + where.y);
 	float x = 0.1f * anim;
+	const float extra = level.getTickFraction();
+	if(extra != 0.0f) x += 0.1f * extra;
 	p_out[0] = 1.0f + 0.1f * sinf(po + x);
 	p_out[1] = 1.0f + 0.1f * sinf(po + 0.3f + x);
 	p_out[2] = 1.0f + 0.1f * sinf(po + 0.6f + x);
@@ -411,6 +415,8 @@ void Lava::getAlpha2(const Vec2i& where,
 {
 	float po = 0.3f * (where.x + where.y);
 	float x = 0.1f * anim;
+	const float extra = level.getTickFraction();
+	if(extra != 0.0f) x += 0.1f * extra;
 	p_out[0] = 0.5f + 0.5f * cosf(po + x);
 	p_out[1] = 0.5f + 0.5f * cosf(po + 0.3f + x);
 	p_out[2] = 0.5f + 0.5f * cosf(po + 0.6f + x);

@@ -282,22 +282,20 @@ generated and drawn unchanged for the forty frames it takes to fade — only col
 
 **Anything that reads the rendered frame must bind the FBO itself**, and `Engine::encodeFrame` is the second
 half of that rule: it binds the frame buffer before `glReadPixels` rather than reading
-`GL_COLOR_ATTACHMENT0` of whatever stands bound. Its two callers inside the main loop — the screenshot key
-and the video recorder, both in the `frameRendered` block above the `unbindFrameBuffer()` that precedes the
-present — have it bound already, but the test hook asks from the *frozen* branch, where nothing has rendered
+`GL_COLOR_ATTACHMENT0` of whatever stands bound. Its two callers inside the main loop — the screenshot key,
+in the `frameRendered` block above the `unbindFrameBuffer()` that precedes the present, and the video
+recorder, right behind its own `renderFrame()` — have it bound already, but the test hook asks from the *frozen* branch, where nothing has rendered
 and the last present left the window's own viewport standing. What came back there was the frame rasterized
 at 2x under a 1280x960 viewport, of which a 640x480 read takes one quarter — and a doubled quarter is
 perfectly reproducible, so **the frame oracle compared it for as long as it existed**. `frames.sh` fails any
 capture whose every row *and* column pair is a copy, the shape of an integer upscale whatever caused it.
 
-The main loop binds it only on an iteration that ran a logic tick. Natively there is no other kind, because
-the `SDL_Delay` at the foot stretches every iteration to at least one tick; in the browser
-`requestAnimationFrame` sets the pace, so at 16.7 ms against a 20 ms tick most iterations render nothing and
-the *screen* is bound, left from the previous present. That is what made every screen transition start from
-black: the crossfade's one-shot capture of the old image is the only `glCopyTexSubImage2D` not already
-inside a `frameRendered` block, so it read the default framebuffer, which WebGL clears before every frame.
-It calls `bindFrameBuffer()` first, right on either platform: the FBO holds the last frame that *was*
-rendered, which is exactly the screen being faded out.
+`Engine::renderFrame` binds it for every frame. Between frames the *screen* is bound, left from the
+previous present, and in the browser WebGL clears it before every frame. That is what once made every
+screen transition start from black: the crossfade's one-shot capture of the old image read the default
+framebuffer. `captureOldImage()` calls `bindFrameBuffer()` first and runs before anything draws again,
+after the ticks that started the transition, so the FBO still holds the last frame shown, which is exactly
+the screen being faded out.
 
 **A scrolling texture offset is reduced to one period, and that is a phone bug.** `scrollOffset`
 (`util.h`) reduces all five scrollers — the menu's title clouds, the level's rain, snow and clouds, and

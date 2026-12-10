@@ -375,7 +375,9 @@ take its picture and quit.
 many ticks an iteration bunches is the machine's business — a level load alone is a backlog of several.
 So a frame in a transition needs two things: `freeze fade <ms>` stops at the first tick at which the running
 crossfade has reached that many milliseconds, and `lockstep 1` makes every iteration exactly one tick
-(the main loop throws the backlog away), which pins the fade to the screen behind it. The
+(the main loop throws the backlog away), which pins the fade to the screen behind it. In lockstep and while
+frozen the loop also goes back to one frame a tick at a fraction of 0 (`everyPass` in `mainLoop`), so
+nothing between two ticks reaches a picture the oracle takes. The
 `cube` and `star` scenes are that; measured without lockstep the cube froze at level tick 540 on one run
 and 500 on the next. The credits need lockstep for a different reason: they draw their own last frame back
 into the next one, so their picture depends on how many frames were rendered, not only on the tick.

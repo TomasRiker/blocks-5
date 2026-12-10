@@ -393,6 +393,13 @@ public:
 	void setLogicRate(uint logicRate);
 	uint getTime() const;
 
+	// How far past the last tick the frame being drawn stands, in ticks
+	// (0 up to below 1) or in ms. 0 outside a render - see renderFrame().
+	float getTickFraction() const { return tickFraction; }
+	float getTickFractionMs() const { return tickFraction * static_cast<float>(logicRate); }
+	// Ticks since the frame drawn before, for what fades by the time.
+	float getRenderStep() const { return renderStep; }
+
 	// Pins the generator for a level about to load; empty in a normal build.
 	void seedForLoad();
 
@@ -524,6 +531,10 @@ private:
 	// framebuffer, with bars and filter. No logic tick and nothing redrawn.
 	void showLastFrame();
 
+	void renderFrame(float fraction, bool tickSteps);
+	void captureOldImage();
+	void recordFramesBefore(uint nextTick);
+
 	// Sets window style and size without touching SDL's flags: Win32 directly,
 	// X11 through the window manager; the size always ends in handleResize().
 	void applyWindowStyle(bool wantFullScreen, const Vec2i& size);
@@ -644,6 +655,10 @@ private:
 	// on the stack between them.
 	uint64 lastFrameBegin;
 	uint time;
+	float tickFraction;
+	float renderStep;
+	uint lastRenderTime;
+	float lastRenderFraction;
 	Vec2i screenSize;
 	Vec2i screenPow2Size;
 	Vec2i displaySize;
@@ -687,7 +702,10 @@ private:
 	uint presentVertexBuffer;
 	VideoRecorder* p_videoRecorder;
 	uint recordingStartTime;
-	uint lastRecordedFrameTimecode;
+	// The recording's own clock - see recordFramesBefore().
+	uint recordingStartTicks;
+	uint nextRecordedFrame;
+	int logicMinusTicks;
 
 	GameState* p_stateToBeEntered;
 	GameState* p_stateToGetFocus;

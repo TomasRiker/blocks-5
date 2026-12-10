@@ -96,6 +96,7 @@ void GS_Menu::onRender()
 	// render the clouds: each layer scrolls on top of the picture's own
 	// scale, a texture matrix of its own
 	const TextureRef clouds = p_clouds->ref();
+	const float extraMs = engine.getTickFractionMs();
 	for(int i = 2; i >= 0; i--)
 	{
 		float s[] = {1.0f, 0.5f, 0.25f};
@@ -103,8 +104,8 @@ void GS_Menu::onRender()
 		// The offset (100 * i + 0.05 * time) and the wobble's phase (0.02 * s
 		// of the offset) are both linear in the clock. The wobble, bounded by
 		// its sine, is added after the reduction and the sum wrapped again.
-		float x = scrollOffset(time, 0.05f, 100.0f * fi, static_cast<float>(p_clouds->getSize().x));
-		x += 2.0f * sinf(clockPhase(time, 0.001f * s[i], 2.0f * s[i] * fi + fi));
+		float x = scrollOffset(time, 0.05f, 100.0f * fi, static_cast<float>(p_clouds->getSize().x), extraMs);
+		x += 2.0f * sinf(clockPhase(time, 0.001f * s[i], 2.0f * s[i] * fi + fi, extraMs));
 		x = wrapTextureOffset(x, p_clouds->getSize().x);
 
 		Mat4 scroll = Mat4::scaling(clouds.texelScale.x, clouds.texelScale.y, 1.0f);

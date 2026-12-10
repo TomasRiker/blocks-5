@@ -139,6 +139,17 @@ CF_Rewind::~CF_Rewind()
 	if(p_osd) p_osd->release();
 }
 
+float CF_Rewind::rollDice(float min, float max) const
+{
+	return min + static_cast<float>(dice.rand(max - min));
+}
+
+int CF_Rewind::rollDice(int min, int max) const
+{
+	if(max <= min) return min;
+	return min + static_cast<int>(dice.randInt(static_cast<MTRand::uint32>(max - min)));
+}
+
 void CF_Rewind::drawStrip(uint imageID,
 						  int y,
 						  int height,
@@ -158,8 +169,8 @@ void CF_Rewind::drawSnow(int y,
 						 int height,
 						 float alpha) const
 {
-	const float u = random(0.0f, 1.0f);
-	const float v = random(0.0f, 1.0f);
+	const float u = rollDice(0.0f, 1.0f);
+	const float v = rollDice(0.0f, 1.0f);
 	const float du = static_cast<float>(screenSize.x) / static_cast<float>(NOISE_SIZE);
 	const float dv = static_cast<float>(height) / static_cast<float>(NOISE_SIZE);
 
@@ -212,12 +223,12 @@ void CF_Rewind::render(float t,
 
 		// Above and below the seam the answer is clear, in between it is not.
 		const float distance = (where - seam) / SEAM_WIDTH;
-		const bool useNew = (distance + random(-0.5f, 0.5f) > 0.0f);
+		const bool useNew = (distance + rollDice(-0.5f, 0.5f) > 0.0f);
 
 		// How bad the tracking is here: worst at the seam.
 		const float closeness = clamp(1.0f - fabsf(distance), 0.0f, 1.0f);
-		const float shift = settle * (random(-TRACKING_JITTER, TRACKING_JITTER)
-									 + closeness * random(-SEAM_SHIFT, SEAM_SHIFT));
+		const float shift = settle * (rollDice(-TRACKING_JITTER, TRACKING_JITTER)
+									 + closeness * rollDice(-SEAM_SHIFT, SEAM_SHIFT));
 
 		// The row this strip shows. Wrapped by hand and not left to the
 		// texture's GL_REPEAT: the picture fills only 480 of the 512 rows,
@@ -235,7 +246,7 @@ void CF_Rewind::render(float t,
 			// separately, with different offsets.
 			drawStrip(imageID, y, height - overlap, sourceY, shift);
 			drawStrip(imageID, y + height - overlap, overlap, 0,
-					  shift + settle * random(-SEAM_SHIFT, SEAM_SHIFT));
+					  shift + settle * rollDice(-SEAM_SHIFT, SEAM_SHIFT));
 		}
 	}
 
@@ -244,7 +255,7 @@ void CF_Rewind::render(float t,
 	for(int i = 0; i < NOISE_BARS; i++)
 	{
 		const float speed = 0.6f + 0.5f * i;
-		const int height = random(NOISE_BAR_MIN, NOISE_BAR_MAX);
+		const int height = rollDice(NOISE_BAR_MIN, NOISE_BAR_MAX);
 		const int y = static_cast<int>(wrap((static_cast<float>(i) / NOISE_BARS + eased * speed)
 											* screenSize.y, static_cast<float>(screenSize.y)));
 		drawSnow(y, min(height, screenSize.y - y), settle);

@@ -54,9 +54,9 @@ responsible for. Under swiftshader the browser ran at 38 ms a frame on 2.7 ms of
 alone would have reported nothing wrong at 26 fps.
 
 The interval is counted against **two** ticks and the work against one, and that asymmetry is load-bearing.
-The loop aims every iteration at exactly one tick — the `SDL_Delay` at the foot of `mainLoop` — so
-an interval threshold of one tick sits on the number the code is targeting and a millisecond of timer
-granularity trips it: the menu read **277 of 512 frames late while not one had been dropped** (measured
+The loop used to aim every iteration at exactly one tick, and a harness in lockstep still does (the
+`SDL_Delay` at the foot of `mainLoop`), so an interval threshold of one tick sits on the number the code
+can be targeting and a millisecond of timer granularity trips it: the menu read **277 of 512 frames late while not one had been dropped** (measured
 when the window was 512 frames). A frame
 actually lost is an interval of two. The work has no such problem, because nothing aims it anywhere; one
 tick is simply the budget.
@@ -66,11 +66,12 @@ a hole in the music — browser only, since the native decoder thread fills the 
 thread does. It was the *only* count once, which flattered everything: at 50 fps nominal it read `0 of 512`
 while a fifth of frames were missing their budget.
 
-One caveat on the work count. `total` includes `swap`, and **nothing in the tree ever asks for vsync** — no
-`SDL_GL_SWAP_CONTROL`, no `SDL_GL_SetSwapInterval` — so it is the driver's default. Under Xvfb there is no
-vblank and `swap` is real work (6.9 ms by default, 6.8 with `vblank_mode=0`). On a real desktop, where Mesa
-syncs by default, that phase would be a *sleep*, and the work count would read a frame that merely waited
-as one that overran.
+One caveat on the work count. `total` includes `swap`, and **the native build asks for vsync**
+(`SDL_GL_SWAP_CONTROL`) and waits for the picture with a `glFinish` behind the swap, so on a real desktop
+that phase is mostly a *sleep*, and the work count can read a frame that merely waited as one that
+overran. Under Xvfb there is no vblank and `swap` is real work (6.9 ms by default, 6.8 with
+`vblank_mode=0`); a pass then takes at least `MIN_PASS_MS` (4 ms), the floor where a driver ignores the
+request.
 
 Three ways to read it:
 

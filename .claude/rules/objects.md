@@ -40,14 +40,27 @@ ROADMAP 54 is the redesign that put everything through the renderer and took the
 under the browser build.
 
 **Nothing in the render path draws a random number**, and the reason is not the one it looks like. **The loop
-renders at most once per tick**: `timeProcessed` is zeroed at the top of each iteration and only raised inside
-`while(timeToProcess >= logicRate)`, and the render is gated on it — so a machine that cannot keep up renders
-*fewer* frames than it runs ticks, and one that flies cannot render more. What such a draw really costs is the
-*shared generator*: a shipped build has no per-frame reseed (the one in `render()` is inside
+renders once a pass, not once a tick**: after the pass's ticks it draws the frame at `timeToProcess / logicRate`
+of a tick further on (`Engine::renderFrame`), so a 60 Hz screen gets 60 pictures a second from 50 ticks, a
+slow machine fewer pictures than ticks, and a fast one with no vsync up to one every `MIN_PASS_MS`. What a
+draw really costs is the *shared generator*: a shipped build has no per-frame reseed (the one in `render()` is inside
 `BLOCKS5_TEST_HOOKS`), so every draw the renderer makes shifts the sequence the logic then reads, by an amount
 depending on how many frames the machine dropped and how much was on screen. `Object::glowJitter` is one
 value in [-1, 1] redrawn in `frameBegin()`, and `noiseOffset1`/`noiseOffset2` (the night vision's noise) in
 `Level::update()` — both once per tick, the same place and for the same reason the flash decays there.
+
+**A frame between two ticks is a prediction, never an interpolation.** `Engine::getTickFraction()` (and
+`Level::getTickFraction()`, which is 0 unless the level ran in the engine's last tick, so a paused game, the
+editor and a preview stand still) says how far past the last tick the frame stands; whatever moves by
+itself is drawn that far towards where the next tick would put it if nothing new happened: the eased
+`shownPosition` and the glide on a copy (`Object::getDrawnPosition`), death, fall and teleport fades, the
+particles, the weather and lava clocks (`clockPhase`/`scrollOffset` with `extra`), the crossfades and the
+credits. Interpolating from the tick before would cost a tick of delay between a key and the screen. The
+fraction is 0 outside a render, so a tick reads exactly what it always read, and every prediction is
+guarded so that a fraction of 0 draws bit for bit what the tick alone would — which is what keeps the frame
+oracle byte-exact. `Object::update` keeps the easing it always had and the prediction repeats it in const
+helpers (`easeShown`), because `shownPosition` is logic: an elevator reads it. A render path may predict;
+it never writes anything a tick reads.
 
 **One draw tells the tick something, and it is no random.** A change of light closes a cover over the
 level, switches the night vision under it and opens it again, and the switch must not come before a frame

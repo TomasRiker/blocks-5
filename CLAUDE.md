@@ -117,11 +117,13 @@ Everything lives flat in `Blocks5/src`. Layering is by naming prefix, not direct
 `new`/`delete`d directly.
 
 **Engine** (`engine.cpp`, 171k, the biggest file in the tree) owns the main loop, window, OpenAL, config, localization, screenshots and
-video capture. The loop renders as fast as it can but steps logic at a fixed `logicRate` of 20 ms
+video capture. The loop renders every screen refresh but steps logic at a fixed `logicRate` of 20 ms
 (`setLogicRate(20)` in `Engine::init`); one `update()` call is one logic tick, so gameplay counts ticks
 rather than measuring dt. Each tick is handed the keys and the mouse as they stood at its own moment
 (`replayInput`), so the ticks a slow frame catches up on see what happened between them, not all the end
-of the frame.
+of the frame. Each frame stands some fraction of a tick past the last
+tick, and what moves by itself is drawn that far towards the next one, a prediction and never a delay
+(`objects.md`).
 
 **Presentation.** The game always renders 640x480 into a framebuffer object (`createFrameBuffer`: a 640x480
 region of a 1024x512 texture and nothing else, no depth and no stencil — `rendering.md` says why), and `presentFrame` puts that on screen as one letterboxed quad. Every hardcoded

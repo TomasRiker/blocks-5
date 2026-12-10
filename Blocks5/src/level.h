@@ -219,11 +219,22 @@ public:
 	void loadSkin(bool forceReload = false);
 	template<typename T> T* requestSkinFile(uint index, std::set<std::string>& badSkins, int options = 0);
 
+	// How far past this level's last tick the frame being drawn stands, as
+	// a share of a tick (Engine::getTickFraction): 0 where the level did not
+	// run in the engine's last tick - paused, in an editor, or never - since
+	// nothing of it then moves on towards a next tick.
+	float getTickFraction() const;
+	// The same in milliseconds of time.
+	float getTickFractionMs() const;
+
 	int counter;
 	// Milliseconds since the level was loaded, 20 to a tick. Signed, so it is
 	// undefined after 24.9 days in one level, where GS_Menu's and Engine's
 	// uint counters merely wrap, at 49.7; neither is reachable by playing.
 	int time;
+	// Engine::getTime() as it will stand after the tick this level last
+	// ran in.
+	uint tickedAt;
 	bool finished;
 	std::set<Electronics*> allElectronics;
 

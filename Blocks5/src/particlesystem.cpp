@@ -40,7 +40,7 @@ uint ParticleSystem::takePeakCount()
 // #define PROFILE_PARTICLESYSTEM_RENDER
 #define PREFETCH_RENDER
 
-void ParticleSystem::render()
+void ParticleSystem::render(float fraction)
 {
 #ifdef PROFILE_PARTICLESYSTEM_RENDER
 	BEGIN_PROFILE(renderParticleSystem)
@@ -79,10 +79,18 @@ void ParticleSystem::render()
 		}
 #endif
 
+		// Each particle a share of a tick further on, by exactly what update()
+		// adds next: the position before the damping, as the integrator moves
+		// before it damps.
 		const Particle& p = *i;
-		const float sinR = sinf(p.rotation);
-		const float cosR = cosf(p.rotation);
-		const Vec2f halfSize = static_cast<Vec2f>(p.sizeOnTexture) * 0.5f * p.size;
+		const float rotation = p.rotation + fraction * p.deltaRotation;
+		float size = p.size + fraction * p.deltaSize;
+		if(size < 0.0f) size = 0.0f;
+		const Vec4f color = p.color + p.deltaColor * fraction;
+		const Vec2f position = p.position + p.velocity * fraction;
+		const float sinR = sinf(rotation);
+		const float cosR = cosf(rotation);
+		const Vec2f halfSize = static_cast<Vec2f>(p.sizeOnTexture) * 0.5f * size;
 
 		// The quad's two half-axes: perpendicular, but each with its own
 		// length, so the second is not the first with its components swapped -
@@ -94,7 +102,7 @@ void ParticleSystem::render()
 		// one vector addition onto a corner already built.
 		const Vec2f edgeX = halfX + halfX;
 		const Vec2f edgeY = halfY + halfY;
-		const Vec2f corner0 = p.position - halfX - halfY;
+		const Vec2f corner0 = position - halfX - halfY;
 		const Vec2f corner1 = corner0 + edgeX;
 		const Vec2f corner2 = corner1 + edgeY;
 		const Vec2f corner3 = corner0 + edgeY;
@@ -108,7 +116,7 @@ void ParticleSystem::render()
 		// A colour past 1 is deliberate - the teleport swirl's red reaches 2.1,
 		// the three spark bursts' 5.5 to 25.5 - and the renderer's program
 		// clamps it.
-		p_vertex[0].color = p_vertex[1].color = p_vertex[2].color = p_vertex[3].color = p.color;
+		p_vertex[0].color = p_vertex[1].color = p_vertex[2].color = p_vertex[3].color = color;
 		p_vertex[0].position = corner0;
 		p_vertex[0].uv = p.positionOnTexture;
 		p_vertex[1].position = corner1;

@@ -30,6 +30,13 @@ private:
 	// One strip of snow. Every call rolls for a fresh spot in the noise image.
 	void drawSnow(int y, int height, float alpha) const;
 
+	// The picture's own dice, a fresh throw every frame. Not the game's
+	// generator: the frames come as often as the screen asks, and every draw
+	// from that one would move what the logic draws next.
+	float rollDice(float min, float max) const;
+	int rollDice(int min, int max) const;
+	mutable MTRand dice;
+
 	uint noiseID;
 
 	// The recorder's on-screen display: "REWIND" on the left, two triangles

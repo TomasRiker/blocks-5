@@ -129,6 +129,14 @@ Engine::Engine()
 	fullScreenOverride = -1;
 	splashSkipped = false;
 	frameDelay = 0;
+	tickFraction = 0.0f;
+	renderStep = 1.0f;
+	lastRenderTime = 0;
+	lastRenderFraction = 0.0f;
+	recordingStartTime = 0;
+	recordingStartTicks = 0;
+	nextRecordedFrame = 0;
+	logicMinusTicks = 0;
 	performanceShown = false;
 	renderDraws = 0;
 	renderedFrames = 0;
@@ -514,6 +522,12 @@ bool Engine::init(const std::string& windowCaption,
 	SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
 	SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
 	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+#ifndef __EMSCRIPTEN__
+	// Vsync: the loop draws a picture each time the screen can show one, and
+	// a picture swapped in mid-refresh would tear. A driver set to override
+	// the application keeps its own setting; the loop copes with either.
+	SDL_GL_SetAttribute(SDL_GL_SWAP_CONTROL, 1);
+#endif
 
 	// Load the icon. Without it the game goes on: the file is in data.zip,
 	// and a missing or broken data.zip is better reported by whatever needs
@@ -854,6 +868,13 @@ namespace
 static void emMainLoopIteration(void* p_engine);
 #endif
 
+#ifndef __EMSCRIPTEN__
+// The shortest pass natively, in ms, where vsync does not pace the loop: 250
+// a second, above any screen's refresh, so that it never holds back a pass a
+// 240 Hz screen would show.
+static const uint MIN_PASS_MS = 4;
+#endif
+
 void Engine::handleAppFocus(bool gained)
 {
 	if(gained == appActive) return;
@@ -980,48 +1001,6 @@ void Engine::mainLoopIteration()
 			printfLog("+ An OpenAL error occured (Error: %d).\n", err);
 		}
 
-		bool frameRendered = false;
-
-#ifdef BLOCKS5_TEST_HOOKS
-		// The harness photographs a frame rendered after the clock stopped,
-		// with the engine's clock pinned to zero for that one render: the
-		// caret, the editor's marching ants and the contamination pulse read
-		// getTime(), which counts from startup and so stands wherever the
-		// harness's timing left it.
-		const bool frozenFrame = TestHooks::frozenFrameDue();
-#else
-		const bool frozenFrame = false;
-#endif
-
-		// render
-		if(appActive && (timeProcessed || frozenFrame))
-		{
-			const uint64 renderBegin = getExactTimeUS();
-			bindFrameBuffer();
-#ifdef BLOCKS5_TEST_HOOKS
-			const uint realTime = time;
-			if(frozenFrame) time = 0;
-#endif
-			render();
-#ifdef BLOCKS5_TEST_HOOKS
-			if(frozenFrame) time = realTime;
-#endif
-			// -framedelay, inside the render phase so that the overlay's r:
-			// shows it. Natively a sleep, behind which the input piles up in
-			// the system's queue as it does behind any slow frame. The
-			// browser's SDL_Delay busy-waits too, but warns of an endless loop.
-			if(frameDelay > 0)
-			{
-#ifdef __EMSCRIPTEN__
-				const uint64 until = getExactTimeUS() + 1000 * static_cast<uint64>(frameDelay);
-				while(getExactTimeUS() < until) {}
-#else
-				SDL_Delay(frameDelay);
-#endif
-			}
-			phases[FrameStats::FS_RENDER] = 0.001f * static_cast<float>(getExactTimeUS() - renderBegin);
-			frameRendered = true;
-		}
 
 		// process the SDL events
 		SDL_Event event;
@@ -1150,6 +1129,10 @@ void Engine::mainLoopIteration()
 		// when each was due, not all as they stand at the end of the frame.
 		const Uint32 inputNow = SDL_GetTicks();
 		uint ticksAhead = timeToProcess / logicRate;
+
+		// Where now lies on the logic clock: the last tick's time and what has
+		// gathered since. The recording places its frames by it.
+		logicMinusTicks = static_cast<int>(time + timeToProcess) - static_cast<int>(start);
 #ifdef BLOCKS5_TEST_HOOKS
 		if(TestHooks::lockstep()) ticksAhead = min<uint>(ticksAhead, 1);
 #endif
@@ -1176,6 +1159,10 @@ void Engine::mainLoopIteration()
 			// where a pass begins and the input from where it stands now, and
 			// a long render one pass and a short one the next set the two
 			// apart.
+			// Before the input: a video frame shows the picture as the last
+			// tick left it, and the tick about to run moves everything on.
+			if(p_videoRecorder) recordFramesBefore(time + logicRate);
+
 			if(ticksAhead > 0) ticksAhead--;
 			Uint32 due = inputNow - ticksAhead * logicRate;
 			if(static_cast<Sint32>(due - inputTime) < 0) due = inputTime;
@@ -1259,21 +1246,9 @@ void Engine::mainLoopIteration()
 
 		phases[FrameStats::FS_UPDATE] = 0.001f * static_cast<float>(getExactTimeUS() - updateBegin);
 
-		if(crossfadeTime == -0.51f)
-		{
-			// save the old image. The framebuffer has to be bound explicitly
-			// for that: without a logic tick nothing is rendered, and then the
-			// screen is still bound - which WebGL clears before every frame.
-			bindFrameBuffer();
-			captureFrame(oldImageID);
-			crossfadeTime = -0.5f;
-		}
-		else if(crossfadeTime >= -0.5f && frameRendered)
-		{
-			// fetch the current image and draw the crossfade over it
-			captureFrame(newImageID);
-			p_crossfade->render(max(0.0f, crossfadeTime / crossfadeDuration), oldImageID, newImageID);
-		}
+		// The transition's old picture before anything draws over it: the
+		// framebuffer object still holds the last frame put up.
+		captureOldImage();
 
 		if(timeProcessed)
 		{
@@ -1294,53 +1269,64 @@ void Engine::mainLoopIteration()
 			else if(crossfadeTime == -0.25f) crossfadeTime = 0.0f;
 		}
 
+		// Drawn after the ticks of this pass and not before them, so that what
+		// a tick changed is on the screen at the next refresh; and drawn every
+		// pass, not only after a tick, each time a little further past it
+		// (getTickFraction), so that what moves moves on at the screen's own
+		// rate. A harness in lockstep, or frozen, gets the frames it always got:
+		// one per tick, at the tick.
+		bool frameRendered = false;
+		bool everyPass = true;
+#ifdef BLOCKS5_TEST_HOOKS
+		// The harness photographs a frame rendered after the clock stopped,
+		// with the engine's clock pinned to zero for that one render: the
+		// caret, the editor's marching ants and the contamination pulse read
+		// getTime(), which counts from startup and so stands wherever the
+		// harness's timing left it.
+		const bool frozenFrame = TestHooks::frozenFrameDue();
+		if(TestHooks::lockstep() || TestHooks::frozen()) everyPass = false;
+#else
+		const bool frozenFrame = false;
+#endif
+		// Nothing before the first tick: the game state has not run yet.
+		if(appActive && (timeProcessed || frozenFrame || (everyPass && time > 0)))
+		{
+			const uint64 renderBegin = getExactTimeUS();
+			float fraction = 0.0f;
+			if(everyPass && !frozenFrame)
+			{
+				// What has gathered towards the next tick, as of this pass's
+				// start: always less than a tick, or the loop above would
+				// have run it.
+				fraction = static_cast<float>(timeToProcess) / static_cast<float>(logicRate);
+			}
+#ifdef BLOCKS5_TEST_HOOKS
+			const uint realTime = time;
+			if(frozenFrame) time = 0;
+#endif
+			renderFrame(fraction, !everyPass);
+#ifdef BLOCKS5_TEST_HOOKS
+			if(frozenFrame) time = realTime;
+#endif
+			// -framedelay, inside the render phase so that the overlay's r:
+			// shows it. Natively a sleep, behind which the input piles up in
+			// the system's queue as it does behind any slow frame. The
+			// browser's SDL_Delay busy-waits too, but warns of an endless loop.
+			if(frameDelay > 0)
+			{
+#ifdef __EMSCRIPTEN__
+				const uint64 until = getExactTimeUS() + 1000 * static_cast<uint64>(frameDelay);
+				while(getExactTimeUS() < until) {}
+#else
+				SDL_Delay(frameDelay);
+#endif
+			}
+			phases[FrameStats::FS_RENDER] = 0.001f * static_cast<float>(getExactTimeUS() - renderBegin);
+			frameRendered = true;
+		}
+
 		if(frameRendered)
 		{
-			if(p_videoRecorder && p_videoRecorder->isReadyForNextFrame())
-			{
-				// record a new frame?
-				const uint timecode = static_cast<uint>((getExactTimeMS() - recordingStartTime) / (1000.0 / p_videoRecorder->getFPS()));
-				if(timecode != lastRecordedFrameTimecode)
-				{
-					void* p_inputFrameBuffer = p_videoRecorder->getInputFrameBuffer();
-
-#ifdef PROFILE_VIDEO_CAPTURE
-					BEGIN_PROFILE(videoCapture)
-#endif
-
-					// Fetch the frame. Always 640x480 out of the framebuffer, whatever
-					// the window size - the video encoder is set up for that once.
-					readFrame(static_cast<uchar*>(p_inputFrameBuffer));
-
-					if(SDL_ShowCursor(-1))
-					{
-						// The cursor is drawn in by hand at its design size: the
-						// recording is the 640x480 frame, in which it is 16x16,
-						// whatever the system draws on screen.
-						const Vec2i cursorPosition(getCursorPosition());
-						for(int dy = 0; dy < 16 && cursorPosition.y + dy < screenSize.y; ++dy)
-						{
-							for(int dx = 0; dx < 16 && cursorPosition.x + dx < screenSize.x; ++dx)
-							{
-								const int color = cursorImage[dy][dx];
-								if(color != -1)
-								{
-									const Vec2i pixelPosition(cursorPosition + Vec2i(dx, dy));
-									reinterpret_cast<uint32_t*>(p_inputFrameBuffer)[(screenSize.y - 1 - pixelPosition.y) * screenSize.x + pixelPosition.x] = color ? 0xFFFFFFFF : 0x00000000;
-								}
-							}
-						}
-					}
-
-#ifdef PROFILE_VIDEO_CAPTURE
-					END_PROFILE(videoCapture)
-#endif
-
-					p_videoRecorder->encodeNextFrame(timecode);
-					lastRecordedFrameTimecode = timecode;
-				}
-			}
-
 			drawOverlays();
 
 			// Before presenting, so the screenshot captures the clean 640x480
@@ -1362,6 +1348,18 @@ void Engine::mainLoopIteration()
 
 			// show the rendered frame
 			SDL_GL_SwapBuffers();
+#ifndef __EMSCRIPTEN__
+			// Waits for the picture to be up, the vertical blank under vsync.
+			// Without it a driver may queue two or three frames ahead, and
+			// each is a refresh more between a key and the screen; with it
+			// the next pass starts as the picture goes up, so what its tick
+			// changes is up at the following one. The browser composites
+			// after the pass returns, and has nothing here to wait for.
+			{
+				Renderer::DirectGL direct;
+				glFinish();
+			}
+#endif
 			phases[FrameStats::FS_SWAP] = 0.001f * static_cast<float>(getExactTimeUS() - swapBegin);
 		}
 
@@ -1397,9 +1395,22 @@ void Engine::mainLoopIteration()
 			lastFrameEnd = end;
 		}
 #else
-		if(timeToProcess + dt < logicRate)
+		if(!everyPass)
 		{
-			SDL_Delay(logicRate - (timeToProcess + dt));
+			// One pass a tick, as a harness in lockstep expects.
+			if(timeToProcess + dt < logicRate)
+			{
+				SDL_Delay(logicRate - (timeToProcess + dt));
+				end = SDL_GetTicks();
+				dt = end - start;
+			}
+		}
+		else if(dt < MIN_PASS_MS)
+		{
+			// Vsync paces the passes, the swap waiting for the screen. Where
+			// it is off - a driver set to override it, or Xvfb - this keeps
+			// the loop from spinning.
+			SDL_Delay(MIN_PASS_MS - dt);
 			end = SDL_GetTicks();
 			dt = end - start;
 		}
@@ -1791,7 +1802,8 @@ void Engine::update()
 			else
 			{
 				recordingStartTime = getExactTimeMS();
-				lastRecordedFrameTimecode = ~0;
+				recordingStartTicks = SDL_GetTicks();
+				nextRecordedFrame = 0;
 			}
 		}
 	}
@@ -4246,6 +4258,141 @@ void Engine::flushInput()
 	if(numKeys > NUM_KEY_SLOTS) numKeys = NUM_KEY_SLOTS;
 	for(int i = 0; i < numKeys; i++) keyHeld[i] = p_keys[i] != 0;
 	for(int i = numKeys; i < NUM_KEY_SLOTS; i++) keyHeld[i] = false;
+}
+
+// The transition's old picture, taken the first time anything asks after the
+// transition began, before anything draws over that last frame.
+void Engine::captureOldImage()
+{
+	if(crossfadeTime != -0.51f) return;
+
+	// The framebuffer has to be bound explicitly: in the browser the screen
+	// may still be bound from the last present, and WebGL clears it before
+	// every frame.
+	bindFrameBuffer();
+	captureFrame(oldImageID);
+	crossfadeTime = -0.5f;
+}
+
+// The frame at the given share of a tick past the last one, into the
+// framebuffer object, with the running transition over it. The loop draws
+// whenever the screen can show a picture, not once a tick, so whatever moves
+// on its own between ticks (a drawn position, a particle, a scrolling clock, a
+// transition) is drawn that much further along. Only a prediction: the next
+// tick has not run, so what it would change is not in it. tickFraction is 0
+// again afterwards, so a tick reads exactly what it always read. tickSteps
+// says the frames come one a tick (a harness in lockstep).
+void Engine::renderFrame(float fraction, bool tickSteps)
+{
+	captureOldImage();
+	bindFrameBuffer();
+
+	// How far this frame stands past the one before, in ticks: one a frame
+	// where the frames come a tick apart, and never backwards.
+	if(tickSteps) renderStep = 1.0f;
+	else
+	{
+		const float since = static_cast<float>(static_cast<int>(time - lastRenderTime)) +
+							(fraction - lastRenderFraction) * static_cast<float>(logicRate);
+		renderStep = since > 0.0f ? since / static_cast<float>(logicRate) : 0.0f;
+	}
+	lastRenderTime = time;
+	lastRenderFraction = fraction;
+
+	tickFraction = fraction;
+	render();
+
+	if(p_crossfade && crossfadeTime >= -0.5f)
+	{
+		// fetch the current image and draw the crossfade over it, as far
+		// along as the picture under it
+		float t = crossfadeTime;
+		if(t >= 0.0f)
+		{
+			t += 0.001f * getTickFractionMs();
+			if(t > crossfadeDuration) t = crossfadeDuration;
+		}
+		captureFrame(newImageID);
+		p_crossfade->render(max(0.0f, t / crossfadeDuration), oldImageID, newImageID);
+	}
+
+	tickFraction = 0.0f;
+}
+
+// The video frames whose moments fall before the tick about to run, each drawn
+// at its own moment and handed to the recorder. The recording keeps its own
+// clock: frame n is due n / fps seconds after recordingStartTicks on
+// SDL_GetTicks(), and logicMinusTicks, worked out at the top of every pass,
+// says where that lies on the logic clock.
+void Engine::recordFramesBefore(uint nextTick)
+{
+	if(!p_videoRecorder) return;
+
+	const uint fps = p_videoRecorder->getFPS();
+
+	// The frame's moment on the wall clock, which the recorded sound keeps
+	// to, and on the logic clock, which the picture is drawn by.
+	uint frame = nextRecordedFrame;
+	int moment = static_cast<int>(recordingStartTicks + static_cast<uint>(static_cast<uint64>(frame) * 1000 / fps)) + logicMinusTicks;
+	if(moment - static_cast<int>(nextTick) >= 0) return;
+
+	// Only the last frame due: several are due together only after a stall,
+	// and the encoder holds the one before for the time between.
+	for(;;)
+	{
+		const int next = static_cast<int>(recordingStartTicks + static_cast<uint>(static_cast<uint64>(frame + 1) * 1000 / fps)) + logicMinusTicks;
+		if(next - static_cast<int>(nextTick) >= 0) break;
+		frame++;
+		moment = next;
+	}
+	nextRecordedFrame = frame + 1;
+
+	// A frame the encoder is still busy with the one before is left out; the
+	// one before then simply lasts longer.
+	if(!p_videoRecorder->isReadyForNextFrame()) return;
+
+	// From the picture the last tick left: up to a tick on, it is the same
+	// prediction the screen gets; before it, only after a stall, the tick's
+	// own picture.
+	float fraction = static_cast<float>(moment - (static_cast<int>(nextTick) - static_cast<int>(logicRate))) / static_cast<float>(logicRate);
+	if(fraction < 0.0f) fraction = 0.0f;
+	renderFrame(fraction, false);
+
+	void* p_inputFrameBuffer = p_videoRecorder->getInputFrameBuffer();
+
+#ifdef PROFILE_VIDEO_CAPTURE
+	BEGIN_PROFILE(videoCapture)
+#endif
+
+	// Fetch the frame. Always 640x480 out of the framebuffer, whatever
+	// the window size - the video encoder is set up for that once.
+	readFrame(static_cast<uchar*>(p_inputFrameBuffer));
+
+	if(SDL_ShowCursor(-1))
+	{
+		// The cursor is drawn in by hand at its design size: the
+		// recording is the 640x480 frame, in which it is 16x16,
+		// whatever the system draws on screen.
+		const Vec2i cursorPosition(getCursorPosition());
+		for(int dy = 0; dy < 16 && cursorPosition.y + dy < screenSize.y; ++dy)
+		{
+			for(int dx = 0; dx < 16 && cursorPosition.x + dx < screenSize.x; ++dx)
+			{
+				const int color = cursorImage[dy][dx];
+				if(color != -1)
+				{
+					const Vec2i pixelPosition(cursorPosition + Vec2i(dx, dy));
+					reinterpret_cast<uint32_t*>(p_inputFrameBuffer)[(screenSize.y - 1 - pixelPosition.y) * screenSize.x + pixelPosition.x] = color ? 0xFFFFFFFF : 0x00000000;
+				}
+			}
+		}
+	}
+
+#ifdef PROFILE_VIDEO_CAPTURE
+	END_PROFILE(videoCapture)
+#endif
+
+	p_videoRecorder->encodeNextFrame(frame);
 }
 
 void Engine::showLastFrame()
