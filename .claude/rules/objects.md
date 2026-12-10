@@ -97,7 +97,8 @@ once a tick and is read by the logic too (collecting, the beams' hit tests, the 
 sort), and the *drawn* position (`getDrawnPosition`, `Object::updateGlide`) is the shown one evened out
 into a steady pace while an object walks step after step. Nothing but drawing may read the drawn one:
 `Object::render`'s translation, `Pin::getScreenPosition` for the wires, the beam emitters' and the hint's
-undoing of that translation, the collect flight's start and target, and the particles an object
+undoing of that translation, a beam as drawn (each traced point keeps its place relative to the objects
+it took its x and y from, `BeamAnchor` and `Level::getDrawnBeam`), the collect flight's start and target, and the particles an object
 throws off where it is drawn (its debris when destroyed, a bomb's smoke and blast, the enemy's cloud). A draw that pairs the object's
 translation with a shown position puts the two a fraction of a cell apart for as long as a walk lasts.
 
