@@ -122,6 +122,26 @@ namespace
 		else glDisable(GL_STENCIL_TEST);
 	}
 
+	// The attribute pointers, set again after every glBufferData of the
+	// stream. A driver may give the buffer new storage when its size changes
+	// and keep the pointers aimed at the old one: an Intel HD Graphics on GL
+	// 2.1 (driver 8.15.10.2900) did, so every draw after the first read
+	// stale vertices - the menu a colour ramp, a window's controls gone - and
+	// only one quad a draw, which never changes the size, came out right.
+	void pointAttributes2D()
+	{
+		glExtVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(0));
+		glExtVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(2 * sizeof(float)));
+		glExtVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(4 * sizeof(float)));
+	}
+
+	void pointAttributes3D()
+	{
+		glExtVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(0));
+		glExtVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(3 * sizeof(float)));
+		glExtVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(5 * sizeof(float)));
+	}
+
 	// The pixels a one-pixel GL line lit along its length, measured on
 	// llvmpipe: those whose centre lies in the half-open span from the start
 	// point (inclusive) to the end point (exclusive). So a line on whole
@@ -1114,9 +1134,6 @@ void Renderer::quads3D(const RenderState& s, const Mat4& transform, const Vertex
 	glExtUseProgram(program);
 	glExtBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
 	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
-	glExtVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(0));
-	glExtVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(3 * sizeof(float)));
-	glExtVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(5 * sizeof(float)));
 	glExtEnableVertexAttribArray(0);
 	glExtEnableVertexAttribArray(1);
 	glExtEnableVertexAttribArray(2);
@@ -1151,6 +1168,7 @@ void Renderer::quads3D(const RenderState& s, const Mat4& transform, const Vertex
 			checkTiling(s, u, v);
 		}
 		glExtBufferData(GL_ARRAY_BUFFER, n * sizeof(Vertex3), &baked[0], GL_STREAM_DRAW);
+		pointAttributes3D();
 		glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(n / 4 * 6), GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
 		counters.draws++;
 		counters.drawsByReason[FR_EXPLICIT]++;
@@ -1432,9 +1450,6 @@ void Renderer::applyState()
 		glExtUseProgram(program);
 		glExtBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
 		glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
-		glExtVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(0));
-		glExtVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(2 * sizeof(float)));
-		glExtVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(4 * sizeof(float)));
 		glExtEnableVertexAttribArray(0);
 		glExtEnableVertexAttribArray(1);
 		glExtEnableVertexAttribArray(2);
@@ -1462,6 +1477,7 @@ void Renderer::draw()
 {
 	const uint quadCount = static_cast<uint>(stream.size() / 4);
 	glExtBufferData(GL_ARRAY_BUFFER, stream.size() * sizeof(Vertex), &stream[0], GL_STREAM_DRAW);
+	pointAttributes2D();
 	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(quadCount * 6), GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
 }
 
