@@ -24,7 +24,7 @@ namespace
 	const float BLOCK_U = 8.5f, BLOCK_V = 8.5f;
 	const float DISC_U0 = 16.0f, DISC_V0 = 0.0f, DISC_U1 = 32.0f, DISC_V1 = 16.0f;
 
-	// The eight blend functions, in the order of BlendMode.
+	// The nine blend functions, in the order of BlendMode.
 	const GLenum BLEND_FACTORS[BM_COUNT][4] =
 	{
 		{GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE},                 // BM_NORMAL
@@ -34,7 +34,8 @@ namespace
 		{GL_ONE, GL_ONE, GL_ONE, GL_ONE},                                       // BM_ADD_ALL
 		{GL_ONE_MINUS_DST_ALPHA, GL_DST_ALPHA, GL_ONE, GL_ONE},                 // BM_DARKEN_UNLIT
 		{GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA}, // BM_BAKE
-		{GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA}        // BM_PREMULTIPLIED
+		{GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA},       // BM_PREMULTIPLIED
+		{GL_ZERO, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE_MINUS_SRC_ALPHA}      // BM_ERASE
 	};
 
 	// No #version, as in upscaler.cpp: 110 on the desktop, 100 in the browser,
@@ -67,13 +68,11 @@ namespace
 		"#endif\n"
 		"#endif\n"
 		"uniform sampler2D u_texture;\n"
-		"uniform int u_discard;\n"
 		"varying vec2 v_uv;\n"
 		"varying vec4 v_color;\n"
 		"void main()\n"
 		"{\n"
 		"    vec4 color = texture2D(u_texture, v_uv) * v_color;\n"
-		"    if(u_discard != 0 && color.a <= 0.0) discard;\n"
 		"    gl_FragColor = color;\n"
 		"}\n";
 
@@ -157,13 +156,12 @@ namespace
 Renderer::Renderer()
 {
 	colorMask[0] = colorMask[1] = colorMask[2] = colorMask[3] = true;
-	discardTransparent = false;
 	scissorOn = false;
 	scissorPosition = scissorSize = Vec2i(0, 0);
 	targetSize = Vec2i(0, 0);
 	program = vertexBuffer = indexBuffer = 0;
 	p_builtIn = 0;
-	uniformProjection = uniformTexture = uniformDiscard = -1;
+	uniformProjection = uniformTexture = -1;
 	glKnown = false;
 	glRareKnown = false;
 	glBinding = 0;
@@ -173,7 +171,6 @@ Renderer::Renderer()
 	glWriteMask[0] = glWriteMask[1] = glWriteMask[2] = glWriteMask[3] = true;
 	glScissorOn = false;
 	glScissorPosition = glScissorSize = Vec2i(0, 0);
-	glDiscard = false;
 	projection = Mat4::identity();
 	projectionDirty = true;
 	flushAll = false;
@@ -242,16 +239,13 @@ void Renderer::init()
 	}
 	uniformProjection = glExtGetUniformLocation(program, "u_projection");
 	uniformTexture = glExtGetUniformLocation(program, "u_texture");
-	uniformDiscard = glExtGetUniformLocation(program, "u_discard");
 
-	// The sampler is unit 0 for good and the discard starts off. Uniforms
+	// The sampler is unit 0 for good. Uniforms
 	// live in the program, not in the context, so nothing outside this file
 	// can change them.
 	glExtUseProgram(program);
 	glExtUniform1i(uniformTexture, 0);
-	glExtUniform1i(uniformDiscard, 0);
 	glExtUseProgram(0);
-	glDiscard = false;
 
 	// The buffers. The index buffer is built once: 0 1 2, 0 2 3 a quad, split
 	// from the first corner to the third. The diagonal shows wherever an
@@ -829,11 +823,6 @@ void Renderer::quads3D(const RenderState& s, const Mat4& transform, const Vertex
 	glExtEnableVertexAttribArray(2);
 	glExtUniformMatrix4fv(uniformProjection, 1, GL_FALSE, transform.m);
 	projectionDirty = true;
-	if(glDiscard != discardTransparent)
-	{
-		glExtUniform1i(uniformDiscard, discardTransparent ? 1 : 0);
-		glDiscard = discardTransparent;
-	}
 	bindReal(s.texture.id);
 	applyBlendMode(s.blend);
 	if(cullBackFaces) glEnable(GL_CULL_FACE);
@@ -1147,11 +1136,6 @@ void Renderer::applyState()
 		glExtUniformMatrix4fv(uniformProjection, 1, GL_FALSE, projection.m);
 		projectionDirty = false;
 	}
-	if(glDiscard != discardTransparent)
-	{
-		glExtUniform1i(uniformDiscard, discardTransparent ? 1 : 0);
-		glDiscard = discardTransparent;
-	}
 
 	bindReal(s.texture.id);
 	applyBlendMode(s.blend);
@@ -1237,20 +1221,6 @@ Renderer::ColorMaskScope::~ColorMaskScope()
 	Renderer& renderer = Renderer::inst();
 	renderer.flush(FR_SCOPE);
 	memcpy(renderer.colorMask, previous, sizeof(previous));
-}
-
-Renderer::DiscardTransparentScope::DiscardTransparentScope()
-{
-	Renderer& renderer = Renderer::inst();
-	renderer.flush(FR_SCOPE);
-	renderer.discardTransparent = true;
-}
-
-Renderer::DiscardTransparentScope::~DiscardTransparentScope()
-{
-	Renderer& renderer = Renderer::inst();
-	renderer.flush(FR_SCOPE);
-	renderer.discardTransparent = false;
 }
 
 Renderer::ScissorScope::ScissorScope(const Vec2i& position, const Vec2i& size)

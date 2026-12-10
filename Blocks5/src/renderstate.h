@@ -4,7 +4,7 @@
 /*** What a quad is drawn under, as far as it can differ from quad to quad ***/
 
 // Only the texture and the blend alternate from quad to quad inside a pass.
-// Everything rarer - colour mask, discard, scissor, target - is a scope on the
+// Everything rarer - colour mask, scissor, target - is a scope on the
 // Renderer (renderer.h) around a group of quads, so this stays two fields and
 // an equality test two compares.
 
@@ -45,9 +45,9 @@ struct TextureRef
 	bool tiles;
 };
 
-// The eight blend functions the tree uses, by name: a mode maps onto one
+// The nine blend functions the tree uses, by name: a mode maps onto one
 // glBlendFuncSeparate quadruple in renderer.cpp, and a quadruple that is not
-// one of these is a bug that says so rather than a ninth mode.
+// one of these is a bug that says so rather than a tenth mode.
 enum BlendMode
 {
 	// colour factors / alpha factors
@@ -59,6 +59,7 @@ enum BlendMode
 	BM_DARKEN_UNLIT,  // ONE_MINUS_DST_ALPHA, DST_ALPHA / ONE, ONE
 	BM_BAKE,          // SRC_ALPHA, ONE_MINUS_SRC_ALPHA / ONE, ONE_MINUS_SRC_ALPHA
 	BM_PREMULTIPLIED, // ONE, ONE_MINUS_SRC_ALPHA / ONE, ONE_MINUS_SRC_ALPHA
+	BM_ERASE,         // ZERO, ONE_MINUS_SRC_ALPHA / ZERO, ONE_MINUS_SRC_ALPHA
 	BM_COUNT
 };
 

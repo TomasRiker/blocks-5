@@ -1327,14 +1327,13 @@ void Level::renderLava(RenderLayer layer,
 
 	if(renderLayersPresent & RL_LAVA_EDGE)
 	{
-		// Zero in all four channels: the frame shows through there.
+		// The edge's alpha takes that much of the lava away, all four
+		// channels, so the frame shows through by as much and a soft edge
+		// gives a soft cut. Where two pieces overlap, both take their share.
 		Texture* p_lavaEdges = Manager<Texture>::inst().request("lava_edges.png");
 		renderer.setTexture(p_lavaEdges->ref());
-		renderer.setBlend(BM_ZERO);
-		{
-			Renderer::DiscardTransparentScope discard;
-			renderObjects(RL_LAVA_EDGE, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
-		}
+		renderer.setBlend(BM_ERASE);
+		renderObjects(RL_LAVA_EDGE, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
 		p_lavaEdges->release();
 	}
 
