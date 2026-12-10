@@ -67,7 +67,7 @@ public:
 	// A picture from memory, for the renderer's built-in block and disc. It
 	// goes through place() like any other, so it packs and moves with a
 	// repack. Not in the Manager, having no filename; the caller owns it.
-	static Texture* createFromPixels(const Vec2i& size, const uchar* p_rgba, const std::string& name);
+	static Texture* createFromPixels(const Vec2i& size, const uchar* p_rgba, const std::string& name, WrapMode wrapMode = WM_CLAMP);
 
 	// Frees the decoded pixels of every texture not asked to keep them, once
 	// a logic tick from Engine::update(). Not at the end of reload(): both
@@ -89,7 +89,7 @@ public:
 
 private:
 	Texture(const std::string& filename, int options);
-	Texture(const Vec2i& size, const uchar* p_rgba, const std::string& name);
+	Texture(const Vec2i& size, const uchar* p_rgba, const std::string& name, WrapMode wrapMode);
 	// A part of another picture, for createSubTexture(): copies the region
 	// straight out of the parent's pixels, without decoding the file first.
 	Texture(Texture* p_parent, const Vec2i& offset, const Vec2i& size, WrapMode wrapMode);

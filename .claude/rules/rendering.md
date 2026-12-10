@@ -330,14 +330,15 @@ here would buy only a tidier number in a probe.
 
 **The lava is the one whose period is not the texture**, and getting it wrong is a jump of half a tile.
 Its four cousins scroll through the matrix they hand `scrolledQuad`; `Lava::onRender` writes the texels
-into its quad's uv itself, on a 16x16 tile cut out of the skin's sprite sheet by `createSubTexture`, and
-`Renderer::tiledQuad` cuts the quad at the tile's edges so that every piece samples one copy — a period of
-16, and a uv rebased per piece, so what the reduction protects here is the float the CPU forms rather than
-the shader's varying. But the front pass halves the *whole* coordinate (`t /= 2.0`) before it draws, so a
-jump of 16 moves that pass by eight texels and only 32 moves it by a period. `SCROLL_PERIOD` is therefore
-twice the tile, also exact for the back pass at two periods. The `shift` beside it is `2·sin(0.1·anim)`
+into its quad's uv itself, from the tile's place in the level, on a 128x128 texture `Lava::bake` makes at
+skin load out of the sprite sheet's two 16x16 lava pictures, and `Renderer::tiledQuad` cuts the quad at
+the texture's edges so that every piece samples one copy — a period of 128, and a uv rebased per piece,
+so what the reduction protects here is the float the CPU forms rather than the shader's varying. But the
+front pass halves the *whole* coordinate (`t /= 2.0`) before it draws, so a jump of 128 moves that pass
+by half a period and only 256 moves it by one. `SCROLL_PERIOD` is therefore twice the texture, also
+exact for the back pass at two periods. The `shift` beside it is `2·sin(0.1·anim)`
 and `3·cos(0.05·anim)`, and each of those reduces at a **turn** rather than at the tile: neither wobble
-period divides 32, so reducing what feeds them by the tile would jog the wobble every time it came round,
+period divides 256, so reducing what feeds them by the tile would jog the wobble every time it came round,
 while a turn cannot move a sine at all. Measured over `anim` 0..900000, both signs and both axes, the
 sampled fraction agrees to 4e-12 of a texel; a wrap at 16 puts the front pass out by exactly 0.5.
 
@@ -386,8 +387,8 @@ the mode keeps a picture out for a reason that is not wrapping: the loading scre
 once and never again, and a quarter of a megatexel is the wrong thing to hold a page slot for — or to
 leave a hole in one when it goes. Only the weather is `WM_REPEAT`:
 its uv is rotated with the scroll, so the cuts a split would need are not axis-aligned in screen space and
-the pieces would not be quads. The lava's two 16x16 tiles are `WM_WRAP` and sit in a page with the sprite
-sheet they were cut from.
+the pieces would not be quads. The lava's three bakes are `WM_WRAP` and pack like any
+other picture.
 
 **Every picture gets a texel of gutter, and it is exact rather than a fudge.** Linear filtering reaches one
 texel past the coordinate it was given and there are no mipmaps anywhere in this game, so a copy of the

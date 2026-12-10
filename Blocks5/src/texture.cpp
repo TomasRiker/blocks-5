@@ -40,7 +40,7 @@ Texture::Texture(Texture* p_parent,
 	loadSubTexture(p_parent, offset, size);
 }
 
-Texture::Texture(const Vec2i& size, const uchar* p_pixels, const std::string& name) : Resource(name)
+Texture::Texture(const Vec2i& size, const uchar* p_pixels, const std::string& name, WrapMode wrapMode) : Resource(name)
 {
 	p_rgba = 0;
 	texID = 0;
@@ -49,7 +49,7 @@ Texture::Texture(const Vec2i& size, const uchar* p_pixels, const std::string& na
 	this->size = size;
 	texelScale = Vec2f(1.0f, 1.0f);
 	uvOrigin = Vec2f(0.0f, 0.0f);
-	wrapMode = WM_CLAMP;
+	this->wrapMode = wrapMode;
 	neverPack = false;
 	ownsTexture = true;
 	p_parent = 0;
@@ -75,9 +75,9 @@ Texture::Texture(const Vec2i& size, const uchar* p_pixels, const std::string& na
 	freePixels();
 }
 
-Texture* Texture::createFromPixels(const Vec2i& size, const uchar* p_rgba, const std::string& name)
+Texture* Texture::createFromPixels(const Vec2i& size, const uchar* p_rgba, const std::string& name, WrapMode wrapMode)
 {
-	return new Texture(size, p_rgba, name);
+	return new Texture(size, p_rgba, name, wrapMode);
 }
 
 Texture::~Texture()
