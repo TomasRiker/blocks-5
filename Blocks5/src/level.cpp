@@ -9,6 +9,7 @@
 #include "engine.h"
 #include "texture.h"
 #include "object.h"
+#include "lava.h"
 #include "arrow.h"
 #include "barrage.h"
 #include "barrage2.h"
@@ -80,7 +81,8 @@ Level::Level()
 
 	p_tileSet = 0;
 	p_sprites = 0;
-	p_lava[0] = p_lava[1] = 0;
+	p_lava[0] = p_lava[1] = p_lava[2] = 0;
+	secondLavaBake = false;
 	p_noise = 0;
 	noiseOffset1 = Vec2i(0, 0);
 	noiseOffset2 = Vec2i(0, 0);
@@ -155,9 +157,11 @@ void Level::clear()
 	p_tileSet = 0;
 	if(p_sprites) p_sprites->release();
 	p_sprites = 0;
-	if(p_lava[0]) p_lava[0]->release();
-	if(p_lava[1]) p_lava[1]->release();
-	p_lava[0] = p_lava[1] = 0;
+	for(int i = 0; i < 3; i++)
+	{
+		if(p_lava[i]) p_lava[i]->release();
+		p_lava[i] = 0;
+	}
 	if(p_noise) p_noise->release();
 	p_noise = 0;
 	if(p_shine) p_shine->release();
@@ -1311,6 +1315,15 @@ void Level::renderLava(RenderLayer layer,
 	renderer.setBlend(bakeBlend);
 	renderer.setTexture(p_texture->ref());
 	renderObjects(layer, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
+	if(layer == RL_LAVA_BACK)
+	{
+		// The second bake over the first, by an amount that drifts in time
+		// and across the level (Lava::onRender), so the surface boils.
+		secondLavaBake = true;
+		renderer.setTexture(p_lava[2]->ref());
+		renderObjects(layer, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
+		secondLavaBake = false;
+	}
 
 	if(renderLayersPresent & RL_LAVA_EDGE)
 	{
@@ -1992,9 +2005,9 @@ Texture* Level::getSpritesTexture()
 	return p_sprites;
 }
 
-Texture** Level::getLava()
+bool Level::isSecondLavaBake() const
 {
-	return p_lava;
+	return secondLavaBake;
 }
 
 Texture* Level::getBackground()
@@ -2562,12 +2575,12 @@ void Level::loadSkin(bool forceReload)
 	if(p_sprites) p_sprites->keepInMemory();
 	if(p_oldSprites) p_oldSprites->release();
 
-	// copy the lava out
-	Texture* p_oldLava[2] = {p_lava[0], p_lava[1]};
-	p_lava[0] = p_sprites->createSubTexture(Vec2i(0, 480), Vec2i(16, 16), Texture::WM_WRAP);
-	p_lava[1] = p_sprites->createSubTexture(Vec2i(32, 480), Vec2i(16, 16), Texture::WM_WRAP);
-	if(p_oldLava[0]) p_oldLava[0]->release();
-	if(p_oldLava[1]) p_oldLava[1]->release();
+	// bake the lava: the back twice, from two seeds, for the boil
+	for(int i = 0; i < 3; i++)
+		if(p_lava[i]) p_lava[i]->release();
+	p_lava[0] = Lava::bake(p_sprites, Vec2i(0, 480), 1);
+	p_lava[1] = Lava::bake(p_sprites, Vec2i(32, 480), 2);
+	p_lava[2] = Lava::bake(p_sprites, Vec2i(0, 480), 3);
 
 	// load the noise
 	Texture* p_oldNoise = p_noise;

@@ -123,7 +123,8 @@ public:
 	ParticleSystem* getParticleSystem();
 	ParticleSystem* getFireParticleSystem();
 	Texture* getSpritesTexture();
-	Texture** getLava();
+	// While the back of the lava is drawn from its second bake.
+	bool isSecondLavaBake() const;
 	Texture* getBackground();
 	Texture* getHint();
 	Font* getHintFont();
@@ -238,7 +239,8 @@ private:
 	uint* p_tiles;
 	uint* p_aiFlags;
 	Texture* p_sprites;
-	Texture* p_lava[2];
+	Texture* p_lava[3];   // back, front, the back's second bake
+	bool secondLavaBake;
 	Texture* p_noise;
 
 	// Where the two night-vision noise quads are cut from, drawn once a tick
