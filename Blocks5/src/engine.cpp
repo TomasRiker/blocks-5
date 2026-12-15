@@ -130,6 +130,7 @@ Engine::Engine()
 	splashSkipped = false;
 	frameDelay = 0;
 	tickFraction = 0.0f;
+	betweenTicks = false;
 	renderStep = 1.0f;
 	lastRenderTime = 0;
 	lastRenderFraction = 0.0f;
@@ -4324,6 +4325,7 @@ void Engine::renderFrame(float fraction, bool tickSteps)
 	lastRenderFraction = fraction;
 
 	tickFraction = fraction;
+	betweenTicks = !tickSteps;
 	render();
 
 	if(p_crossfade && crossfadeTime >= -0.5f)
@@ -4341,6 +4343,7 @@ void Engine::renderFrame(float fraction, bool tickSteps)
 	}
 
 	tickFraction = 0.0f;
+	betweenTicks = false;
 }
 
 // The video frames whose moments fall before the tick about to run, each drawn

@@ -56,6 +56,7 @@ const int LIGHT_OPEN_TICKS = 63;
 Level::Level()
 {
 	tickedAt = ~0u;
+	heldFraction = 0.0f;
 	p_activePlayer = 0;
 	p_exit = 0;
 	p_tiles = 0;
@@ -637,6 +638,8 @@ void Level::render()
 
 	// How far past the last tick this frame stands: what the particles and
 	// the weather's clocks are drawn on by.
+	Engine& engine = Engine::inst();
+	if(engine.getTime() == tickedAt) heldFraction = engine.getTickFraction();
 	const float fraction = getTickFraction();
 	const float extraMs = 20.0f * fraction;
 
@@ -714,8 +717,6 @@ void Level::render()
 
 	// render the background
 	renderTiles(0, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
-
-	Engine& engine = Engine::inst();
 
 	// The lava goes through a texture of the frame's size: drawn there, its
 	// outline punched out wherever the edge sprites have any alpha at all,
@@ -956,7 +957,11 @@ void Level::render()
 float Level::getTickFraction() const
 {
 	const Engine& engine = Engine::inst();
-	return engine.getTime() == tickedAt ? engine.getTickFraction() : 0.0f;
+	if(engine.getTime() == tickedAt) return engine.getTickFraction();
+
+	// Stopped: drawn where the last frame drew it. Back at the tick it would
+	// jump back by up to a tick's movement the moment the game pauses.
+	return engine.drawsBetweenTicks() && !inEditor ? heldFraction : 0.0f;
 }
 
 float Level::getTickFractionMs() const

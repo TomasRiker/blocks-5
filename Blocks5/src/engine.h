@@ -397,6 +397,9 @@ public:
 	// (0 up to below 1) or in ms. 0 outside a render - see renderFrame().
 	float getTickFraction() const { return tickFraction; }
 	float getTickFractionMs() const { return tickFraction * static_cast<float>(logicRate); }
+	// Whether the frame being drawn can stand between two ticks: not outside
+	// a render, and not in a harness's one frame a tick.
+	bool drawsBetweenTicks() const { return betweenTicks; }
 	// Ticks since the frame drawn before, for what fades by the time.
 	float getRenderStep() const { return renderStep; }
 
@@ -656,6 +659,7 @@ private:
 	uint64 lastFrameBegin;
 	uint time;
 	float tickFraction;
+	bool betweenTicks;
 	float renderStep;
 	uint lastRenderTime;
 	float lastRenderFraction;

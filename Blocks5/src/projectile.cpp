@@ -32,29 +32,38 @@ Projectile::~Projectile()
 void Projectile::onRender(RenderLayer layer,
 						  const Vec4f& color)
 {
-	if(layer == RL_EFFECT && life > 0.0f)
+	// Between ticks a share of the next tick's flight further on, as if it
+	// hit nothing on the way: a hit shows from the tick that makes it.
+	const float fraction = level.getTickFraction();
+	const Vec2f flightAt = positionInPixels + (fraction * 0.02f * speed) * velocity;
+	const float shownDistance = distance + fraction * 0.02f * speed;
+	float shownLife = life;
+	if(life > 0.0f && life < 1.0f) shownLife = max(0.0f, life - fraction * 0.02f * 5.0f);
+	else if(life < 0.0f) shownLife = min(0.0f, life + fraction * 0.02f * 5.0f);
+
+	if(layer == RL_EFFECT && shownLife > 0.0f)
 	{
-		float traceLength = min(distance, 0.035f * speed);
+		float traceLength = min(shownDistance, 0.035f * speed);
 
 		Renderer& renderer = Renderer::inst();
-		const Vec2f tail(positionInPixels - traceLength * velocity);
-		const Vec2f head(positionInPixels);
+		const Vec2f tail(flightAt - traceLength * velocity);
+		const Vec2f head(flightAt);
 
 		// render the glow
 		renderer.setBlend(BM_ADDITIVE);
-		renderer.line(tail, head, 5.0f, Vec4f(1.0f, 1.0f, 1.0f, 0.1f * min(life, 1.0f)));
+		renderer.line(tail, head, 5.0f, Vec4f(1.0f, 1.0f, 1.0f, 0.1f * min(shownLife, 1.0f)));
 		renderer.setBlend(BM_NORMAL);
 
 		// render the projectile
-		const Vec4f color(1.0f, 0.75f, 0.1f, life);
+		const Vec4f color(1.0f, 0.75f, 0.1f, shownLife);
 		renderer.line(tail, head, 2.0f, color);
 		renderer.point(head, 2.0f, color);
 	}
 	else if(layer == RL_LIGHT)
 	{
 		// make the projectile shine
-		const float s = fabsf(life);
-		level.renderShine(0.5f * s, 0.4f * s, positionInPixels - Vec2f(8.0f, 8.0f));
+		const float s = fabsf(shownLife);
+		level.renderShine(0.5f * s, 0.4f * s, flightAt - Vec2f(8.0f, 8.0f));
 	}
 }
 
