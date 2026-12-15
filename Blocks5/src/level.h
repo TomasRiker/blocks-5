@@ -220,9 +220,10 @@ public:
 	template<typename T> T* requestSkinFile(uint index, std::set<std::string>& badSkins, int options = 0);
 
 	// How far past this level's last tick the frame being drawn stands, as
-	// a share of a tick (Engine::getTickFraction): 0 where the level did not
-	// run in the engine's last tick - paused, in an editor, or never - since
-	// nothing of it then moves on towards a next tick.
+	// a share of a tick (Engine::getTickFraction). Where the level did not
+	// run in the engine's last tick - paused, or a menu over it - it stays
+	// at the share its last frame was drawn at. It is 0 in an editor, before
+	// the first tick, in a harness's one frame a tick and outside a render.
 	float getTickFraction() const;
 	// The same in milliseconds of time.
 	float getTickFractionMs() const;
@@ -235,6 +236,8 @@ public:
 	// Engine::getTime() as it will stand after the tick this level last
 	// ran in.
 	uint tickedAt;
+	// The share the last frame of a ticking level was drawn at.
+	float heldFraction;
 	bool finished;
 	std::set<Electronics*> allElectronics;
 

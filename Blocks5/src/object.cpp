@@ -194,7 +194,12 @@ void Object::render(RenderLayer layer,
 				float t = 1.0f - shownDeathCountDown;
 				if(t > 1.0f) t = 1.0f;
 				const float e = powf(t, COLLECT_EASE);
-				const Vec2f d = (collectTarget - getDrawnPosition()) * 16.0f * e;
+				// Towards where the collector is drawn in this frame, which
+				// between ticks is ahead of the target the tick took.
+				Vec2f target = collectTarget;
+				const Object* p_collector = collectorUID ? level.getObjectByUID(collectorUID) : 0;
+				if(p_collector) target = p_collector->getDrawnPosition();
+				const Vec2f d = (target - getDrawnPosition()) * 16.0f * e;
 				const float f = 1.0f - (1.0f - COLLECT_SHRINK) * e;
 
 				// About the cell's centre, not the matrix's corner, so the

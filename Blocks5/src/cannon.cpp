@@ -35,7 +35,7 @@ void Cannon::updateSprites()
 	if(reload <= 25) frame = 0;
 	else if(reload <= 30) frame = 2;
 	else frame = 1;
-	sprites.add(Vec2i(128 + frame * 32, 416), realColor).rotation = 90.0f * shownDir;
+	sprites.add(Vec2i(128 + frame * 32, 416), realColor).rotation = 90.0f * aimAt(level.getTickFraction());
 }
 
 void Cannon::onRender(RenderLayer layer,
@@ -55,6 +55,23 @@ void Cannon::onRender(RenderLayer layer,
 			level.renderShine(s * 2.0f, s * 2.0f, up);
 		}
 	}
+}
+
+// The barrel's direction a share of a tick past the last, drawn on towards
+// where the next tick turns it: onUpdate()'s step, worked out on a copy.
+float Cannon::aimAt(float fraction) const
+{
+	if(fraction == 0.0f) return shownDir;
+
+	float from = shownDir;
+	float dd = static_cast<float>(dir) - from;
+	if(dd > 2.0f) from += 4.0f;
+	else if(dd < -2.0f) from -= 4.0f;
+	dd = static_cast<float>(dir) - from;
+	float to = static_cast<float>(dir);
+	if(dd > 0.03f) to = from + 0.03f;
+	else if(dd < -0.03f) to = from - 0.03f;
+	return from + (to - from) * fraction;
 }
 
 void Cannon::onUpdate()

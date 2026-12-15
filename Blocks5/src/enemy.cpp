@@ -94,8 +94,17 @@ void Enemy::onRender(RenderLayer layer,
 			// its shadow stays on the ground and grows fainter. That is a
 			// matter of the pass and therefore does not belong in the sprites.
 			// Object::render brackets the whole thing in a push of its own.
-			if(shadowPass) realColor.a /= 1.0f + 0.25f * height;
-			else Renderer::inst().translate(0.0f, static_cast<float>(static_cast<int>(-height)));
+			// Between ticks a share of the way to the next tick's height.
+			float shownHeight = height;
+			const float fraction = level.getTickFraction();
+			if(fraction != 0.0f && height != 0.0f)
+			{
+				float next = height + 0.02f * vy;
+				if(next < 0.5f) next = 0.0f;
+				shownHeight += (next - height) * fraction;
+			}
+			if(shadowPass) realColor.a /= 1.0f + 0.25f * shownHeight;
+			else Renderer::inst().translate(0.0f, static_cast<float>(static_cast<int>(-shownHeight)));
 		}
 
 		Engine::inst().renderSprites(sprites, realColor);

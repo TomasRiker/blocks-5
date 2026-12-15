@@ -27,6 +27,7 @@ private:
 	uint color;
 	int dir;
 	float shownDir;
+	float aimAt(float fraction) const;
 	int reload;
 };
 

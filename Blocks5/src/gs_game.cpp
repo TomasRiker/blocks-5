@@ -398,7 +398,22 @@ void GS_Game::onRender()
 		float g = 0.5f + 0.5f * cosf(4.27f * t);
 		float b = 0.5f + 0.5f * sinf(5.13f * t);
 		float a = 0.7f + 0.3f * sinf(6.26f * t);
-		p_font->renderText(localizeString("$G_PAUSED"), pausePosition, Vec4f(r, g, b, a));
+		// Between ticks a share of the next tick's 200 pixels a second further
+		// on, but no further out of the box it bounces in than it already is:
+		// the bounce belongs to the tick.
+		Vec2f at = pausePosition;
+		const float fraction = engine.getTickFraction();
+		if(fraction != 0.0f)
+		{
+			Vec2i pausedDim;
+			p_font->measureText(localizeString("$G_PAUSED"), &pausedDim, 0);
+			const Vec2f low(min(0.0f, pausePosition.x), min(0.0f, pausePosition.y));
+			const Vec2f high(max(static_cast<float>(640 - pausedDim.x), pausePosition.x), max(382.0f, pausePosition.y));
+			at += (fraction * 0.02f * 200.0f) * pauseVelocity;
+			at.x = max(low.x, min(at.x, high.x));
+			at.y = max(low.y, min(at.y, high.y));
+		}
+		p_font->renderText(localizeString("$G_PAUSED"), at, Vec4f(r, g, b, a));
 	}
 }
 

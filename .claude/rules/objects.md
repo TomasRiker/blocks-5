@@ -50,12 +50,14 @@ value in [-1, 1] redrawn in `frameBegin()`, and `noiseOffset1`/`noiseOffset2` (t
 `Level::update()` — both once per tick, the same place and for the same reason the flash decays there.
 
 **A frame between two ticks is a prediction, never an interpolation.** `Engine::getTickFraction()` (and
-`Level::getTickFraction()`, which is 0 unless the level ran in the engine's last tick, so a paused game, the
-editor and a preview stand still) says how far past the last tick the frame stands; whatever moves by
+`Level::getTickFraction()`) says how far past the last tick the frame stands; whatever moves by
 itself is drawn that far towards where the next tick would put it if nothing new happened: the eased
-`shownPosition` and the glide on a copy (`Object::getDrawnPosition`), death, fall and teleport fades, the
-particles, the weather and lava clocks (`clockPhase`/`scrollOffset` with `extra`), the crossfades and the
-credits. Interpolating from the tick before would cost a tick of delay between a key and the screen. The
+`shownPosition` and the glide on a copy (`Object::getDrawnPosition`), death, fall and teleport fades, a
+collected item's flight to where its collector is drawn, the cannon's barrel and shots, the devil's hop,
+the particles, the weather and lava clocks (`clockPhase`/`scrollOffset` with `extra`), the crossfades, the
+credits and the bouncing pause text. A level that did not run in the engine's last tick (paused, a menu
+over it) keeps the fraction its last frame had, so the picture stops where it was rather than jumping back
+by up to a tick's movement. The editor, a preview and a harness's one frame a tick get 0. Interpolating from the tick before would cost a tick of delay between a key and the screen. The
 fraction is 0 outside a render, so a tick reads exactly what it always read, and every prediction is
 guarded so that a fraction of 0 draws bit for bit what the tick alone would — which is what keeps the frame
 oracle byte-exact. `Object::update` keeps the easing it always had and the prediction repeats it in const
