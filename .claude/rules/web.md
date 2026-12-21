@@ -182,7 +182,7 @@ part of the 13 MB payload with it. `build.sh` rewrites the name in both pages an
 stamps are written down, and `sw.js` is registered under a fixed URL — a stamped one would leave the old
 worker alive under the old name. `WebBuild/htaccess` ships as `.htaccess` beside `index.html`: a year of
 `immutable` for anything stamped, `no-cache, must-revalidate` for everything that is not — those two plus
-`blocks5.html`, `manifest.json` and the four icons — `AddType application/wasm`, and `ModPagespeed off`. The
+`manifest.json` and the four icons — `AddType application/wasm`, and `ModPagespeed off`. The
 icons and manifest could be stamped and are not, because they change once in a few years and the manifest
 would have to be generated rather than copied to name them.
 
