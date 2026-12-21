@@ -171,9 +171,11 @@ void GS_SelectLevel::onUpdate()
 	// want of a submit button.
 	const bool listHasKeys = gui["SelectLevel.Campaigns"]->isFocusedIndirectly();
 
-	if(engine.wasKeyPressed(SDLK_ESCAPE) && !engine.takeEscapeForFullScreen())
+	// An Escape ends the chain in its tick either way, so no other key acts
+	// beside the one that left the fullscreen.
+	if(engine.wasKeyPressed(SDLK_ESCAPE))
 	{
-		handleClick(gui["SelectLevel.Quit"]);
+		if(!engine.takeEscapeForFullScreen()) handleClick(gui["SelectLevel.Quit"]);
 	}
 	// Ctrl+Shift+F7, one of the author's private chords, which all use a
 	// function key: pre.js hands the game F1 to F24, and no browser reserves
