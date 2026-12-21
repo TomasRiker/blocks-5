@@ -63,6 +63,8 @@ public:
 	virtual void onUpdate();
 	virtual void onElectricitySwitch(bool on);
 	virtual void onCollect(Player* p_player);
+	// onCollect() and, if that took it, the flight to the player
+	void collectBy(Player* p_player);
 	// p_player is 0 where an activator block touched it instead (the switches' onCollision).
 	virtual void onTouchedByPlayer(Player* p_player);
 	virtual void onCollision(Object* p_obj);
@@ -245,6 +247,13 @@ protected:
 	bool collectFlight;
 	uint collectorUID;
 	Vec2f collectTarget;
+
+	// The last player on a collectable's cell, followed until it is taken
+	// (Object::takeFromPasser). passerCell is a hotel save's way of naming
+	// him, since a UID does not outlive one: -1 when nobody is to be found.
+	uint passerUID;
+	float passerDistSq;
+	Vec2i passerCell;
 	float newDeathCountDown;
 	float newDeathSpeed;
 	int newDeathTime;
@@ -279,6 +288,8 @@ protected:
 	static int nextFallingDepth;
 
 private:
+	void takeFromPasser();
+
 	// Clear, enter the texture, call updateSprites(). The only way sprites is
 	// ever filled - which is why updateSprites() can rely on an empty list.
 	void rebuildSprites();
