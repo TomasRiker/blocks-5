@@ -61,6 +61,11 @@ public:
 	void setConvergence(float value);
 	void setRewind(float value);
 
+	// Switching the tube off when the game quits: how long it takes, and how
+	// far it has got, 0 for a tube that is on.
+	static const float TURN_OFF_SECONDS;
+	void setTurnOff(float progress) { turnOff = progress; }
+
 protected:
 	const char* getFragmentSource() const;
 
@@ -77,6 +82,7 @@ private:
 	int locOverscan;
 	int locTime;
 	int locScanPhase;
+	int locTurnOff;
 
 	// The frame size as it last stood in the PresentContext; getOverscan() uses
 	// it to convert source rows and columns into fractions of the picture.
@@ -92,6 +98,7 @@ private:
 	float scanFlicker;
 	float convergence;
 	float rewind;
+	float turnOff;
 };
 
 #endif
