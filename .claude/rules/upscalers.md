@@ -106,8 +106,9 @@ constructor plays it, so picture and sound cannot be had separately. At its own 
 the 1.5 of the rewind it was made for, so the run-down is not cut off, and the pitch that fits it to a rewind
 of any length keeps that ratio.
 
-**Quitting switches the tube off**, again only with the CRT filter on: the picture collapses into a
-bright line, the line into a dot, and the dot fades, over `U_Crt::TURN_OFF_SECONDS`. Every quit is an
+**Quitting switches the tube off**, again only with the CRT filter on: the picture shrinks in both axes
+at once, flattening into a bright line far faster than it narrows, the line shrinks into a dot, and the
+dot fades, over `U_Crt::TURN_OFF_SECONDS`. `u_crt.cpp` says why the vertical goes first. Every quit is an
 `SDL_QUIT` in the main loop, the menu's button, Escape, the editors' Quit, Alt+F4 and the window's close
 box alike, so `Engine::beginTurnOff` is asked there and nowhere else, and the loop ends (in the browser the
 blue screen comes) once the dot is dark. Meanwhile no tick runs and nothing is rendered: the tube goes dark

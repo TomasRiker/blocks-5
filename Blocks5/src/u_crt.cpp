@@ -205,14 +205,23 @@ static const char* p_crtFragmentShader =
 	   whole travel. */
 	"const float BRIGHTNESS = 1.0;\n"
 
-	/* Switching off, when the game quits. The vertical deflection dies first
-	   and the picture collapses into a bright line across the middle, then
-	   the horizontal goes and the line shrinks into a dot, and the dot fades
-	   last, the phosphor's afterglow. TurnOff runs from 0 to 1 over
-	   U_Crt::TURN_OFF_SECONDS, and the first two split that time: by
-	   OFF_SQUEEZE_END the picture is a line, by OFF_LINE_END a dot. */
-	"const float OFF_SQUEEZE_END = 0.30;\n"
-	"const float OFF_LINE_END    = 0.60;\n"
+	/* Switching off, when the game quits. Both deflections lose their
+	   supply at the same moment and shrink together, but the vertical one
+	   goes much faster: its amplifier runs at 50 Hz and has nothing to keep
+	   it going, while the horizontal is a resonant circuit that also makes
+	   the tube's high voltage, and as that voltage falls the slower beam
+	   bends further, which holds the width up a while. So the picture
+	   flattens into a line that is already getting shorter, the line
+	   shrinks into a dot, and the dot burns on from the charge left in the
+	   tube, defocusing as it fades. TurnOff runs from 0 to 1 over
+	   U_Crt::TURN_OFF_SECONDS; these are shares of that. */
+	"const float OFF_V_END       = 0.30;\n"  /* the picture is a line */
+	"const float OFF_H_START     = 0.10;\n"  /* the width starts to go */
+	"const float OFF_H_END       = 0.65;\n"  /* the line is a dot */
+	"const float OFF_FADE_START  = 0.55;\n"  /* the dot starts to fade */
+	/* How much wider the dot grows while it fades, as a share of its
+	   radius. */
+	"const float OFF_DEFOCUS     = 0.6;\n"
 	/* Half the height of the line and the radius of the dot, in source
 	   rows. */
 	"const float OFF_LINE_ROWS   = 1.5;\n"
@@ -330,34 +339,37 @@ static const char* p_crtFragmentShader =
 
 	/* --- switching off ------------------------------------------------ */
 	/* glass keeps the point on the tube for the vignette; w becomes the
-	   point in the squeezed picture. sy is the vertical deflection left, a
-	   ratio falling to the line's height, so the picture loses the same
-	   share every frame, slowly at first. Past OFF_SQUEEZE_END nothing of
-	   the picture is left and the beam alone is drawn: a capsule, the line
-	   with round ends, whose half length sx goes to 0 and leaves the dot. */
+	   point in the shrunken picture. sy and sx are the deflection left in
+	   each axis. sy falls exponentially to the line's height, the way a
+	   supply runs down, so the picture loses the same share every frame;
+	   sx falls to 0, slowly at first.
+	   Once the picture is a line nothing of it is left and the beam alone
+	   is drawn: a capsule, the line with round ends, half as long as sx,
+	   which leaves the dot when sx reaches 0. */
 	"    vec2 glass = w;\n"
-	"    float squeeze = 0.0;\n"  /* 0..1 over the collapse */
+	"    float squeeze = 0.0;\n"  /* 0..1 over the vertical collapse */
 	"    if(TurnOff > 0.0)\n"
 	"    {\n"
-	"        if(TurnOff >= OFF_SQUEEZE_END)\n"
+	"        float h = clamp((TurnOff - OFF_H_START) / (OFF_H_END - OFF_H_START), 0.0, 1.0);\n"
+	"        float sx = (1.0 - h) * (1.0 - h);\n"
+	"        if(TurnOff >= OFF_V_END)\n"
 	"        {\n"
-	"            float v = clamp((TurnOff - OFF_SQUEEZE_END) / (OFF_LINE_END - OFF_SQUEEZE_END), 0.0, 1.0);\n"
-	"            float sx = (1.0 - v) * (1.0 - v);\n"
-	"            float fade = 1.0 - smoothstep(OFF_LINE_END, 1.0, TurnOff);\n"
+	"            float fade = 1.0 - smoothstep(OFF_FADE_START, 1.0, TurnOff);\n"
+	"            float r = OFF_LINE_ROWS * (1.0 + OFF_DEFOCUS * (1.0 - fade));\n"
 	/* Distance from the line in source pixels, which are square. */
 	"            vec2 d = vec2(max(abs(w.x) - sx, 0.0) * FrameSize.x, w.y * FrameSize.y) * 0.5;\n"
 	"            float dd = dot(d, d);\n"
 	/* The haze grows in over the first tenth, where the squeezed picture
 	   ended with none. */
-	"            float haze = OFF_HALO * smoothstep(OFF_SQUEEZE_END, OFF_SQUEEZE_END + 0.1, TurnOff);\n"
-	"            float spot = exp(-dd / (OFF_LINE_ROWS * OFF_LINE_ROWS)) * OFF_GLOW\n"
+	"            float haze = OFF_HALO * smoothstep(OFF_V_END, OFF_V_END + 0.1, TurnOff);\n"
+	"            float spot = exp(-dd / (r * r)) * OFF_GLOW\n"
 	"                       + exp(-dd / (OFF_HALO_ROWS * OFF_HALO_ROWS)) * haze;\n"
 	"            gl_FragColor = toScreen(shadowMask(OFF_COLOUR * spot * fade), glass);\n"
 	"            return;\n"
 	"        }\n"
-	"        squeeze = TurnOff / OFF_SQUEEZE_END;\n"
-	"        float sy = pow(OFF_LINE_ROWS * 2.0 / FrameSize.y, squeeze * squeeze);\n"
-	"        w.y /= sy;\n"
+	"        squeeze = TurnOff / OFF_V_END;\n"
+	"        float sy = pow(OFF_LINE_ROWS * 2.0 / FrameSize.y, squeeze);\n"
+	"        w /= vec2(sx, sy);\n"
 	"    }\n"
 	"    vec2 suv = w * 0.5 + 0.5;\n"
 
