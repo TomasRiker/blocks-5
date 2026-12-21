@@ -25,7 +25,7 @@
   # and the manifest could be stamped and are not, because they change once in
   # a few years and the manifest would have to be generated rather than copied
   # to name them.
-  <FilesMatch "^(index\.html|blocks5\.html|sw\.js|manifest\.json|icon-[0-9a-z-]+\.png|apple-touch-icon\.png)$">
+  <FilesMatch "^(index\.html|sw\.js|manifest\.json|icon-[0-9a-z-]+\.png|apple-touch-icon\.png)$">
     Header set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
 </IfModule>

@@ -221,7 +221,15 @@ linkStatus=${PIPESTATUS[0]}
 # serves it by itself. Only the HTML is renamed: em++ derives the js/wasm/data
 # names from its -o argument, and the page refers to blocks5.js by name, so
 # giving em++ index.html would rename all four and buy nothing.
-[ -f "$OUT/blocks5.html" ] && cp "$OUT/blocks5.html" "$OUT/index.html"
+# In build/, which is what gets uploaded, the page is moved, so only index.html
+# is there.
+# The test builds keep blocks5.html: the harness loads it because shell.html
+# registers no service worker on it, and judges staleness by its timestamp.
+if [ "$OUT" = "$HERE/build" ]; then
+  mv -f "$OUT/blocks5.html" "$OUT/index.html"
+else
+  cp "$OUT/blocks5.html" "$OUT/index.html"
+fi
 
 # The three payload files carry the build's stamp in their names. They belong
 # together - blocks5.js holds a table of byte offsets into blocks5.data, and the
@@ -258,7 +266,8 @@ loadtext=$(python3 "$HERE/make_text.py" --js "$GAME/data/font.xml" '$LOADING')
 # Module.locateFile builds the names of the other two, and the two images of the
 # loading line. The last of these is substituted by python3 and not by sed,
 # because base64 contains slashes and plus signs.
-for page in "$OUT/blocks5.html" "$OUT/index.html"; do
+for page in "$OUT"/blocks5.html "$OUT"/index.html; do
+  [ -f "$page" ] || continue
   sed -i -e "s/blocks5\.js/blocks5-$version.js/g" -e "s/%%BUILD%%/$version/g" \
          -e "s/touch_controls\.js/touch_controls-$padVersion.js/g" "$page"
   python3 - "$page" "$loadtext" <<'PYEOF'
