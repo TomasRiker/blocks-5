@@ -54,6 +54,8 @@ private:
 	std::vector<Vertex3> starVertices;
 
 	uint bufferID;
+	// Ticks since the trails last faded, see renderStarField().
+	float fadeDue;
 	int speed;
 
 	// The full ending, or the names alone, decided in onEnter. shift moves the
