@@ -162,6 +162,8 @@ public:
 	void showPerformance() { performanceShown = true; }
 	// -framedelay <ms>: every rendered frame that much slower.
 	void setFrameDelay(uint ms) { frameDelay = ms; }
+	// -uncapped, see updateFrameCap().
+	void uncapFrameRate() { frameCapped = false; }
 	void handleResize(int width, int height);   // on SDL_VIDEORESIZE
 	// Forget everything that has piled up in keys and mouse buttons: after
 	// anything that stopped the main loop, the input state is useless.
@@ -175,6 +177,8 @@ public:
 	// rendered frame once more at the new size, with no game logic.
 	void repaintDuringSizeMove();
 	void setInSizeMove(bool value) { inSizeMove = value; }
+	// WM_DISPLAYCHANGE: a resolution or refresh rate changed, for the frame cap.
+	void noteDisplayChange() { displayChanged = true; }
 	bool isInSizeMove() const { return inSizeMove; }
 
 	// The same for the file dialog: it too brings a foreign message loop with
@@ -545,6 +549,12 @@ private:
 	void captureOldImage();
 	void recordFramesBefore(uint nextTick);
 
+	// The frame cap: Windows' half, then the browser's, which says whether
+	// this animation frame is passed over.
+	void updateFrameCap();
+	void noteFrameForCap(float intervalMs, float workMs);
+	bool frameCapSkips();
+
 	// Sets window style and size without touching SDL's flags: Win32 directly,
 	// X11 through the window manager; the size always ends in handleResize().
 	void applyWindowStyle(bool wantFullScreen, const Vec2i& size);
@@ -585,6 +595,21 @@ private:
 	int fullScreenOverride;    // -1 = nothing given on the command line
 	bool splashSkipped;        // -nosplash
 	uint frameDelay;           // -framedelay, in ms
+	bool frameCapped;          // false under -uncapped
+	uint refreshDivider;       // a frame every this many refreshes, 0 = not decided yet
+	uint frameCapCheckedAt;    // SDL_GetTicks() of the last look at the screen
+	void* p_frameCapMonitor;   // Win32: the HMONITOR whose rate the cap went by
+	bool displayChanged;       // Win32: a WM_DISPLAYCHANGE since then
+	float frameCapHz;          // Win32: the rate Windows gave for it
+	// The last second's frames, in ms: see updateFrameCap() and frameCapSkips().
+	static const uint NUM_FRAME_GAPS = 256;
+	float frameGaps[NUM_FRAME_GAPS];
+	float frameWorks[NUM_FRAME_GAPS];
+	uint frameGapCount;
+	float frameGapSum;
+	float refreshPeriod;       // the median gap, 0 = not measured yet
+	double lastCallbackAt;     // emscripten_get_now() at the last animation frame
+	double lastPassAt;         // and at the last one that ran a pass
 	bool swallowedReturn;      // Alt+Return swallowed: the release too
 	Vec2i windowedSize;        // size that leaving fullscreen falls back to
 	Vec2i windowedPosition;    // ditto for the position

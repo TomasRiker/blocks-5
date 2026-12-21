@@ -23,7 +23,7 @@ make your own levels, having a look at the help is probably a good idea.
 
 Command Line Options
 ====================
-Blocks 5 understands five options. Upper and lower case do not matter.
+Blocks 5 understands six options. Upper and lower case do not matter.
 
     -windowed      Start in a window.
     -fullscreen    Start in full screen.
@@ -38,6 +38,11 @@ Blocks 5 understands five options. Upper and lower case do not matter.
                    render pass into one call. Slower, and only of interest if
                    a graphics driver draws the collected form wrongly. In a
                    browser: ?flushall=1.
+    -uncapped      Draw a new picture at every refresh of the screen. Without
+                   it, a screen faster than 200 Hz gets one only every few
+                   refreshes, still about 100 or more per second, which saves
+                   the computer work. In a browser: ?uncapped=1. Under Linux
+                   the game always draws at every refresh.
 
 While playing you can switch between full screen and windowed mode at any time
 with Alt+Enter.

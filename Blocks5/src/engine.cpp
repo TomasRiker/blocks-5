@@ -67,6 +67,18 @@ const float MASTER_HEADROOM = 0.38f;
 const Uint32 CANCELLED_TOUCH = 0x43414e43;
 #endif
 
+#ifdef _WIN32
+// wglSwapIntervalEXT and its query, fetched in init() and called again by the
+// frame cap. 0 where the driver has neither.
+namespace
+{
+	typedef BOOL (WINAPI* SwapIntervalFunction)(int);
+	typedef int (WINAPI* GetSwapIntervalFunction)();
+	SwapIntervalFunction p_setSwapInterval = 0;
+	GetSwapIntervalFunction p_getSwapInterval = 0;
+}
+#endif
+
 Engine::Engine()
 {
 	initialized = false;
@@ -131,6 +143,17 @@ Engine::Engine()
 	fullScreenOverride = -1;
 	splashSkipped = false;
 	frameDelay = 0;
+	frameCapped = true;
+	refreshDivider = 0;
+	frameCapCheckedAt = 0;
+	p_frameCapMonitor = 0;
+	displayChanged = false;
+	frameCapHz = 0.0f;
+	frameGapCount = 0;
+	frameGapSum = 0.0f;
+	refreshPeriod = 0.0f;
+	lastCallbackAt = 0.0;
+	lastPassAt = 0.0;
 	tickFraction = 0.0f;
 	betweenTicks = false;
 	renderStep = 1.0f;
@@ -618,12 +641,8 @@ bool Engine::init(const std::string& windowCaption,
 	// string alone, so the request never reached them. That shows in
 	// fullscreen, a popup over the whole desktop, which Windows scans out
 	// directly past the compositor: without the interval every swap tears.
-	typedef BOOL (WINAPI* SwapIntervalFunction)(int);
-	typedef int (WINAPI* GetSwapIntervalFunction)();
-	const SwapIntervalFunction p_setSwapInterval =
-		reinterpret_cast<SwapIntervalFunction>(wglGetProcAddress("wglSwapIntervalEXT"));
-	const GetSwapIntervalFunction p_getSwapInterval =
-		reinterpret_cast<GetSwapIntervalFunction>(wglGetProcAddress("wglGetSwapIntervalEXT"));
+	p_setSwapInterval = reinterpret_cast<SwapIntervalFunction>(wglGetProcAddress("wglSwapIntervalEXT"));
+	p_getSwapInterval = reinterpret_cast<GetSwapIntervalFunction>(wglGetProcAddress("wglGetSwapIntervalEXT"));
 	if(p_setSwapInterval) p_setSwapInterval(1);
 	if(p_getSwapInterval) swapInterval = p_getSwapInterval();
 #elif !defined(__EMSCRIPTEN__)
@@ -983,6 +1002,10 @@ void Engine::mainLoop()
 
 void Engine::mainLoopIteration()
 {
+	// The whole pass is left out, the logic clock with it: the next one
+	// catches up on the time.
+	if(frameCapSkips()) return;
+
 	// do/while(0), which keeps continue and break in the body meaning "end this
 	// frame".
 	do
@@ -1018,6 +1041,8 @@ void Engine::mainLoopIteration()
 				handleResize(canvasWidth, canvasHeight);
 		}
 #endif
+
+		updateFrameCap();
 
 		// has an OpenGL error occurred?
 		reportGLError();
@@ -1437,6 +1462,9 @@ void Engine::mainLoopIteration()
 				static_cast<float>(drawsNow >= drawsAtStart ? drawsNow - drawsAtStart : 0);
 			lastFrameBegin = frameBegin;
 			frameStats.addFrame(phases);
+			if(frameRendered)
+				noteFrameForCap(phases[FrameStats::FS_INTERVAL],
+								phases[FrameStats::FS_TOTAL] - phases[FrameStats::FS_SWAP]);
 		}
 
 		// wait if there is still enough time
@@ -2473,6 +2501,10 @@ static LRESULT CALLBACK engineWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPA
 			else engine.queueInput(event, InputTime::now());
 			return 0;
 		}
+		break;
+
+	case WM_DISPLAYCHANGE:
+		engine.noteDisplayChange();
 		break;
 
 	case WM_GETMINMAXINFO:
@@ -4356,6 +4388,184 @@ void Engine::captureOldImage()
 	bindFrameBuffer();
 	captureFrame(oldImageID);
 	crossfadeTime = -0.5f;
+}
+
+namespace
+{
+	// A frame every this many refreshes for a screen of the given rate: the
+	// rate in hundreds, at least 1. margin is a share the rate must clear a
+	// boundary by before the divider moves away from current, so that a
+	// measured rate that wobbles across one does not flip it to and fro.
+	uint chooseRefreshDivider(float hz, uint current, float margin)
+	{
+		uint k = current ? current : 1;
+		while(hz >= 100.0f * static_cast<float>(k + 1) * (1.0f + margin)) k++;
+		while(k > 1 && hz < 100.0f * static_cast<float>(k) * (1.0f - margin)) k--;
+		return k;
+	}
+
+	void logFrameCap(float hz, uint divider)
+	{
+		if(divider == 1) printfLog("  Frame cap:        %.0f Hz screen, a frame every refresh\n", hz);
+		else printfLog("  Frame cap:        %.0f Hz screen, a frame every %u refreshes (%.0f a second)\n",
+					   hz, divider, hz / static_cast<float>(divider));
+	}
+}
+
+// The game draws 640x480, and a frame much more often than every 10 ms shows
+// nothing a player could tell apart while the machine works for it all the
+// same. So a screen faster than 200 Hz gets a frame every k-th refresh, k its
+// rate in hundreds: 240 Hz and 360 Hz get 120 a second, 300 Hz gets 100. Whole
+// refreshes, because a frame that stood for one refresh one time and two the
+// next is the judder that a frame each refresh is there to avoid. Windows says
+// what the screen runs at and the swap interval skips the refreshes. The
+// browser says nothing, so the gaps between its animation frames are measured
+// and frameCapSkips() passes over the ones that come too soon. SDL 1.2 cannot
+// say it under Linux, which keeps a frame every refresh.
+void Engine::updateFrameCap()
+{
+#ifdef _WIN32
+	// Every second, whether the window has gone to another monitor. The rate
+	// itself is asked for only then and after a WM_DISPLAYCHANGE, which is
+	// what Windows sends when it changes: asking the driver can take long
+	// enough to cost a frame, MonitorFromWindow cannot.
+	const Uint32 now = SDL_GetTicks();
+	if(refreshDivider && now - frameCapCheckedAt < 1000) return;
+	frameCapCheckedAt = now;
+	if(!p_setSwapInterval || !frameCapped)
+	{
+		if(!refreshDivider) printfLog(frameCapped ? "  Frame cap:        no swap interval, a frame every refresh\n"
+												  : "  Frame cap:        off (-uncapped)\n");
+		refreshDivider = 1;
+		return;
+	}
+
+	// The cap must never cost frames. Where the frames come markedly slower
+	// than the divider and the rate promise while making them took less than
+	// that, the screen is not running at the rate Windows gave: a laptop's
+	// dynamic refresh rate holding the panel low, say, or a driver counting
+	// refreshes its own way. Then it is a frame every refresh until the window
+	// goes to another monitor or the display changes. Frames slow for the
+	// processor's own work say nothing. Where the graphics card is the slow
+	// one this ends the cap too, which costs nothing: a frame every refresh
+	// is all it would manage either way.
+	if(refreshDivider > 1 && frameGapCount >= 30)
+	{
+		std::nth_element(frameGaps, frameGaps + frameGapCount / 2, frameGaps + frameGapCount);
+		std::nth_element(frameWorks, frameWorks + frameGapCount / 2, frameWorks + frameGapCount);
+		const float interval = frameGaps[frameGapCount / 2];
+		const float work = frameWorks[frameGapCount / 2];
+		const float promised = 1000.0f * static_cast<float>(refreshDivider) / frameCapHz;
+		if(interval > 1.4f * promised && work < promised)
+		{
+			p_setSwapInterval(1);
+			refreshDivider = 1;
+			printfLog("  Frame cap:        a frame every %.1f ms rather than %.1f, so a frame every refresh on this screen\n",
+					  interval, promised);
+		}
+	}
+	frameGapCount = 0;
+
+	SDL_SysWMinfo info;
+	SDL_VERSION(&info.version);
+	if(!SDL_GetWMInfo(&info) || !info.window) return;
+	const HMONITOR monitor = MonitorFromWindow(info.window, MONITOR_DEFAULTTONEAREST);
+	if(refreshDivider && monitor == p_frameCapMonitor && !displayChanged) return;
+	p_frameCapMonitor = monitor;
+	displayChanged = false;
+
+	uint hz = 0;
+	MONITORINFOEXA monitorInfo;
+	monitorInfo.cbSize = sizeof(monitorInfo);
+	DEVMODEA mode;
+	ZeroMemory(&mode, sizeof(mode));
+	mode.dmSize = sizeof(mode);
+	// 0 and 1 stand for the hardware's default, which names no rate.
+	if(monitor && GetMonitorInfoA(monitor, &monitorInfo) &&
+	   EnumDisplaySettingsA(monitorInfo.szDevice, ENUM_CURRENT_SETTINGS, &mode) &&
+	   mode.dmDisplayFrequency > 1)
+		hz = mode.dmDisplayFrequency;
+
+	// Exact, so no margin. The context lives as long as the window, through
+	// every resize and fullscreen switch, so an interval once set stays.
+	const uint divider = hz ? chooseRefreshDivider(static_cast<float>(hz), refreshDivider, 0.0f) : 1;
+	frameCapHz = static_cast<float>(hz);
+	if(divider != refreshDivider)
+	{
+		p_setSwapInterval(static_cast<int>(divider));
+		frameGapCount = 0;
+		if(hz) logFrameCap(static_cast<float>(hz), divider);
+		else printfLog("  Frame cap:        the screen's rate is unknown, a frame every refresh\n");
+		refreshDivider = divider;
+	}
+#endif
+}
+
+void Engine::noteFrameForCap(float intervalMs, float workMs)
+{
+#ifdef _WIN32
+	// The interval is 0 for the first frame, which has none.
+	if(refreshDivider > 1 && intervalMs > 0.0f && frameGapCount < NUM_FRAME_GAPS)
+	{
+		frameGaps[frameGapCount] = intervalMs;
+		frameWorks[frameGapCount] = workMs;
+		frameGapCount++;
+	}
+#endif
+}
+
+bool Engine::frameCapSkips()
+{
+#ifdef __EMSCRIPTEN__
+	const double now = emscripten_get_now();
+	if(!frameCapped)
+	{
+		if(!refreshDivider) printfLog("  Frame cap:        off (-uncapped)\n");
+		refreshDivider = 1;
+		return false;
+	}
+
+	// Every animation frame's gap to the one before, a skipped one's too, so
+	// that the gaps are the screen's whatever the divider. Where the passes
+	// take longer than a refresh the gaps are theirs instead, which reads as
+	// a slower screen and so asks for no skipping where none would help.
+	if(lastCallbackAt > 0.0)
+	{
+		const float gap = static_cast<float>(now - lastCallbackAt);
+		frameGaps[frameGapCount++] = gap;
+		frameGapSum += gap;
+	}
+	lastCallbackAt = now;
+
+	// Once a second, the median gap: a hidden tab's pause or a slow pass now
+	// and then moves it nowhere.
+	if(frameGapCount == NUM_FRAME_GAPS || (frameGapSum >= 1000.0f && frameGapCount >= 30))
+	{
+		std::nth_element(frameGaps, frameGaps + frameGapCount / 2, frameGaps + frameGapCount);
+		const float period = frameGaps[frameGapCount / 2];
+		frameGapCount = 0;
+		frameGapSum = 0.0f;
+		if(period > 0.0f)
+		{
+			refreshPeriod = period;
+			// Measured, so 3 % to spare before the divider moves.
+			const float hz = 1000.0f / period;
+			const uint divider = chooseRefreshDivider(hz, refreshDivider, 0.03f);
+			if(divider != refreshDivider) logFrameCap(hz, divider);
+			refreshDivider = divider;
+		}
+	}
+
+	// A pass where the divider's number of refreshes has gone by since the
+	// last one began, the way a swap interval counts: a frame that took
+	// longer than a refresh is followed by the next pass at once. Half a
+	// refresh short, for the jitter in when an animation frame comes.
+	if(refreshDivider > 1 && lastPassAt > 0.0 &&
+	   now - lastPassAt < (static_cast<double>(refreshDivider) - 0.5) * static_cast<double>(refreshPeriod))
+		return true;
+	lastPassAt = now;
+#endif
+	return false;
 }
 
 // The frame at the given share of a tick past the last one, into the

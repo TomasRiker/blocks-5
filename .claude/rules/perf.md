@@ -71,7 +71,9 @@ One caveat on the work count. `total` includes `swap`, and **the native build as
 that phase is mostly a *sleep*, and the work count can read a frame that merely waited as one that
 overran. Under Xvfb there is no vblank and `swap` is real work (6.9 ms by default, 6.8 with
 `vblank_mode=0`); a pass then takes at least `MIN_PASS_MS` (4 ms), the floor where a driver ignores the
-request.
+request. On a screen faster than 200 Hz the frame cap (`Engine::updateFrameCap`, off under `-uncapped`)
+makes a frame wait for several refreshes, natively by the swap interval and in the browser by the main
+loop's timing: at 240 Hz the interval reads 8.3 ms where the screen would allow 4.2.
 
 Three ways to read it:
 
