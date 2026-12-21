@@ -70,6 +70,9 @@ Object::Object(Level& level,
 	collectFlight = false;
 	collectorUID = 0;
 	collectTarget = Vec2f(0.0f, 0.0f);
+	passerUID = 0;
+	passerDistSq = 0.0f;
+	passerCell = Vec2i(-1, -1);
 	glowJitter = 0.0f;
 	conversionProgress = 0.0f;
 	deathSpeed = 0.0f;
@@ -390,17 +393,13 @@ void Object::update()
 					Vec2i d = p_player->getShownPositionInPixels() - getShownPositionInPixels();
 					if(d.lengthSq() <= 36)
 					{
-						onCollect(p_player);
-
-						// Only an item that was really taken flies: an
-						// onCollect() may refuse (StdObject's leaves a second
-						// gas mask lying), and disappear() is the one thing
-						// every accepting path does.
-						if(!isAlive()) beginCollectFlight(p_player);
+						collectBy(p_player);
 						break;
 					}
 				}
 			}
+
+			if(isAlive()) takeFromPasser();
 		}
 
 		// update the object
@@ -661,6 +660,76 @@ void Object::onUpdate()
 
 void Object::onElectricitySwitch(bool on)
 {
+}
+
+void Object::collectBy(Player* p_player)
+{
+	onCollect(p_player);
+
+	// Only an item that was really taken flies: an onCollect() may refuse
+	// (StdObject's leaves a second gas mask lying), and disappear() is the one
+	// thing every accepting path does.
+	if(!isAlive()) beginCollectFlight(p_player);
+}
+
+// The 6 px in Object::update can miss: a player who turns off the cell within
+// two ticks of stepping onto it cuts the corner, and his eased position never
+// comes that close. So the last player on the cell is followed after he leaves
+// it, and once his eased position moves away again with the item still lying,
+// the approach is over and he takes it. Up to that tick nothing differs from
+// the 6 px alone, which is why this waits rather than taking at the step off
+// the cell: on an elevator the easing is slow enough for the 6 px to come a
+// tick after the player has left. A player's eased position heads straight for
+// his cell, so the distance shrinks and then grows, and the first tick it grows
+// is the end. Not an enemy: it is collectable so that it eats whoever comes
+// near, and walking past one is no item left lying.
+void Object::takeFromPasser()
+{
+	if(type == "Enemy") return;
+
+	const std::vector<Object*>& here = level.getAllObjectsAt(position);
+	for(std::vector<Object*>::const_iterator it = here.begin(); it != here.end(); ++it)
+	{
+		Object* p_obj = *it;
+		if(p_obj->getType() == "Player" && p_obj->isAlive() && !p_obj->isGhost())
+		{
+			passerUID = p_obj->getUID();
+			passerDistSq = (p_obj->shownPosition - shownPosition).lengthSq();
+			passerCell = Vec2i(-1, -1);
+			return;
+		}
+	}
+
+	if(passerCell.x != -1)
+	{
+		// after a hotel save: the player is found by the cell he stood on
+		const std::vector<Object*>& there = level.getAllObjectsAt(passerCell);
+		for(std::vector<Object*>::const_iterator it = there.begin(); it != there.end(); ++it)
+		{
+			if((*it)->getType() == "Player") passerUID = (*it)->getUID();
+		}
+
+		passerCell = Vec2i(-1, -1);
+	}
+
+	if(!passerUID) return;
+
+	Object* p_passer = level.getObjectByUID(passerUID);
+	if(!p_passer || !p_passer->isAlive() || p_passer->isGhost())
+	{
+		passerUID = 0;
+		return;
+	}
+
+	const float distSq = (p_passer->shownPosition - shownPosition).lengthSq();
+	if(distSq <= passerDistSq)
+	{
+		passerDistSq = distSq;
+		return;
+	}
+
+	passerUID = 0;
+	collectBy(static_cast<Player*>(p_passer));
 }
 
 void Object::onCollect(Player* p_player)
@@ -1021,6 +1090,15 @@ void Object::saveExtendedAttributes(TiXmlElement* p_target)
 	p_target->SetAttribute("shownPositionX", temp);
 	sprintf(temp, "%f", shownPosition.y);
 	p_target->SetAttribute("shownPositionY", temp);
+
+	const Object* p_passer = passerUID ? level.getObjectByUID(passerUID) : 0;
+	if(p_passer)
+	{
+		p_target->SetAttribute("passerX", p_passer->position.x);
+		p_target->SetAttribute("passerY", p_passer->position.y);
+		sprintf(temp, "%f", passerDistSq);
+		p_target->SetAttribute("passerDistSq", temp);
+	}
 }
 
 void Object::loadExtendedAttributes(TiXmlElement* p_element)
@@ -1030,6 +1108,15 @@ void Object::loadExtendedAttributes(TiXmlElement* p_element)
 	p_element->QueryFloatAttribute("shownPositionX", &shownPosition.x);
 	p_element->QueryFloatAttribute("shownPositionY", &shownPosition.y);
 	resetGlide();
+
+	Vec2i passer(-1, -1);
+	if(p_element->QueryIntAttribute("passerX", &passer.x) == TIXML_SUCCESS &&
+	   p_element->QueryIntAttribute("passerY", &passer.y) == TIXML_SUCCESS &&
+	   level.isValidPosition(passer))
+	{
+		passerCell = passer;
+		p_element->QueryFloatAttribute("passerDistSq", &passerDistSq);
+	}
 }
 
 void Object::frameBegin()
