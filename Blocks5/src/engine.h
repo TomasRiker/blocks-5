@@ -536,6 +536,10 @@ private:
 	// Put the last rendered frame on the screen once more: out of the
 	// framebuffer, with bars and filter. No logic tick and nothing redrawn.
 	void showLastFrame();
+	// With the CRT filter on, quitting switches the tube off first. False
+	// where the quit is now: another filter, or asked a second time.
+	bool beginTurnOff();
+	float getTurnOffProgress() const;
 
 	void renderFrame(float fraction, bool tickSteps);
 	void captureOldImage();
@@ -706,6 +710,8 @@ private:
 	U_SharpFit* p_sharpFit;
 	U_Crt* p_crt;
 	Upscaler* p_wantedUpscaler;
+	bool turningOff;
+	Uint32 turnOffBegin;
 	uint presentVertexBuffer;
 	VideoRecorder* p_videoRecorder;
 	uint recordingStartTime;

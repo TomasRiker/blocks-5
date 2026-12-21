@@ -125,6 +125,8 @@ Engine::Engine()
 	upscalers.push_back(new U_Smooth());
 	upscalers.push_back(p_crt);
 	p_wantedUpscaler = p_sharpFit;
+	turningOff = false;
+	turnOffBegin = 0;
 	fullScreen = false;
 	fullScreenOverride = -1;
 	splashSkipped = false;
@@ -1109,6 +1111,7 @@ void Engine::mainLoopIteration()
 				handleResize(event.resize.w, event.resize.h);
 				break;
 			case SDL_QUIT:
+				if(beginTurnOff()) break;
 #ifdef __EMSCRIPTEN__
 				// In the browser a program cannot close itself; the blue
 				// screen halts the main loop as well.
@@ -1120,6 +1123,33 @@ void Engine::mainLoopIteration()
 			}
 		}
 		InputTime::pumped();
+
+		if(turningOff)
+		{
+			// The tube shows the last frame going dark, and the game stands
+			// still behind it: no tick, so nothing pressed in the meantime
+			// acts, and no render, so the picture that collapses is the one
+			// the player quit from.
+			drainInput();
+			if(getTurnOffProgress() >= 1.0f)
+			{
+#ifdef __EMSCRIPTEN__
+				WebBlueScreen::show();
+#else
+				done = true;
+#endif
+				continue;
+			}
+			showLastFrame();
+			updateSounds();
+#ifndef __EMSCRIPTEN__
+			// The swap waits for the screen under vsync; where nothing does,
+			// this keeps the loop from spinning.
+			SDL_Delay(MIN_PASS_MS);
+#endif
+			lastFrameBegin = 0;
+			continue;
+		}
 
 		if(!appActive)
 		{
@@ -2823,9 +2853,27 @@ void Engine::presentFrame()
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
 
+	p_crt->setTurnOff(getTurnOffProgress());
 	p_upscaler->present(context);
 
 	glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+bool Engine::beginTurnOff()
+{
+	if(turningOff || p_wantedUpscaler != p_crt) return false;
+
+	turningOff = true;
+	turnOffBegin = SDL_GetTicks();
+	return true;
+}
+
+float Engine::getTurnOffProgress() const
+{
+	if(!turningOff) return 0.0f;
+
+	const float elapsed = 0.001f * static_cast<float>(SDL_GetTicks() - turnOffBegin);
+	return min(elapsed / U_Crt::TURN_OFF_SECONDS, 1.0f);
 }
 
 void Engine::drawOverlays()

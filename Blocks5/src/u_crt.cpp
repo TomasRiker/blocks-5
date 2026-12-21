@@ -205,6 +205,36 @@ static const char* p_crtFragmentShader =
 	   whole travel. */
 	"const float BRIGHTNESS = 1.0;\n"
 
+	/* Switching off, when the game quits. Both deflections lose their
+	   supply at the same moment and shrink together, but the vertical one
+	   goes much faster: its amplifier runs at 50 Hz and has nothing to keep
+	   it going, while the horizontal is a resonant circuit that also makes
+	   the tube's high voltage, and as that voltage falls the slower beam
+	   bends further, which holds the width up a while. So the picture
+	   flattens into a line that is already getting shorter, the line
+	   shrinks into a dot, and the dot burns on from the charge left in the
+	   tube, defocusing as it fades. TurnOff runs from 0 to 1 over
+	   U_Crt::TURN_OFF_SECONDS; these are shares of that. */
+	"const float OFF_V_END       = 0.30;\n"  /* the picture is a line */
+	"const float OFF_H_START     = 0.10;\n"  /* the width starts to go */
+	"const float OFF_H_END       = 0.65;\n"  /* the line is a dot */
+	"const float OFF_FADE_START  = 0.55;\n"  /* the dot starts to fade */
+	/* How much wider the dot grows while it fades, as a share of its
+	   radius. */
+	"const float OFF_DEFOCUS     = 0.6;\n"
+	/* Half the height of the line and the radius of the dot, in source
+	   rows. */
+	"const float OFF_LINE_ROWS   = 1.5;\n"
+	/* How bright line and dot burn, the whole beam on a few rows. Above 1 the
+	   middle saturates to white and the edge of the line spreads. */
+	"const float OFF_GLOW        = 4.0;\n"
+	/* The haze round line and dot: radius in source pixels, and strength. */
+	"const float OFF_HALO_ROWS   = 10.0;\n"
+	"const float OFF_HALO        = 0.25;\n"
+	/* What the beam burns as once the picture is gone, a bluish white. The
+	   picture turns into it while it collapses. */
+	"const vec3  OFF_COLOUR      = vec3(0.90, 0.95, 1.0);\n"
+
 	/* ------------------------------------------------------------------ */
 
 	"uniform sampler2D decal;\n"
@@ -220,6 +250,7 @@ static const char* p_crtFragmentShader =
 	"uniform float Overscan;\n"     /* raster to glass edge, see getOverscan() */
 	"uniform float Time;\n"         /* seconds, 0 .. FLICKER_CYCLE */
 	"uniform float ScanPhase;\n"    /* scan-line crawl, 0..1 periods */
+	"uniform float TurnOff;\n"      /* 0 = on, then up to 1 = dark */
 	"varying vec2 texCoord;\n"
 
 	/* One texel through sharp-fit's piecewise linear remapping, softened by
@@ -264,6 +295,32 @@ static const char* p_crtFragmentShader =
 	"    return texture2D(decal, p / TextureSize).rgb;\n"
 	"}\n"
 
+	/* The shadow mask, in the output pixel raster. gl_FragCoord is in window
+	   pixels - exactly right, because a shadow mask sits on the glass and not
+	   in the signal. */
+	"vec3 shadowMask(vec3 col)\n"
+	"{\n"
+	"    float mp = floor(mod(gl_FragCoord.x, MASK_PITCH));\n"
+	"    vec3 mask = vec3(1.0 - MASK_STRENGTH);\n"
+	"    if(mp < 0.5)      mask.r = 1.0;\n"
+	"    else if(mp < 1.5) mask.g = 1.0;\n"
+	"    else              mask.b = 1.0;\n"
+	/* Per channel one stripe out of MASK_PITCH is bright and the rest dimmed;
+	   this is the mean of that. Dividing by it makes the mask let through
+	   exactly as much light as no mask at all. */
+	"    float maskAvg = (1.0 + (MASK_PITCH - 1.0) * (1.0 - MASK_STRENGTH)) / MASK_PITCH;\n"
+	"    return col * mask / maskAvg;\n"
+	"}\n"
+
+	/* Give the light back, vignette by the point on the glass, gamma. */
+	"vec4 toScreen(vec3 col, vec2 glass)\n"
+	"{\n"
+	"    col *= BRIGHTNESS;\n"
+	"    float vig = 1.0 - VIGNETTE * dot(glass, glass) * 0.5;\n"
+	"    col *= max(vig, 0.0);\n"
+	"    return vec4(pow(max(col, vec3(0.0)), vec3(1.0 / GAMMA_OUT)), 1.0);\n"
+	"}\n"
+
 	"void main()\n"
 	"{\n"
 	/* texCoord runs only over the part of the texture in use; bring it to 0..1
@@ -279,6 +336,62 @@ static const char* p_crtFragmentShader =
 	/* One step further out, keeping the raster off the glass's edge. The
 	   factor comes from getOverscan(); on a flat tube it is 0. */
 	"    w *= 1.0 + Overscan;\n"
+
+	/* --- switching off ------------------------------------------------ */
+	/* glass keeps the point on the tube for the vignette; w becomes the
+	   point in the shrunken picture. sy and sx are the deflection left in
+	   each axis. sy falls exponentially to the line's height, the way a
+	   supply runs down, so the picture loses the same share every frame;
+	   sx falls to 0, slowly at first.
+
+	   No hard rectangle shrinks on a real tube. The raster's edge is the
+	   beam spot's own soft edge, which blooms as the current piles onto
+	   ever fewer lines, and the light scattered in the glass glows round
+	   it. As the picture flattens its outline rounds off, from almost the
+	   rectangle (a superellipse of high power) to an ellipse, which is the
+	   bright line thickest in the middle and thinning towards its ends.
+	   The line then shrinks into the dot. All of it in source pixels, which
+	   are square. */
+	"    vec2 glass = w;\n"
+	"    float squeeze = 0.0;\n"  /* 0..1 over the vertical collapse */
+	"    float offCover = 1.0;\n" /* how much of the picture shows here */
+	"    float offHaze = 0.0;\n"  /* the glow round it */
+	"    if(TurnOff > 0.0)\n"
+	"    {\n"
+	/* sx stops at half a pixel, where the line is a dot: w is divided by
+	   it. The line's height goes with the root of its length,
+	   so the dot ends round. */
+	"        float h = clamp((TurnOff - OFF_H_START) / (OFF_H_END - OFF_H_START), 0.0, 1.0);\n"
+	"        float sx = max((1.0 - h) * (1.0 - h), 1.0 / FrameSize.x);\n"
+	"        float lineRows = max(OFF_LINE_ROWS * sqrt(sx), 0.5);\n"
+	"        squeeze = min(TurnOff / OFF_V_END, 1.0);\n"
+	"        float sy = pow(lineRows * 2.0 / FrameSize.y, squeeze);\n"
+	"        vec2  px = abs(w) * FrameSize * 0.5;\n"
+	"        vec2  hs = vec2(sx, sy) * FrameSize * 0.5;\n"
+	"        w /= vec2(sx, sy);\n"
+	/* The outline is a superellipse, its half height ty at each column;
+	   d is the distance from it in pixels, taken straight down to that
+	   height inside the outline's width and to its end beyond. Not the
+	   gradient estimate a superellipse usually gets: on a line hundreds of
+	   times longer than high that comes out far too short off the axis,
+	   and faint copies of the line run on beside it to the screen's edge. */
+	"        float n = 2.0 + 30.0 * pow(1.0 - squeeze, 3.0);\n"
+	"        float ax = min(px.x / hs.x, 1.0);\n"
+	"        float ty = hs.y * pow(max(1.0 - pow(ax, n), 0.0), 1.0 / n);\n"
+	"        float d = length(vec2(max(px.x - hs.x, 0.0), max(px.y - ty, 0.0)));\n"
+	/* The dot burns on from the charge left in the tube and defocuses as
+	   that runs down. */
+	"        float fade = 1.0 - smoothstep(OFF_FADE_START, 1.0, TurnOff);\n"
+	"        float r = OFF_LINE_ROWS * (1.0 + OFF_DEFOCUS * (1.0 - fade));\n"
+	/* The line glows widest in its middle and thins towards its ends, a
+	   lens rather than a bar. 0.6 is how much thinner the ends get. */
+	"        r *= mix(1.0, 1.0 - 0.6 * ax * ax, squeeze);\n"
+	"        offCover = exp(-(d * d) / (r * r)) * fade;\n"
+	"        vec2 g = px / (hs + OFF_HALO_ROWS);\n"
+	/* The glow comes with the concentration, late: over a tall picture it
+	   would only be a grey veil. */
+	"        offHaze = exp(-dot(g, g)) * OFF_HALO * pow(squeeze, 4.0) * fade;\n"
+	"    }\n"
 	"    vec2 suv = w * 0.5 + 0.5;\n"
 
 	/* --- convergence, part one: how far red and blue are off ---------- */
@@ -298,7 +411,8 @@ static const char* p_crtFragmentShader =
 	"        vis.r = rasterMask(vec2(w.x + cw, w.y), r, edge);\n"
 	"        vis.b = rasterMask(vec2(w.x - cw, w.y), r, edge);\n"
 	"    }\n"
-	"    if(max(max(vis.r, vis.g), vis.b) <= 0.0)\n"
+	"    if(TurnOff > 0.0) vis = vec3(offCover);\n"
+	"    if(max(max(vis.r, vis.g), vis.b) <= 0.0 && offHaze <= 0.0)\n"
 	"    { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }\n"
 
 	/* --- sample vertically: two rows, weighted by beam profile -------- */
@@ -398,33 +512,35 @@ static const char* p_crtFragmentShader =
 	   constants, which the compiler folds. */
 	"    float scanAvg = (exp(-0.01 / k) + exp(-0.09 / k) + exp(-0.25 / k)\n"
 	"                   + exp(-0.49 / k) + exp(-0.81 / k)) * 0.2;\n"
-	"    col *= mix(1.0, beam / max(scanAvg, 1e-3), Scanline);\n"
+	/* A squeezed picture squeezes its lines too, finer than the mask; they
+	   go before they turn into a moire. */
+	"    float lines = Scanline * max(1.0 - 2.0 * squeeze, 0.0);\n"
+	"    col *= mix(1.0, beam / max(scanAvg, 1e-3), lines);\n"
 
-	/* --- mask, in the output pixel raster ----------------------------- */
-	/* gl_FragCoord is in window pixels - exactly right, because a shadow mask
-	   sits on the glass and not in the signal. */
-	"    float mp = floor(mod(gl_FragCoord.x, MASK_PITCH));\n"
-	"    vec3 mask = vec3(1.0 - MASK_STRENGTH);\n"
-	"    if(mp < 0.5)      mask.r = 1.0;\n"
-	"    else if(mp < 1.5) mask.g = 1.0;\n"
-	"    else              mask.b = 1.0;\n"
-	/* Per channel one stripe out of MASK_PITCH is bright and the rest dimmed;
-	   this is the mean of that. Dividing by it makes the mask let through
-	   exactly as much light as no mask at all. */
-	"    float maskAvg = (1.0 + (MASK_PITCH - 1.0) * (1.0 - MASK_STRENGTH)) / MASK_PITCH;\n"
-	"    col *= mask / maskAvg;\n"
+	/* The beam's energy goes onto ever fewer rows, and the picture turns
+	   into the glowing line it ends as. Late, so that it stays a picture
+	   while it is still tall enough to be seen as one. */
+	"    if(squeeze > 0.0)\n"
+	"    {\n"
+	"        float s3 = squeeze * squeeze * squeeze;\n"
+	"        col = mix(col, OFF_COLOUR, s3) * (1.0 + (OFF_GLOW - 1.0) * s3 * squeeze);\n"
+	"    }\n"
+
+	/* --- mask --------------------------------------------------------- */
+	"    col = shadowMask(col);\n"
 
 	/* --- flicker, part 2: the brightness ------------------------------ */
 	/* Both terms oscillate about zero; the mean brightness therefore stays
 	   put. */
 	"    col *= 1.0 + Flicker * (HUM_DEPTH * hum + FLICKER_DEPTH * wob);\n"
 
-	/* --- give the light back, edge, gamma ----------------------------- */
-	"    col *= BRIGHTNESS;\n"
-	"    float vig = 1.0 - VIGNETTE * dot(w, w) * 0.5;\n"
-	"    col *= max(vig, 0.0) * vis;\n"
-	"    gl_FragColor = vec4(pow(max(col, vec3(0.0)), vec3(1.0 / GAMMA_OUT)), 1.0);\n"
+	/* --- edge, then the light back, vignette, gamma ------------------- */
+	"    gl_FragColor = toScreen(col * vis + shadowMask(OFF_COLOUR * offHaze), glass);\n"
 	"}\n";
+
+// From the full picture to the dot gone dark. The shader's OFF_* constants
+// split it into the collapse, the shrinking line and the fading dot.
+const float U_Crt::TURN_OFF_SECONDS = 0.65f;
 
 namespace
 {
@@ -451,12 +567,14 @@ U_Crt::U_Crt()
 	locOverscan = -1;
 	locTime = -1;
 	locScanPhase = -1;
+	locTurnOff = -1;
 	// The overscan depends on the frame size, 640x480 throughout the tree.
 	// present() sets it every frame; this value serves the first logic tick,
 	// which converts the mouse before any present().
 	frameSize = Vec2i(640, 480);
 	crawlPhase = 0.0f;
 	crawlTicks = 0;
+	turnOff = 0.0f;
 	scanline = curvature = bloom = flicker = scanFlicker = convergence = rewind = SLIDER_DEFAULT;
 }
 
@@ -482,6 +600,7 @@ bool U_Crt::createGL()
 	locOverscan    = glExtGetUniformLocation(program.id, "Overscan");
 	locTime        = glExtGetUniformLocation(program.id, "Time");
 	locScanPhase   = glExtGetUniformLocation(program.id, "ScanPhase");
+	locTurnOff     = glExtGetUniformLocation(program.id, "TurnOff");
 	return true;
 }
 
@@ -525,6 +644,7 @@ void U_Crt::present(const PresentContext& context)
 	else crawlPhase = 0.0f;
 	crawlTicks = now;
 	PresentProgram::setUniform(locScanPhase, crawlPhase);
+	PresentProgram::setUniform(locTurnOff, turnOff);
 
 	program.drawQuad(context);
 }

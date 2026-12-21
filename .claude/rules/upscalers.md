@@ -27,7 +27,7 @@ the test hook. `SharpFit` is the default.
 
 All four are a `PresentProgram`: one vertex shader (`upscaler.cpp`, the only place it is read), the filter's
 fragment shader — the base class's pass-through for `Sharp` and `Smooth`, their own for the other two — the
-shared vertex buffer and `PresentProgram`'s four uniforms; `U_Crt` holds its own nine on top. **No filter carries a uniform it
+shared vertex buffer and `PresentProgram`'s four uniforms; `U_Crt` holds its own ten on top. **No filter carries a uniform it
 does not have** — a shared slot table for every filter's uniforms is how `convergence` was once left unset
 in two hand-written lists. A failure to link is fatal for all alike: all four are offered unconditionally, so a
 driver that will not build one of these shaders cannot be left quietly showing three. The options dialog
@@ -105,6 +105,15 @@ and is the source of record — no script rebuilds it, since that would need the
 constructor plays it, so picture and sound cannot be had separately. At its own speed it runs 1.75 s, against
 the 1.5 of the rewind it was made for, so the run-down is not cut off, and the pitch that fits it to a rewind
 of any length keeps that ratio.
+
+**Quitting switches the tube off**, again only with the CRT filter on: the picture shrinks in both axes
+at once, flattening into a bright line far faster than it narrows, the line shrinks into a dot, and the
+dot fades, over `U_Crt::TURN_OFF_SECONDS`. `u_crt.cpp` says why the vertical goes first. Every quit is an
+`SDL_QUIT` in the main loop, the menu's button, Escape, the editors' Quit, Alt+F4 and the window's close
+box alike, so `Engine::beginTurnOff` is asked there and nowhere else, and the loop ends (in the browser the
+blue screen comes) once the dot is dark. Meanwhile no tick runs and nothing is rendered: the tube goes dark
+on the frame the player quit from, and a key pressed during it does nothing. A second quit, a double click
+on the close box, ends it at once. The shader's `OFF_*` constants split the time and size the line.
 
 **xBR-lv2 was here and is gone**, with hq2x before it: both are edge-directed filters written for
 flat-shaded pixel art, and this game's art is airbrushed and photographic. Every decision in xBR is a
