@@ -58,6 +58,7 @@ GS_Credits::GS_Credits() : GameState("GS_Credits"), engine(Engine::inst())
 	p_font = 0;
 	p_level = 0;
 	p_sprites = 0;
+	fadeDue = 0.0f;
 	leaving = false;
 }
 
@@ -291,6 +292,7 @@ void GS_Credits::onEnter(const ParameterBlock& context)
 	p_level = 0;
 	p_sprites = 0;
 	bufferID = 0;
+	fadeDue = 0.0f;
 	if(full)
 	{
 		p_level = new Level;
@@ -360,9 +362,19 @@ void GS_Credits::renderStarField(float t)
 	// trails; the scale puts the texture coordinates in pixels.
 	const Vec2f s = static_cast<Vec2f>(screenSize);
 	const Vec2f screen[4] = {Vec2f(0.0f, 0.0f), Vec2f(s.x, 0.0f), s, Vec2f(0.0f, s.y)};
-	// Three quarters a tick, so over as many ticks as the frames are apart.
-	const float step = engine.getRenderStep();
-	const float keep = step == 1.0f ? 0.75f : powf(0.75f, step);
+	// Three quarters a tick, in fades at least a tick apart. A fade in 8 bits
+	// stops where its step would move a pixel by less than half a level: 2
+	// levels off the background at 0.75, but 9 at a 240 Hz frame's 0.94,
+	// which leaves faint patches until a star passes again. A frame sooner
+	// than that lays the last one down unfaded, so the trails still take in
+	// every star the frames between drew.
+	fadeDue += engine.getRenderStep();
+	float keep = 1.0f;
+	if(fadeDue >= 1.0f)
+	{
+		keep = fadeDue == 1.0f ? 0.75f : powf(0.75f, fadeDue);
+		fadeDue = 0.0f;
+	}
 	renderer.quad(RenderState(engine.getFrameCopyRef(bufferID), BM_NORMAL), screen, screen, Vec4f(1.0f, 1.0f, 1.0f, keep));
 
 	// The camera as far on as the next tick takes it, for a frame between two.
