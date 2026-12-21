@@ -171,7 +171,7 @@ void GS_SelectLevel::onUpdate()
 	// want of a submit button.
 	const bool listHasKeys = gui["SelectLevel.Campaigns"]->isFocusedIndirectly();
 
-	if(engine.wasKeyPressed(SDLK_ESCAPE))
+	if(engine.wasKeyPressed(SDLK_ESCAPE) && !engine.takeEscapeForFullScreen())
 	{
 		handleClick(gui["SelectLevel.Quit"]);
 	}

@@ -185,7 +185,7 @@ void GS_Menu::onUpdate()
 		{
 			handleClick(gui["Menu.ManagerPane.Manager.Close"]);
 		}
-		else
+		else if(!engine.takeEscapeForFullScreen())
 		{
 			SDL_Event quitEvent;
 			quitEvent.type = SDL_QUIT;

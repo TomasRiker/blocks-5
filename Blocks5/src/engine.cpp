@@ -2709,6 +2709,17 @@ void Engine::setFullScreen(bool wantFullScreen)
 #endif
 }
 
+bool Engine::takeEscapeForFullScreen()
+{
+#ifdef __EMSCRIPTEN__
+	if(!EM_ASM_INT({ return Module['b5_escapeLeavesFullscreen']() ? 1 : 0; })) return false;
+	setFullScreen(false);
+	return true;
+#else
+	return false;
+#endif
+}
+
 void Engine::handleResize(int width, int height)
 {
 #ifndef __EMSCRIPTEN__

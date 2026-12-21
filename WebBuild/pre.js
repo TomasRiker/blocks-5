@@ -133,6 +133,12 @@ window.addEventListener('keydown', function (e) {
   Module['b5_resumeAudio'] = resume;
 })();
 
+// Whether Escape is the page's while fullscreen, and whether the last one
+// pressed came from a keyboard (b5_lockEscape further down).
+var escapeLockAsked = false;
+var escapeLocked = false;
+var escapeTrusted = false;
+
 // Fullscreen goes on the root element, never on the canvas: only the
 // fullscreen element and its descendants are painted, and the on-screen pad
 // is the canvas's sibling (window.md). The canvas is 100% of the page anyway.
@@ -146,9 +152,23 @@ Module['b5_setFullscreen'] = function (on) {
       // promise per touch. Emscripten's doRequestFullscreen tests the same.
       if (navigator.userActivation && !navigator.userActivation.isActive) return false;
       var el = document.documentElement;
-      var req = el.requestFullscreen || el.webkitRequestFullscreen;
-      if (!req) return false;
-      var p = req.call(el);
+      var p;
+      if (el.requestFullscreen) {
+        // Firefox and Safari keep Escape for the page when asked here
+        // (b5_lockEscape). A browser reads only the options it knows, so the
+        // getter tells whether this one does.
+        var opts = {};
+        Object.defineProperty(opts, 'keyboardLock', {
+          enumerable: true,
+          get: function () { escapeLockAsked = true; return 'browser'; }
+        });
+        escapeLockAsked = false;
+        p = el.requestFullscreen(opts);
+      } else if (el.webkitRequestFullscreen) {
+        p = el.webkitRequestFullscreen();
+      } else {
+        return false;
+      }
       if (p && p['catch']) p['catch'](function () {});
       return true;
     }
@@ -566,21 +586,46 @@ Module['b5_toggleFullscreen'] = function () {
 })();
 
 // Escape stays with the game while fullscreen where the browser allows it,
-// since the menu, the note and the dialogs hang off that key. Only Chromium
-// has the Keyboard Lock, and it then wants a long Escape to leave; elsewhere
-// the browser's exit takes the first press. Every failure is swallowed.
+// since the menus, the note and the dialogs hang off that key, and the game
+// leaves the fullscreen itself on an Escape it has no use for
+// (Engine::takeEscapeForFullScreen, window.md). Chromium has the Keyboard
+// Lock, Firefox and Safari the fullscreen request's keyboardLock option; each
+// wants a long Escape for its own exit then. Every failure is swallowed.
 Module['b5_lockEscape'] = function () {
   var k = navigator.keyboard;
-  if (!k || !k.lock) return;
-  try {
-    if (Module['b5_isFullscreen']()) {
+  if (Module['b5_isFullscreen']()) {
+    if (escapeLockAsked) { escapeLocked = true; return; }
+    if (!k || !k.lock) return;
+    try {
       var p = k.lock(['Escape']);
-      if (p && p['catch']) p['catch'](function () {});
-    } else if (k.unlock) {
-      k.unlock();
-    }
-  } catch (e) {}
+      if (p && p.then) p.then(function () { escapeLocked = Module['b5_isFullscreen'](); }, function () {});
+    } catch (e) {}
+  } else {
+    escapeLocked = false;
+    escapeLockAsked = false;
+    try { if (k && k.unlock) k.unlock(); } catch (e) {}
+  }
 };
+
+// Whether the Escape the engine is handling should leave the fullscreen:
+// only a keyboard's, since the pad's Esc is a synthetic key a phone player
+// presses for the game, and only where the browser handed it over.
+Module['b5_escapeLeavesFullscreen'] = function () {
+  return escapeLocked && escapeTrusted && Module['b5_isFullscreen']();
+};
+
+// Where Escape is not locked, the browser's exit takes it, and the game is
+// kept from seeing it too, which would open a menu or quit as the screen
+// changes. Safari keeps its exit even when locked unless the page cancels the
+// key. The text sheet takes its own Escape as Cancel.
+window.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  escapeTrusted = e.isTrusted;
+  if (!e.isTrusted || !Module['b5_isFullscreen']()) return;
+  if (escapeLocked) { e.preventDefault(); return; }
+  var sheet = document.getElementById('b5_sheet');
+  if (!(sheet && sheet.contains(e.target))) e.stopPropagation();
+}, true);
 
 // Landscape, only while fullscreen: the lock is refused unless the document
 // already is, hence the change event rather than the request. It rejects on a
