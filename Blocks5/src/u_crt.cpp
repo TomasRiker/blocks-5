@@ -343,33 +343,54 @@ static const char* p_crtFragmentShader =
 	   each axis. sy falls exponentially to the line's height, the way a
 	   supply runs down, so the picture loses the same share every frame;
 	   sx falls to 0, slowly at first.
-	   Once the picture is a line nothing of it is left and the beam alone
-	   is drawn: a capsule, the line with round ends, half as long as sx,
-	   which leaves the dot when sx reaches 0. */
+
+	   No hard rectangle shrinks on a real tube. The raster's edge is the
+	   beam spot's own soft edge, which blooms as the current piles onto
+	   ever fewer lines, and the light scattered in the glass glows round
+	   it. As the picture flattens its outline rounds off, from almost the
+	   rectangle (a superellipse of high power) to an ellipse, which is the
+	   bright line thickest in the middle and thinning towards its ends.
+	   The line then shrinks into the dot. All of it in source pixels, which
+	   are square. */
 	"    vec2 glass = w;\n"
 	"    float squeeze = 0.0;\n"  /* 0..1 over the vertical collapse */
+	"    float offCover = 1.0;\n" /* how much of the picture shows here */
+	"    float offHaze = 0.0;\n"  /* the glow round it */
 	"    if(TurnOff > 0.0)\n"
 	"    {\n"
+	/* sx stops at half a pixel, where the line is a dot: w is divided by
+	   it. The line's height goes with the root of its length,
+	   so the dot ends round. */
 	"        float h = clamp((TurnOff - OFF_H_START) / (OFF_H_END - OFF_H_START), 0.0, 1.0);\n"
-	"        float sx = (1.0 - h) * (1.0 - h);\n"
-	"        if(TurnOff >= OFF_V_END)\n"
-	"        {\n"
-	"            float fade = 1.0 - smoothstep(OFF_FADE_START, 1.0, TurnOff);\n"
-	"            float r = OFF_LINE_ROWS * (1.0 + OFF_DEFOCUS * (1.0 - fade));\n"
-	/* Distance from the line in source pixels, which are square. */
-	"            vec2 d = vec2(max(abs(w.x) - sx, 0.0) * FrameSize.x, w.y * FrameSize.y) * 0.5;\n"
-	"            float dd = dot(d, d);\n"
-	/* The haze grows in over the first tenth, where the squeezed picture
-	   ended with none. */
-	"            float haze = OFF_HALO * smoothstep(OFF_V_END, OFF_V_END + 0.1, TurnOff);\n"
-	"            float spot = exp(-dd / (r * r)) * OFF_GLOW\n"
-	"                       + exp(-dd / (OFF_HALO_ROWS * OFF_HALO_ROWS)) * haze;\n"
-	"            gl_FragColor = toScreen(shadowMask(OFF_COLOUR * spot * fade), glass);\n"
-	"            return;\n"
-	"        }\n"
-	"        squeeze = TurnOff / OFF_V_END;\n"
-	"        float sy = pow(OFF_LINE_ROWS * 2.0 / FrameSize.y, squeeze);\n"
+	"        float sx = max((1.0 - h) * (1.0 - h), 1.0 / FrameSize.x);\n"
+	"        float lineRows = max(OFF_LINE_ROWS * sqrt(sx), 0.5);\n"
+	"        squeeze = min(TurnOff / OFF_V_END, 1.0);\n"
+	"        float sy = pow(lineRows * 2.0 / FrameSize.y, squeeze);\n"
+	"        vec2  px = abs(w) * FrameSize * 0.5;\n"
+	"        vec2  hs = vec2(sx, sy) * FrameSize * 0.5;\n"
 	"        w /= vec2(sx, sy);\n"
+	/* The outline is a superellipse, its half height ty at each column;
+	   d is the distance from it in pixels, taken straight down to that
+	   height inside the outline's width and to its end beyond. Not the
+	   gradient estimate a superellipse usually gets: on a line hundreds of
+	   times longer than high that comes out far too short off the axis,
+	   and faint copies of the line run on beside it to the screen's edge. */
+	"        float n = 2.0 + 30.0 * pow(1.0 - squeeze, 3.0);\n"
+	"        float ax = min(px.x / hs.x, 1.0);\n"
+	"        float ty = hs.y * pow(max(1.0 - pow(ax, n), 0.0), 1.0 / n);\n"
+	"        float d = length(vec2(max(px.x - hs.x, 0.0), max(px.y - ty, 0.0)));\n"
+	/* The dot burns on from the charge left in the tube and defocuses as
+	   that runs down. */
+	"        float fade = 1.0 - smoothstep(OFF_FADE_START, 1.0, TurnOff);\n"
+	"        float r = OFF_LINE_ROWS * (1.0 + OFF_DEFOCUS * (1.0 - fade));\n"
+	/* The line glows widest in its middle and thins towards its ends, a
+	   lens rather than a bar. 0.6 is how much thinner the ends get. */
+	"        r *= mix(1.0, 1.0 - 0.6 * ax * ax, squeeze);\n"
+	"        offCover = exp(-(d * d) / (r * r)) * fade;\n"
+	"        vec2 g = px / (hs + OFF_HALO_ROWS);\n"
+	/* The glow comes with the concentration, late: over a tall picture it
+	   would only be a grey veil. */
+	"        offHaze = exp(-dot(g, g)) * OFF_HALO * pow(squeeze, 4.0) * fade;\n"
 	"    }\n"
 	"    vec2 suv = w * 0.5 + 0.5;\n"
 
@@ -390,7 +411,8 @@ static const char* p_crtFragmentShader =
 	"        vis.r = rasterMask(vec2(w.x + cw, w.y), r, edge);\n"
 	"        vis.b = rasterMask(vec2(w.x - cw, w.y), r, edge);\n"
 	"    }\n"
-	"    if(max(max(vis.r, vis.g), vis.b) <= 0.0)\n"
+	"    if(TurnOff > 0.0) vis = vec3(offCover);\n"
+	"    if(max(max(vis.r, vis.g), vis.b) <= 0.0 && offHaze <= 0.0)\n"
 	"    { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }\n"
 
 	/* --- sample vertically: two rows, weighted by beam profile -------- */
@@ -513,7 +535,7 @@ static const char* p_crtFragmentShader =
 	"    col *= 1.0 + Flicker * (HUM_DEPTH * hum + FLICKER_DEPTH * wob);\n"
 
 	/* --- edge, then the light back, vignette, gamma ------------------- */
-	"    gl_FragColor = toScreen(col * vis, glass);\n"
+	"    gl_FragColor = toScreen(col * vis + shadowMask(OFF_COLOUR * offHaze), glass);\n"
 	"}\n";
 
 // From the full picture to the dot gone dark. The shader's OFF_* constants
