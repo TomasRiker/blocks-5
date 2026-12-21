@@ -1,11 +1,13 @@
 // pre.js - browser-side setup that must happen before main() runs.
 
-// Three diagnostic knobs on the query string, the one way to reach them on a
-// phone. All become command-line arguments and nothing else:
+// Four knobs on the query string, the one way to reach them on a phone. All
+// become command-line arguments and nothing else:
 //
 //   ?perf=1         -perf, the frame timings on the screen.
 //   ?flushall=1     -flushall, every quad put up on its own: the arm to compare
 //                   the batching against, in the same binary.
+//   ?uncapped=1     -uncapped, a frame every animation frame however fast the
+//                   screen.
 //   ?framedelay=N   -framedelay N, every rendered frame N ms slower.
 //
 // A knob that set a Module property Emscripten reads would also have to be
@@ -27,6 +29,10 @@
 
   if (wants('flushall')) {
     Module['arguments'] = (Module['arguments'] || []).concat(['-flushall']);
+  }
+
+  if (wants('uncapped')) {
+    Module['arguments'] = (Module['arguments'] || []).concat(['-uncapped']);
   }
 
   var frameDelay = parseInt(query.get('framedelay'), 10);
