@@ -70,15 +70,11 @@ and sigslot (public domain).
 
 Changelog
 =========
-1.2.0 ... - Eight new levels take the Blocks campaign to 50. They are set in a
-            laboratory, a new skin with tiled walls, pipes and warning stripes,
-            where Bob and his friends wear safety goggles. The campaign has new
-            music too.
-
-          - The menus and dialogs have redrawn letters, and hint notes are
+1.2.0 ... - The menus and dialogs have redrawn letters, and hint notes are
             written in ink. Rock walls no longer lose their rim at an inner
             corner, and tiles whose colors did not fit their skin have new ones,
-            such as frost in place of moss in the ice levels.
+            such as frost in place of moss in the ice levels. Lava has soft
+            edges and no longer shows the tile grid.
 
           - Blocks 5 now also runs in a web browser, with nothing to install -
             on a phone or tablet too, with an on-screen pad, and as an app on
@@ -101,6 +97,11 @@ Changelog
             since about 2005 - and says so at the start if there is none; on
             Windows that usually means a graphics driver is missing.
 
+          - Movement is smooth on any screen: the game draws a picture for
+            every refresh of the monitor, and characters walk at an even pace.
+            The game itself runs at the same speed as before, and key presses
+            take effect no later.
+
           - Drag a character with the mouse to walk it somewhere, and click
             something it stands next to, such as a switch, to work it. Collected
             items fly to whoever took them, switches light up when thrown, hint
@@ -110,7 +111,9 @@ Changelog
             pause with a key or a click does nothing else.
 
           - The help and all messages name the keys you actually chose. In the
-            level editor, Ctrl+Z now undoes and Ctrl+Y redoes on any keyboard.
+            level editor, Ctrl+Z now undoes and Ctrl+Y redoes on any keyboard,
+            Ctrl+O opens a level, and the transition tool rounds off cave walls
+            too and blends two kinds of ground without seams.
 
           - Screenshots are PNG files, in the browser too. Videos are MP4 files
             and record the game's own sound; the Stereo Mix setup under 1.1.0 is
