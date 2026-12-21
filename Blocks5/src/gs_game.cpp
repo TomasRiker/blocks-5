@@ -169,13 +169,14 @@ public:
 				return;
 			}
 
-			// Escape closes the menu again, as in the level editor. But only
-			// the menu itself: with options or help standing over it,
-			// "MenuPane.Menu" is hidden and the key belongs to the dialog. And
-			// it is Continue, so not while that is greyed out because nobody
-			// is left to play.
+			// Escape closes the menu again, as in the level editor, or leaves
+			// the browser's fullscreen first. But only the menu itself: with
+			// options or help standing over it, "MenuPane.Menu" is hidden and
+			// the key belongs to the dialog. And it is Continue, so not while
+			// that is greyed out because nobody is left to play.
 			if(pressed && event.keysym.sym == SDLK_ESCAPE &&
 			   getChild("MenuPane.Menu")->isReallyVisible() &&
+			   !game.engine.takeEscapeForFullScreen() &&
 			   getChild("MenuPane.Menu.Continue")->isActive())
 			{
 				handleClick(getChild("MenuPane.Menu.Continue"));

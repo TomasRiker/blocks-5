@@ -203,9 +203,10 @@ void GS_Credits::onUpdate()
 	// The four keys a player reaches for to be done with a screen. In the
 	// ending they fast-forward, since it is there to be watched; in the plain
 	// version, a screen offered from the menu, they end it, as does a click.
+	// Escape leaves the browser's fullscreen first.
 	const bool keyPressed = engine.wasKeyPressed(SDLK_RETURN) ||
 							engine.wasKeyPressed(SDLK_KP_ENTER) ||
-							engine.wasKeyPressed(SDLK_ESCAPE) ||
+							(engine.wasKeyPressed(SDLK_ESCAPE) && !engine.takeEscapeForFullScreen()) ||
 							engine.wasKeyPressed(SDLK_SPACE);
 
 	if(full)

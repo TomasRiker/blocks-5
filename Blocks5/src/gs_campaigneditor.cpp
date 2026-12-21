@@ -92,7 +92,7 @@ public:
 				// wasKeyPressed() and quit the game. As in
 				// Options::onKeyEvent().
 				Engine::inst().consumeKeyPress(event.keysym.sym);
-				handleClick(getChild("Quit"));
+				if(!Engine::inst().takeEscapeForFullScreen()) handleClick(getChild("Quit"));
 				break;
 			default:
 				GUI_Element::onKeyEvent(event);

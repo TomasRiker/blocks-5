@@ -467,13 +467,14 @@ public:
 			else if(getChild("MenuPane")->isVisible() && !getChild("MessageBoxPane")->isVisible())
 			{
 				// Escape closes the file search where it stands over the menu,
-				// and otherwise the menu, through OK, its one plain way out -
-				// but not under one of its confirmations, which would be left
-				// alone. The options and the help take their own Escape.
+				// and otherwise leaves the browser's fullscreen or closes the
+				// menu, through OK, its one plain way out - but not under one
+				// of its confirmations, which would be left alone. The options
+				// and the help take their own Escape.
 				if(event.keysym.sym == SDLK_ESCAPE)
 				{
 					if(getChild("SearchPane")->isVisible()) handleClick(getChild("SearchPane.Search.Cancel"));
-					else handleClick(getChild("MenuPane.Menu.OK"));
+					else if(!Engine::inst().takeEscapeForFullScreen()) handleClick(getChild("MenuPane.Menu.OK"));
 					return;
 				}
 

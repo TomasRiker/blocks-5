@@ -97,12 +97,23 @@ phone to landscape, and the rotation makes the browser cancel the touch in fligh
 press, so `GS_Loading` does not know a gesture happened and waits for a second tap the player should not
 have to give.
 
-**Escape stays with the game while fullscreen, where the browser allows it.** The menu, the note and the
-dialogs all hang off that key, and a browser's own exit would take the first press. `Module.b5_lockEscape`
-asks the Keyboard Lock API for Escape on every entry and unlocks on the way out; Chromium alone has it,
-asks for a long Escape to leave instead and says so in its own bubble. Firefox and Safari keep their exit,
-and the game gets its Escape on the next press. The pad's Esc is a synthetic key, which no browser treats
-as the exit, so a phone player keeps the fullscreen.
+**Escape stays with the game while fullscreen, where the browser allows it, and the game leaves the
+fullscreen on an Escape it has no other use for.** The menus, the note and the dialogs all hang off that
+key, and a browser's own exit would take the first press. Chromium has the Keyboard Lock API, which
+`Module.b5_lockEscape` asks for Escape on every entry; Firefox (151) and Safari (26.4) have the fullscreen
+request's `keyboardLock: 'browser'` option instead, which `Module.b5_setFullscreen` passes and detects with
+a getter, since a browser reads only the options it knows. Safari still exits on a locked Escape unless the
+page cancels it, so the capture listener does. Each browser then wants a long Escape for its own exit.
+
+Where the key is locked, `Engine::takeEscapeForFullScreen` turns every Escape that would quit, leave a
+screen or close the game's own menu into leaving the fullscreen: the main menu, the level selection, the
+campaign editor and the credits leave the fullscreen on the first Escape and do their own thing on the
+next, and the game and the level editor open their menu on the first, leave the fullscreen on the second
+and close the menu on the third. An Escape that cancels a dialog, puts the note away or ends the pause
+stays with them. Where it is not locked (an older Firefox or Safari), the browser's exit takes the press
+and the capture listener keeps it from SDL, so the game never also acts on it. Only a keyboard's Escape
+counts: the pad's Esc is a synthetic key, which no browser treats as the exit and the engine keeps for the
+game, so a phone player keeps the fullscreen.
 
 **The fullscreen goes on the root element, never on the canvas** (`Module.b5_setFullscreen`, not
 `emscripten_request_fullscreen_strategy("#canvas")`). A browser paints only the fullscreen element and its
