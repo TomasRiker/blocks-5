@@ -49,7 +49,7 @@ void ToxicWaste::onExplosion()
 		if(randomInt() % 2) p.positionOnTexture = Vec2b(0, 64);
 		else p.positionOnTexture = Vec2b(0, 0);
 		p.sizeOnTexture = Vec2b(16, 16);
-		p.position = position * 16 + Vec2i(random(6, 10), random(6, 10));
+		p.position = getDrawnPositionInPixels() + Vec2i(random(6, 10), random(6, 10));
 		const float r = random(0.0f, 6.283f);
 		p.velocity = random(0.0f, 3.0f) * Vec2f(sinf(r), cosf(r));
 		p.color = Vec4f(random(0.4f, 1.0f), random(0.75f, 1.0f), random(0.0f, 0.5f), random(0.15f, 0.4f));

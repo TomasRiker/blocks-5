@@ -65,7 +65,20 @@ void Enemy::updateSprites()
 		// it faces; the debris gets the angle unrounded.
 		int f[] = {0, 1, 0, 2};
 		int frame = f[(anim / 4) % 4];
-		sprites.add(Vec2i(frame * 32, 416)).rotation = 90.0f * shownDir + 10.0f * sinf(anim / 4.0f);
+
+		// Between ticks a share of the next tick's turn and wobble further on.
+		float facing = shownDir;
+		float wobble = static_cast<float>(anim);
+		const float fraction = level.getTickFraction();
+		if(fraction != 0.0f)
+		{
+			float d = static_cast<float>(dir) - shownDir;
+			if(d > 2.0f) d -= 4.0f;
+			else if(d < -2.0f) d += 4.0f;
+			facing += 0.125f * d * fraction;
+			if(anim) wobble -= fraction;
+		}
+		sprites.add(Vec2i(frame * 32, 416)).rotation = 90.0f * facing + 10.0f * sinf(wobble / 4.0f);
 	}
 	else if(subType == 1)
 	{
