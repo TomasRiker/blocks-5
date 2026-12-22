@@ -36,7 +36,7 @@ Command line / launcher scripts — the whole list, all six documented in `readm
 (`windowed.bat`), `-fullscreen`, `-nosplash`, `-perf`, `-flushall`, `-uncapped`. `-flushall` makes the renderer put
 every quad up on its own instead of batching it, the arm to measure the batching against and the
 bisecting tool for an ordering bug; `?flushall=1` is the same switch in the browser, as `?perf=1` is for
-`-perf`. `-uncapped` (`?uncapped=1`) turns off the frame cap, which gives a screen faster than 200 Hz a
+`-perf`. `-uncapped` (`?uncapped=1`) turns off the frame cap, which gives a screen of 200 Hz or more a
 frame every few refreshes (`Engine::updateFrameCap`). `-nosplash`
 skips the logo and jingle by *not requesting* `logo.png`, the path `GS_Loading` already takes when the
 texture will not load; only `soundPlayed` has to start `true`, because the jingle hangs off the time

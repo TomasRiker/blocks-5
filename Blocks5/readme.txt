@@ -39,7 +39,7 @@ Blocks 5 understands six options. Upper and lower case do not matter.
                    a graphics driver draws the collected form wrongly. In a
                    browser: ?flushall=1.
     -uncapped      Draw a new picture at every refresh of the screen. Without
-                   it, a screen faster than 200 Hz gets one only every few
+                   it, a screen of 200 Hz or more gets one only every few
                    refreshes, still about 100 or more per second, which saves
                    the computer work. In a browser: ?uncapped=1. Under Linux
                    the game always draws at every refresh.
