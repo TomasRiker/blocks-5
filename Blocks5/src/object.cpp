@@ -476,7 +476,8 @@ void Object::update()
 		if(teleporting > 0.0f) x = teleporting;
 		else x = teleporting + 1.0f;
 
-		if(x <= 0.5f)
+		// half a step before 0.5, for the reason given below
+		if(x < 0.49f)
 		{
 			float r = 7.0f + 15.0f * x;
 			Vec2f o(r * sinf(x * 18.0f), -r * cosf(x * 18.0f));
@@ -497,11 +498,17 @@ void Object::update()
 			p_particleSystem->addParticle(p);
 		}
 
-		// teleport
+		// Teleport: up from 0 to 1, then from -1 back to 0, in steps of 0.02.
+		// Both ends are tested half a step early, because fifty of these steps
+		// in float add up to a hair less than 1, and waiting for the exact
+		// value would cost another tick each way. That tick matters: gravity
+		// acts on every fourth only, so it decides whether a block queued at a
+		// teleporter finds its target free, and level 23 cannot be solved when
+		// it does not.
 		if(teleporting > 0.0f)
 		{
 			teleporting += 0.02f;
-			if(teleporting > 1.0f)
+			if(teleporting > 0.99f)
 			{
 				// change the position
 				if(level.isFreeAt(teleportingTo))
@@ -544,7 +551,7 @@ void Object::update()
 		else if(teleporting < 0.0f)
 		{
 			teleporting += 0.02f;
-			if(teleporting > 0.0f)
+			if(teleporting > -0.01f)
 			{
 				teleporting = 0.0f;
 				setDepth(oldDepth);
