@@ -3,13 +3,14 @@
 # level played from the editor. Where the editor's level holds changes not
 # saved, it asks first, as Leave Editor does; No, and Escape in the level's
 # menu, leave everything as it stood, and Yes quits. With nothing to lose it
-# quits at once.
+# quits at once. With the CRT filter on the tube goes dark first, and takes no
+# command while it does.
 #
 #   LinuxBuild/build.sh hooks && LinuxBuild/test/quit.sh
 #
-# A quit ends the run, so the four that do are a start each: Yes, and Quit
+# A quit ends the run, so the five that do are a start each: Yes, and Quit
 # with nothing to lose, from the editor's menu and from a level played from
-# it. That the game quit is that its process ended having written config.xml,
+# it, and Escape in the main menu with the CRT filter on. That the game quit is that its process ended having written config.xml,
 # which Engine::exit() does on the way out and nothing else does in a home
 # that starts without one.
 set -u
@@ -113,5 +114,28 @@ b5_freshEditor
 b5_click LevelEditor.ShowMenu
 b5_click LevelEditor.MenuPane.Quit
 b5_quits "with the level unchanged, the editor's Quit"
+
+# --- 5. The CRT filter: the tube goes dark, and Alt+Return does nothing ------
+# U_Crt::TURN_OFF_SECONDS is 0.65, and nothing shorter may pass for it. The
+# window's own state in config.xml tells whether Alt+Return got through.
+b5_stop
+rm -rf "$XDG_DATA_HOME"
+mkdir -p "$B5_PRIVATE_HOME"
+printf 1.2.0 > "$B5_PRIVATE_HOME/.initialized"
+echo '<Config><Upscaler>Crt</Upscaler></Config>' > "$B5_PRIVATE_HOME/config.xml"
+b5_start
+b5_waitForState GS_Menu
+b5_begin=$(date +%s%N)
+xdotool key Escape
+sleep 0.1
+xdotool key alt+Return
+while b5_alive && [ $(( $(date +%s%N) - b5_begin )) -lt 25000000000 ]; do sleep 0.02; done
+b5_took=$(( ($(date +%s%N) - b5_begin) / 1000000 ))
+b5_quits "Escape with the CRT filter on"
+[ "$b5_took" -ge 650 ] && b5_ok "the tube went dark first, $b5_took ms" \
+	|| b5_note "the game was gone after $b5_took ms, before the tube was dark"
+grep -q 'fullscreen="0"' "$B5_PRIVATE_HOME/config.xml" \
+	&& b5_ok "Alt+Return did nothing meanwhile" \
+	|| b5_note "Alt+Return switched to fullscreen while the tube went dark"
 
 b5_finish

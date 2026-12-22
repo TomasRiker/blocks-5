@@ -208,6 +208,8 @@ Presses the round Quit in the level editor's menu and in the menu of a level
 played from it. Where the editor's level holds changes not saved, it has to
 ask first, and No and Escape leave everything standing; Yes quits, and so does
 Quit at once where there is nothing to lose. Each quit is a start of its own.
+The last one has the CRT filter on: the tube goes dark before the game ends, and
+Alt+Return does nothing meanwhile.
 
 ### Counting particles
 

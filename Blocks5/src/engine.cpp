@@ -1168,9 +1168,10 @@ void Engine::mainLoopIteration()
 			showLastFrame();
 			updateSounds();
 #ifndef __EMSCRIPTEN__
-			// The swap waits for the screen under vsync; where nothing does,
-			// this keeps the loop from spinning.
-			SDL_Delay(MIN_PASS_MS);
+			// As at the end of a pass that ticks: only where vsync does not
+			// pace the loop, or a fast screen would miss refreshes.
+			const uint passTime = SDL_GetTicks() - start;
+			if(passTime < MIN_PASS_MS) SDL_Delay(MIN_PASS_MS - passTime);
 #endif
 			lastFrameBegin = 0;
 			continue;
@@ -2897,6 +2898,15 @@ bool Engine::beginTurnOff()
 
 	turningOff = true;
 	turnOffBegin = SDL_GetTicks();
+
+	// The pointer is no part of the picture, and would stay behind alone over
+	// the dark tube. Emscripten's SDL_ShowCursor(0) hides nothing in a window
+	// and asks for a pointer lock in fullscreen, so there the page does it.
+#ifdef __EMSCRIPTEN__
+	EM_ASM({ document.documentElement.style.cursor = 'none'; });
+#else
+	SDL_ShowCursor(0);
+#endif
 	return true;
 }
 
@@ -3755,12 +3765,13 @@ void Engine::applyInput(const TimedInput& input)
 		}
 #endif
 		// Alt+Return toggles the fullscreen and is swallowed, so the game
-		// never sees a bare Return. Either Enter key counts.
+		// never sees a bare Return. Either Enter key counts. Not while the
+		// tube goes dark, when the game takes no more commands but a quit.
 		if(isReturnKey(event.key.keysym.sym) && alt)
 		{
 			swallowedReturn = true;
 #ifndef __EMSCRIPTEN__
-			if(!repeat) toggleFullScreen();
+			if(!repeat && !turningOff) toggleFullScreen();
 #endif
 			break;
 		}

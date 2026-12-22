@@ -205,18 +205,16 @@ static const char* p_crtFragmentShader =
 	   whole travel. */
 	"const float BRIGHTNESS = 1.0;\n"
 
-	/* Switching off, when the game quits. Both deflections lose their
-	   supply at the same moment and shrink together, but the vertical one
-	   goes much faster: its amplifier runs at 50 Hz and has nothing to keep
-	   it going, while the horizontal is a resonant circuit that also makes
-	   the tube's high voltage, and as that voltage falls the slower beam
-	   bends further, which holds the width up a while. So the picture
-	   flattens into a line that is already getting shorter, the line
-	   shrinks into a dot, and the dot burns on from the charge left in the
-	   tube, defocusing as it fades. TurnOff runs from 0 to 1 over
-	   U_Crt::TURN_OFF_SECONDS; these are shares of that. */
+	/* Switching off, when the game quits. Both deflections die away at once,
+	   the vertical one much faster, so the picture flattens into a line that
+	   is already getting shorter, and the line shrinks into a dot. The high
+	   voltage outlasts them, held by the charge on its smoothing capacitor,
+	   and the beam it still draws burns as that dot until the charge is
+	   gone (Mullard Technical Communications 66, 1963, on switch-off
+	   spots). Which deflection goes first depends on the set, and the line
+	   it leaves is usually the horizontal one. TurnOff runs from 0 to 1
+	   over U_Crt::TURN_OFF_SECONDS; these are shares of that. */
 	"const float OFF_V_END       = 0.30;\n"  /* the picture is a line */
-	"const float OFF_H_START     = 0.10;\n"  /* the width starts to go */
 	"const float OFF_H_END       = 0.65;\n"  /* the line is a dot */
 	"const float OFF_FADE_START  = 0.55;\n"  /* the dot starts to fade */
 	/* How much wider the dot grows while it fades, as a share of its
@@ -228,7 +226,10 @@ static const char* p_crtFragmentShader =
 	/* How bright line and dot burn, the whole beam on a few rows. Above 1 the
 	   middle saturates to white and the edge of the line spreads. */
 	"const float OFF_GLOW        = 4.0;\n"
-	/* The haze round line and dot: radius in source pixels, and strength. */
+	/* The haze round line and dot, a glow of the same shape: how much larger
+	   it is than half the line, in source pixels, and its strength. Being
+	   scaled with the line and not a band of even width round it, it runs
+	   out well past the ends of a long one. */
 	"const float OFF_HALO_ROWS   = 10.0;\n"
 	"const float OFF_HALO        = 0.25;\n"
 	/* What the beam burns as once the picture is gone, a bluish white. The
@@ -342,7 +343,7 @@ static const char* p_crtFragmentShader =
 	   point in the shrunken picture. sy and sx are the deflection left in
 	   each axis. sy falls exponentially to the line's height, the way a
 	   supply runs down, so the picture loses the same share every frame;
-	   sx falls to 0, slowly at first.
+	   sx falls from the first frame too, and slows down towards the dot.
 
 	   No hard rectangle shrinks on a real tube. The raster's edge is the
 	   beam spot's own soft edge, which blooms as the current piles onto
@@ -358,34 +359,39 @@ static const char* p_crtFragmentShader =
 	"    float offHaze = 0.0;\n"  /* the glow round it */
 	"    if(TurnOff > 0.0)\n"
 	"    {\n"
-	/* sx stops at half a pixel, where the line is a dot: w is divided by
-	   it. The line's height goes with the root of its length,
-	   so the dot ends round. */
-	"        float h = clamp((TurnOff - OFF_H_START) / (OFF_H_END - OFF_H_START), 0.0, 1.0);\n"
-	"        float sx = max((1.0 - h) * (1.0 - h), 1.0 / FrameSize.x);\n"
-	"        float lineRows = max(OFF_LINE_ROWS * sqrt(sx), 0.5);\n"
+	/* Both stop at a tenth of a pixel, where the line is a dot and all that
+	   shows is its glow: w is divided by them, and held near the picture
+	   after it. The line's height goes with the root of its length. */
+	"        float sx = max(pow(max(1.0 - TurnOff / OFF_H_END, 0.0), 1.5), 0.2 / FrameSize.x);\n"
+	"        float lineRows = max(OFF_LINE_ROWS * sqrt(sx), 0.1);\n"
 	"        squeeze = min(TurnOff / OFF_V_END, 1.0);\n"
 	"        float sy = pow(lineRows * 2.0 / FrameSize.y, squeeze);\n"
 	"        vec2  px = abs(w) * FrameSize * 0.5;\n"
 	"        vec2  hs = vec2(sx, sy) * FrameSize * 0.5;\n"
-	"        w /= vec2(sx, sy);\n"
+	"        w = clamp(w / vec2(sx, sy), -2.0, 2.0);\n"
 	/* The outline is a superellipse, its half height ty at each column;
 	   d is the distance from it in pixels, taken straight down to that
 	   height inside the outline's width and to its end beyond. Not the
 	   gradient estimate a superellipse usually gets: on a line hundreds of
 	   times longer than high that comes out far too short off the axis,
-	   and faint copies of the line run on beside it to the screen's edge. */
+	   and faint copies of the line run on beside it to the screen's edge.
+	   Beyond the ends d counts from the outline's tip, so while the
+	   picture is still tall it is stretched there, or the glow of that one
+	   point would stick out as a speck halfway up each side. */
 	"        float n = 2.0 + 30.0 * pow(1.0 - squeeze, 3.0);\n"
 	"        float ax = min(px.x / hs.x, 1.0);\n"
 	"        float ty = hs.y * pow(max(1.0 - pow(ax, n), 0.0), 1.0 / n);\n"
-	"        float d = length(vec2(max(px.x - hs.x, 0.0), max(px.y - ty, 0.0)));\n"
+	"        float past = max(px.x - hs.x, 0.0) * max(hs.y / OFF_LINE_ROWS, 1.0);\n"
+	"        float d = length(vec2(past, max(px.y - ty, 0.0)));\n"
 	/* The dot burns on from the charge left in the tube and defocuses as
 	   that runs down. */
 	"        float fade = 1.0 - smoothstep(OFF_FADE_START, 1.0, TurnOff);\n"
 	"        float r = OFF_LINE_ROWS * (1.0 + OFF_DEFOCUS * (1.0 - fade));\n"
 	/* The line glows widest in its middle and thins towards its ends, a
-	   lens rather than a bar. 0.6 is how much thinner the ends get. */
-	"        r *= mix(1.0, 1.0 - 0.6 * ax * ax, squeeze);\n"
+	   lens rather than a bar. 0.6 is how much thinner the ends get, and it
+	   goes as the line gets as short as it is thick: a dot's glow lies past
+	   its ends nearly all round, and is to be as wide as it is high. */
+	"        r *= 1.0 - 0.6 * ax * ax * squeeze * hs.x / (hs.x + 4.0 * OFF_LINE_ROWS);\n"
 	"        offCover = exp(-(d * d) / (r * r)) * fade;\n"
 	"        vec2 g = px / (hs + OFF_HALO_ROWS);\n"
 	/* The glow comes with the concentration, late: over a tall picture it
