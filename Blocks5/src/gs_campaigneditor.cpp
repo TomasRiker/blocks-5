@@ -99,6 +99,12 @@ public:
 				break;
 			}
 		}
+		// The file search and a confirmation have no use for Escape, so under
+		// them it has only the browser's fullscreen to leave.
+		else if(event.type == SDL_KEYDOWN && !GUI::inst().isKeyRepeat() && event.keysym.sym == SDLK_ESCAPE)
+		{
+			Engine::inst().takeEscapeForFullScreen();
+		}
 	}
 
 	void handleClick(GUI_Element* p_element)

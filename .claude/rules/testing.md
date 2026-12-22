@@ -556,6 +556,15 @@ Four things about this environment, each of which cost real time:
 - **`GS_Loading` waits for a real gesture**, because the AudioContext is suspended until one arrives — so
   a test must click *before* waiting for `GS_Menu`, or it waits forever.
 
+**`WebBuild/test/escape.js` presses Escape in the fullscreen** (`window.md`), screen by screen, in a page
+that has the key and in two that do not: one with no Keyboard Lock, and one whose browser knows the
+fullscreen request's `keyboardLock` option and refuses the request for it, both made by an init script.
+Headless Chromium has no exit of its own on Escape, so a fullscreen left there was left by the page or the
+game - and a key nobody takes shows as one that stays, which a real browser without the lock would hide by
+leaving. What it cannot see is a browser's own half, the short press it gives up and the long one it keeps:
+that takes a real window and keys from `xdotool`, in Chromium as in Firefox, which `puppeteer-core` drives
+without a driver of its own.
+
 ## On a phone
 
 `WebBuild/test/mobile.js` is the same idea in Chromium's mobile emulation, loading `index.html` rather

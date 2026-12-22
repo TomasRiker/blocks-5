@@ -24,7 +24,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
-const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const CHROME = process.env.PLAYWRIGHT_CHROMIUM || '/opt/pw-browsers/chromium';
 const PORT = 8099;
 
 let server = null;
@@ -113,7 +113,14 @@ async function serve(dir) {
 	refuseStale(dir);
 	server = spawn('python3', ['-m', 'http.server', String(PORT)],
 	               { cwd: dir, stdio: 'ignore', detached: true });
+	// A script that throws ends in process.exit(), past finish(), and a server
+	// left behind would answer the next run with this one's build.
+	process.on('exit', () => { if (server) { try { process.kill(-server.pid); } catch (e) {} } });
 	await new Promise(r => setTimeout(r, 1500));
+	if (server.exitCode !== null) {
+		server = null;
+		throw new Error('port ' + PORT + ' is taken: another run, or a server one left behind');
+	}
 }
 
 async function launch(opts) {

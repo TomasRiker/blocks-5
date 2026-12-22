@@ -102,6 +102,10 @@ void GS_Loading::onRender()
 
 void GS_Loading::onUpdate()
 {
+	// Nothing here can be skipped or left, so an Escape has only the browser's
+	// fullscreen to leave, which the first gesture took.
+	if(engine.wasKeyPressed(SDLK_ESCAPE)) engine.takeEscapeForFullScreen();
+
 #ifdef __EMSCRIPTEN__
 	if(waitingForClick)
 	{
@@ -122,8 +126,6 @@ void GS_Loading::onUpdate()
 		// it could not resume the audio, and pre.js leaves it out too.
 		for(int key = 0; key < SDLK_LAST; key++)
 			if(key != SDLK_ESCAPE && engine.wasKeyPressed(static_cast<SDLKey>(key))) input = true;
-		// It still leaves the fullscreen the first gesture took.
-		if(engine.wasKeyPressed(SDLK_ESCAPE)) engine.takeEscapeForFullScreen();
 
 		if(input)
 		{

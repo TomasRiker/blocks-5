@@ -2763,8 +2763,9 @@ void Engine::setFullScreen(bool wantFullScreen)
 	printfLog("* %s\n", wantFullScreen ? "Going fullscreen" : "Leaving fullscreen");
 
 #ifdef __EMSCRIPTEN__
-	// In the browser the Fullscreen API does this, and it demands a transient
-	// user activation - hence only from the Alt+Return callback at the DOM.
+	// In the browser the Fullscreen API does this, and to go fullscreen it
+	// demands a transient user activation - hence only from the Alt+Return
+	// callback at the DOM. Leaving needs none (takeEscapeForFullScreen).
 	emscriptenSetFullScreen(wantFullScreen);
 #else
 	applyWindowStyle(wantFullScreen, wantFullScreen ? getDesktopSize() : windowedSize);
