@@ -209,6 +209,8 @@ protected:
 		float behind;
 		float speed;
 		float decay;
+		uint carrier;
+		Vec2f before;
 	};
 
 	// How the shown position eases this tick, and where that takes it.
@@ -216,10 +218,13 @@ protected:
 	Vec2f easeShown(float i) const;
 	void resetGlide();
 	void resetGlide(Glide& g) const;
+	const Object* getCarrier() const;
+	bool rideElevator(const Vec2f& drawnBefore, float i);
 	void updateGlide(Glide& g,
 					 const Vec2f& shown,
 					 const Vec2f& drawnBefore,
 					 float i) const;
+	static float longestInterval(float decay);
 	static Vec2f glidePoint(const Glide& g, float behind);
 
 	// Enters this object's sprites into sprites. It is always called with an

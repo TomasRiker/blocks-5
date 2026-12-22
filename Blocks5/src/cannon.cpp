@@ -98,7 +98,7 @@ void Cannon::onUpdate()
 		p.gravity = 0.005f;
 		p.positionOnTexture = Vec2b(0, 0);
 		p.sizeOnTexture = Vec2b(16, 16);
-		p.position = Vec2f(7.5f, 7.5f) + 6.0f * up + shownPosition * 16.0f;
+		p.position = Vec2f(7.5f, 7.5f) + 6.0f * up + getDrawnPosition() * 16.0f;
 		p.velocity = Vec2f(random(-0.25f, 0.25f), -1.0f);
 		float c = random(0.75f, 1.0f);
 		p.color = Vec4f(c, c, c, random(0.15f, 0.2f));
@@ -217,7 +217,7 @@ bool Cannon::fire()
 		p.gravity = 0.005f;
 		p.positionOnTexture = Vec2b(64, 0);
 		p.sizeOnTexture = Vec2b(16, 16);
-		p.position = Vec2f(7.5f, 7.5f) + 5.0f * up + shownPosition * 16.0f;
+		p.position = Vec2f(7.5f, 7.5f) + 5.0f * up + getDrawnPosition() * 16.0f;
 		p.velocity = random(4.0f, 7.0f) * up + Vec2f(random(-1.0f, 1.0f), 0.0f);
 		p.color = Vec4f(1.0f, 1.0f, 1.0f, random(0.15f, 0.25f));
 		p.deltaColor = -p.color / static_cast<float>(p.lifetime);

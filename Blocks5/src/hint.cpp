@@ -361,8 +361,20 @@ void Hint::onRender(RenderLayer layer,
 	if(layer == RL_MAIN) Engine::inst().renderSprites(sprites, color);
 	else if(layer == RL_OVERLAY || layer == RL_HINT_PREVIEW)
 	{
-		float r = (0.85f - shownAlpha) * 45.0f;
-		float i = shownAlpha / 0.85f;
+		// Between ticks a share of the way to where onUpdate() takes the note
+		// next: its flight and the roll it is in the middle of.
+		float at = shownAlpha;
+		float rolled = unroll;
+		const float fraction = level.getTickFraction();
+		if(fraction != 0.0f)
+		{
+			at += 0.15f * (alpha - shownAlpha) * fraction;
+			const float speed = static_cast<float>(scrollDirection < 0 ? -ROLL_UP_SPEED : scrollDirection);
+			rolled = clamp(unroll + speed * fraction / (UNROLL_END - UNROLL_START), 0.0f, 1.0f);
+		}
+
+		float r = (0.85f - at) * 45.0f;
+		float i = at / 0.85f;
 		float s = i;
 		float a = clamp(i / FADE_UNTIL, 0.0f, 1.0f);
 
@@ -372,7 +384,7 @@ void Hint::onRender(RenderLayer layer,
 		// Only paper rolls (Level::isHintScroll()). A panel, as the space skin
 		// shows, is drawn at 1.0, where both rolls drop out of the mesh.
 		Vec2i target = targetPosition;
-		float shownUnroll = level.isHintScroll() ? unroll : 1.0f;
+		float shownUnroll = level.isHintScroll() ? rolled : 1.0f;
 		if(layer == RL_HINT_PREVIEW) a = 1.0f, r = 0.0f, i = 1.0f, s = 1.0f, target = Vec2i(320, 200), shownUnroll = 1.0f;
 
 		// shownAlpha only approaches 0.85, so scale, angle and position would

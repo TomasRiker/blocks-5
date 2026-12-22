@@ -55,6 +55,12 @@ static const float GLIDE_MIN_LAG = 0.05f;
 static const float GLIDE_STOP_LAG = 1.5f;
 static const float GLIDE_PACE_WEIGHT = 0.5f;
 
+// The shortest interval that counts as a pace, in ticks: a held key, gravity
+// and ice all step every fourth. Anything sooner is two movements overlapping
+// (a turn right after a step, a push over an edge, a walk on an elevator), and
+// taken for a pace it would cover most of a cell in one tick.
+static const float GLIDE_MIN_INTERVAL = 4.0f;
+
 int Object::nextFallingDepth = 1000000;
 
 Object::Object(Level& level,
@@ -110,6 +116,8 @@ Object::Object(Level& level,
 	glide.behind = 0.0f;
 	glide.speed = 0.0f;
 	glide.decay = 0.0f;
+	glide.carrier = 0;
+	glide.before = Vec2f(0.0f, 0.0f);
 }
 
 Object::~Object()
@@ -436,7 +444,8 @@ void Object::update()
 		shownPosition = shownPosition * (1.0f - i) + Vec2f(position) * i;
 	}
 
-	updateGlide(glide, shownPosition, drawnBefore, i);
+	glide.before = drawnBefore;
+	if(!rideElevator(drawnBefore, i)) updateGlide(glide, shownPosition, drawnBefore, i);
 
 	// run the death countdown down
 	if(newDeathTime != -1 && level.time >= newDeathTime)
@@ -1360,6 +1369,14 @@ Vec2f Object::getDrawnPosition() const
 	if(fraction == 0.0f || (flags & OF_PROXY)) return drawn;
 
 	const float i = shownEasing();
+
+	const Object* p_carrier = getCarrier();
+	if(p_carrier)
+	{
+		const Vec2f apart = drawn - (p_carrier->shownPosition + p_carrier->glide.offset);
+		return p_carrier->getDrawnPosition() + apart * (1.0f - i * fraction);
+	}
+
 	const Vec2f nextShown = easeShown(i);
 	Glide next = glide;
 	updateGlide(next, nextShown, drawn, i);
@@ -1384,6 +1401,58 @@ void Object::resetGlide(Glide& g) const
 	g.sinceStep = 1000;
 	g.interval = 0.0f;
 	g.behind = g.speed = g.decay = 0.0f;
+	g.carrier = 0;
+}
+
+// How long the easing takes to come within GLIDE_MIN_LAG, in ticks. A pause
+// longer than that is not a pace.
+float Object::longestInterval(float decay)
+{
+	return logf(GLIDE_MIN_LAG) / logf(decay);
+}
+
+// The elevator this object is drawn along with, 0 if there is none.
+const Object* Object::getCarrier() const
+{
+	if(!glide.carrier || !isAlive()) return 0;
+	const Object* p_elevator = level.getElevatorAt(position);
+	return (p_elevator && p_elevator->uid == glide.carrier) ? p_elevator : 0;
+}
+
+// What an elevator carries is drawn along with it: the elevator's glide is
+// that of a run while its rider's would be that of whatever brought it there,
+// and the two would slide about on each other for the length of a step. From
+// the first step that takes the object along until it leaves, what was between
+// the two when they set off dies away like the easing. Elevators are updated
+// before what they carry (their depth), so this tick's glide is there to read.
+bool Object::rideElevator(const Vec2f& drawnBefore,
+						  float i)
+{
+	const Vec2i step = position - glide.trail[0];
+	const Object* p_elevator = 0;
+	if(isAlive() && teleporting == 0.0f && falling == 0.0f &&
+	   (flags & OF_TRANSPORTABLE) && !(flags & OF_ELEVATOR))
+	{
+		p_elevator = level.getElevatorAt(position);
+	}
+
+	if(!p_elevator ||
+	   (p_elevator->uid != glide.carrier && !(p_elevator->moved && step == p_elevator->lastMoveDir)))
+	{
+		// Getting off after standing there is a step of its own, not the next
+		// one of the walk that got on.
+		if(glide.carrier && static_cast<float>(glide.sinceStep) > longestInterval(1.0f - i)) glide.sinceStep = 1000;
+		glide.carrier = 0;
+		return false;
+	}
+
+	const int sinceStep = glide.sinceStep;
+	resetGlide();
+	glide.sinceStep = min(sinceStep + 1, 1000);
+	glide.carrier = p_elevator->uid;
+	const Vec2f apart = drawnBefore - p_elevator->glide.before;
+	glide.offset = p_elevator->shownPosition + p_elevator->glide.offset + apart * (1.0f - i) - shownPosition;
+	return true;
 }
 
 // The point behind cells back along the way the object came: trail[0] is
@@ -1431,23 +1500,36 @@ void Object::updateGlide(Glide& g,
 	if(g.sinceStep < 1000) g.sinceStep++;
 
 	const Vec2i step = position - g.trail[0];
-	if(!step.isZero())
+	const int numSteps = abs(step.x) + abs(step.y);
+	if(numSteps)
 	{
 		// A jump, a teleport or a fall is drawn just as it is shown.
-		if(abs(step.x) + abs(step.y) != 1 || decay == 0.0f || teleporting != 0.0f || falling != 0.0f)
+		if(numSteps >= GLIDE_TRAIL || decay == 0.0f || teleporting != 0.0f || falling != 0.0f)
 		{
 			resetGlide(g);
 			return;
 		}
 
+		const bool firstStep = g.sinceStep >= 1000;
 		const float interval = static_cast<float>(g.sinceStep);
 		g.sinceStep = 0;
-		for(int k = GLIDE_TRAIL - 1; k > 0; k--) g.trail[k] = g.trail[k - 1];
-		g.trail[0] = position;
+
+		// One tick can take several steps, an elevator's and the rider's own
+		// or an anvil's through what it crushes. They go onto the trail cell
+		// by cell, the way of the last move at the end.
+		for(int n = 0; n < numSteps; n++)
+		{
+			const Vec2i left = position - g.trail[0];
+			for(int k = GLIDE_TRAIL - 1; k > 0; k--) g.trail[k] = g.trail[k - 1];
+			if(left.x && (!left.y || !lastMoveDir.x)) g.trail[0].x += left.x > 0 ? 1 : -1;
+			else g.trail[0].y += left.y > 0 ? 1 : -1;
+		}
 
 		// Asked of a run too: a stop can crawl on for a long time over its
 		// last hundredth of a cell, and a step after it is a step of its own.
-		if((drawnBefore - Vec2f(g.trail[1])).length() < GLIDE_MIN_LAG) g.mode = GLIDE_FOLLOW;
+		// So is the first there has been, wherever an elevator took the
+		// object before it.
+		if(firstStep || (drawnBefore - Vec2f(g.trail[numSteps])).length() < GLIDE_MIN_LAG) g.mode = GLIDE_FOLLOW;
 		else
 		{
 			// Where on the new trail the drawn position is. A projection
@@ -1475,13 +1557,21 @@ void Object::updateGlide(Glide& g,
 				}
 			}
 
+			// Turned back before the drawing came to the cell left: it need
+			// not go there and back.
+			if(g.trail[0] == g.trail[2] && g.behind >= 2.0f)
+			{
+				g.behind -= 2.0f;
+				for(int k = 0; k < GLIDE_TRAIL; k++) g.trail[k] = g.trail[min(k + 2, GLIDE_TRAIL - 1)];
+			}
+
 			g.correction = drawnBefore - glidePoint(g, g.behind);
 
-			// No longer than the easing takes to come within GLIDE_MIN_LAG:
-			// a longer pause is not a pace, and taken for one it would plan a
-			// crawl over the whole of it.
-			const float longest = logf(GLIDE_MIN_LAG) / logf(decay);
-			const float paced = interval < longest ? interval : longest;
+			// No longer than the longest that is a pace: a pause taken for one
+			// would plan a crawl over the whole of it.
+			const float longest = longestInterval(decay);
+			float paced = interval < longest ? interval : longest;
+			if(paced < GLIDE_MIN_INTERVAL) paced = GLIDE_MIN_INTERVAL;
 			if(g.mode == GLIDE_RUN) g.interval += GLIDE_PACE_WEIGHT * (paced - g.interval);
 			else g.interval = paced;
 

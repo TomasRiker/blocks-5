@@ -289,7 +289,7 @@ void Player::onUpdate()
 			p.gravity = 0.0f;
 			p.positionOnTexture = Vec2b(64, 32);
 			p.sizeOnTexture = Vec2b(16, 16);
-			p.position = position * 16 + Vec2i(8 + random(-2, 2), random(-6, 0));
+			p.position = getDrawnPositionInPixels() + Vec2i(8 + random(-2, 2), random(-6, 0));
 			p.velocity = Vec2f(random(-0.25f, 0.25f), -0.6f);
 			p.color = Vec4f(random(0.8f, 1.0f), random(0.8f, 1.0f), random(0.8f, 1.0f), 0.8f);
 			p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);

@@ -53,8 +53,9 @@ value in [-1, 1] redrawn in `frameBegin()`, and `noiseOffset1`/`noiseOffset2` (t
 `Level::getTickFraction()`) says how far past the last tick the frame stands; whatever moves by
 itself is drawn that far towards where the next tick would put it if nothing new happened: the eased
 `shownPosition` and the glide on a copy (`Object::getDrawnPosition`), death, fall and teleport fades, a
-collected item's flight to where its collector is drawn, the cannon's barrel and shots, the devil's hop,
-the particles, the weather and lava clocks (`clockPhase`/`scrollOffset` with `extra`), the crossfades, the
+collected item's flight to where its collector is drawn, the cannon's barrel and shots, the devil's hop, the
+insect's turn, the hint note's flight and roll, the particles, the weather and lava clocks
+(`clockPhase`/`scrollOffset` with `extra`), the crossfades, the
 credits and the bouncing pause text. A level that did not run in the engine's last tick (paused, a menu
 over it) keeps the fraction its last frame had, so the picture stops where it was rather than jumping back
 by up to a tick's movement. The editor, a preview and a harness's one frame a tick get 0. Interpolating from the tick before would cost a tick of delay between a key and the screen. The
@@ -110,11 +111,13 @@ pressed, and the two counters at the bottom left give the same one when a diamon
 **Three positions, and only two are the game's.** `position` is the cell, `shownPosition` eases towards it
 once a tick and is read by the logic too (collecting, the beams' hit tests, the elevator snap, the
 sort), and the *drawn* position (`getDrawnPosition`, `Object::updateGlide`) is the shown one evened out
-into a steady pace while an object walks step after step. Nothing but drawing may read the drawn one:
+into a steady pace while an object walks step after step. What an elevator carries is drawn along with it
+(`Object::rideElevator`) rather than at a pace of its own. Nothing but drawing may read the drawn one:
 `Object::render`'s translation, `Pin::getScreenPosition` for the wires, the beam emitters' and the hint's
 undoing of that translation, a beam as drawn (each traced point keeps its place relative to the objects
 it took its x and y from, `BeamAnchor` and `Level::getDrawnBeam`), the collect flight's start and target, and the particles an object
-throws off where it is drawn (its debris when destroyed, a bomb's smoke and blast, the enemy's cloud). A draw that pairs the object's
+throws off where it is drawn (its debris when destroyed, a bomb's smoke and blast, the enemy's cloud, a
+cannon's smoke, a sleeping character's Zs). A draw that pairs the object's
 translation with a shown position puts the two a fraction of a cell apart for as long as a walk lasts.
 
 **A collected item flies to whoever took it**, instead of going out where it lay. `Object::render` has a
