@@ -2631,7 +2631,15 @@ void Level::renderToxicEffect()
 			}
 		}
 	}
-	Renderer::inst().quads(RenderState(engine.getFrameCopyRef(bufferID), BM_NORMAL), &vertices[0], static_cast<uint>(vertices.size()));
+
+	// In the screen's own coordinates, as the copy is: the camera shake is in
+	// the copy already, and under the level's transform it would be added to
+	// the haze a second time.
+	Renderer& renderer = Renderer::inst();
+	renderer.push();
+	renderer.loadIdentity();
+	renderer.quads(RenderState(engine.getFrameCopyRef(bufferID), BM_NORMAL), &vertices[0], static_cast<uint>(vertices.size()));
+	renderer.pop();
 }
 
 void Level::invalidate()
