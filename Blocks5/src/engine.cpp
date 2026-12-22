@@ -763,18 +763,22 @@ bool Engine::init(const std::string& windowCaption,
 	// is all four queued buffers hold. The effects are single nodes, never
 	// rescheduled.
 	//
-	// QUEUE_LOOKAHEAD is Emscripten's (read out of emsdk 6.0.8) and may move,
-	// so the value is read back and the log line says whether it took.
+	// The 0.1 s is a constant the build folds into its scheduler, which takes
+	// another lookahead as an argument its own callers leave out. Every one of
+	// them goes through AL, so a wrapper there puts it in. All of it is
+	// Emscripten's (read out of emsdk 7.0.4) and may move, which the log says.
 	const double WEB_AUDIO_LOOKAHEAD = 0.5;
-	const double lookahead = EM_ASM_DOUBLE(
+	const int lookaheadRaised = EM_ASM_INT(
 	{
-		if(typeof AL === 'undefined' || typeof AL.QUEUE_LOOKAHEAD !== 'number') return -1.0;
-		AL.QUEUE_LOOKAHEAD = $0;
-		return AL.QUEUE_LOOKAHEAD;
+		if(typeof AL === 'undefined' || typeof AL.scheduleSourceAudio !== 'function') return 0;
+		const schedule = AL.scheduleSourceAudio;
+		const seconds = $0;
+		AL.scheduleSourceAudio = (source, lookahead) => schedule(source, lookahead || seconds);
+		return 1;
 	}, WEB_AUDIO_LOOKAHEAD);
 
-	if(lookahead < 0.0) printfLog("+ WARNING: No AL.QUEUE_LOOKAHEAD to raise - the music will break up on a long frame.\n");
-	else printfLog("  Web Audio lookahead: %.0f ms\n", lookahead * 1000.0);
+	if(!lookaheadRaised) printfLog("+ WARNING: No AL.scheduleSourceAudio to wrap - the music will break up on a long frame.\n");
+	else printfLog("  Web Audio lookahead: %.0f ms\n", WEB_AUDIO_LOOKAHEAD * 1000.0);
 #endif
 
 	// Headroom for the mix. The individual sources stay as they are - only the
@@ -2972,9 +2976,9 @@ void Engine::drawPerformance()
 	// exactly one (the SDL_Delay at the foot of mainLoop) and timer
 	// granularity alone trips a one-tick threshold: 277 of 512 menu frames,
 	// none dropped. slow: counts work over one tick. stall: counts work over
-	// 500 ms, what Emscripten's OpenAL schedules ahead (AL.QUEUE_LOOKAHEAD,
-	// raised in init()), a hole in the music in the browser only. The line
-	// fits at its widest: 633 px of 640 under -flushall on a slow machine.
+	// 500 ms, what Emscripten's OpenAL schedules ahead (raised in init()), a
+	// hole in the music in the browser only. The line fits at its widest:
+	// 633 px of 640 under -flushall on a slow machine.
 	const float budget = static_cast<float>(logicRate);
 	char line[160];
 	snprintf(line, sizeof(line),
