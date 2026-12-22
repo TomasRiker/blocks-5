@@ -139,11 +139,15 @@ window.addEventListener('keydown', function (e) {
   Module['b5_resumeAudio'] = resume;
 })();
 
-// Whether Escape is the page's while fullscreen, and whether the last one
-// pressed came from a keyboard (b5_lockEscape further down).
+// Whether Escape is the page's while fullscreen, and what is known of the
+// last one pressed (b5_lockEscape further down).
 var escapeLockAsked = false;
 var escapeLocked = false;
 var escapeTrusted = false;
+var escapeLockedAtPress = false;
+var escapeAt = -1e9;
+var escapeSpent = false;
+var exitingByGame = false;
 
 // Fullscreen goes on the root element, never on the canvas: only the
 // fullscreen element and its descendants are painted, and the on-screen pad
@@ -180,7 +184,9 @@ Module['b5_setFullscreen'] = function (on) {
     }
     var exit = document.exitFullscreen || document.webkitExitFullscreen;
     if (!exit) return false;
-    exit.call(document);
+    exitingByGame = true;
+    var q = exit.call(document);
+    if (q && q['catch']) q['catch'](function () {});
     return true;
   } catch (e) { return false; }
 };
@@ -597,6 +603,9 @@ Module['b5_toggleFullscreen'] = function () {
 // (Engine::takeEscapeForFullScreen, window.md). Chromium has the Keyboard
 // Lock, Firefox and Safari the fullscreen request's keyboardLock option; each
 // wants a long Escape for its own exit then. Every failure is swallowed.
+// escapeLockAsked is not cleared on the way out: that event arrives a frame
+// late and could clear a new request's answer. b5_setFullscreen sets it
+// afresh before every request.
 Module['b5_lockEscape'] = function () {
   var k = navigator.keyboard;
   if (Module['b5_isFullscreen']()) {
@@ -608,16 +617,26 @@ Module['b5_lockEscape'] = function () {
     } catch (e) {}
   } else {
     escapeLocked = false;
-    escapeLockAsked = false;
+    // A browser that knows the option may still refuse the lock and leave
+    // on a short Escape, the one the game is about to see. An exit the game
+    // did not ask for this soon after a press is taken for that.
+    if (!exitingByGame && escapeTrusted && escapeLockedAtPress &&
+        performance.now() - escapeAt < 250) escapeSpent = true;
+    exitingByGame = false;
     try { if (k && k.unlock) k.unlock(); } catch (e) {}
   }
 };
+document.addEventListener('fullscreenchange', Module['b5_lockEscape']);
+document.addEventListener('webkitfullscreenchange', Module['b5_lockEscape']);
 
-// Whether the Escape the engine is handling should leave the fullscreen:
-// only a keyboard's, since the pad's Esc is a synthetic key a phone player
-// presses for the game, and only where the browser handed it over.
+// Whether the Escape the engine is handling is the fullscreen's: it leaves
+// the fullscreen, or already has. Only a keyboard's, since the pad's Esc is
+// a synthetic key a phone player presses for the game, and only where the
+// browser handed it over.
 Module['b5_escapeLeavesFullscreen'] = function () {
-  return escapeLocked && escapeTrusted && Module['b5_isFullscreen']();
+  if (!escapeTrusted) return false;
+  if (escapeSpent) { escapeSpent = false; return true; }
+  return escapeLocked && Module['b5_isFullscreen']();
 };
 
 // Where Escape is not locked, the browser's exit takes it, and the game is
@@ -627,7 +646,13 @@ Module['b5_escapeLeavesFullscreen'] = function () {
 window.addEventListener('keydown', function (e) {
   if (e.key !== 'Escape') return;
   escapeTrusted = e.isTrusted;
-  if (!e.isTrusted || !Module['b5_isFullscreen']()) return;
+  if (!e.isTrusted) return;
+  if (!e.repeat) {
+    escapeSpent = false;
+    escapeLockedAtPress = escapeLocked;
+    escapeAt = performance.now();
+  }
+  if (!Module['b5_isFullscreen']()) return;
   if (escapeLocked) { e.preventDefault(); return; }
   var sheet = document.getElementById('b5_sheet');
   if (!(sheet && sheet.contains(e.target))) e.stopPropagation();
@@ -681,8 +706,6 @@ Module['postRun'].push(function () {
     document.addEventListener('webkitfullscreenchange', Module['b5_fitCanvas']);
     document.addEventListener('fullscreenchange', Module['b5_lockOrientation']);
     document.addEventListener('webkitfullscreenchange', Module['b5_lockOrientation']);
-    document.addEventListener('fullscreenchange', Module['b5_lockEscape']);
-    document.addEventListener('webkitfullscreenchange', Module['b5_lockEscape']);
     Module['b5_fitCanvas']();
   }
 
