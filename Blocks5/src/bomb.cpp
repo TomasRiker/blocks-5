@@ -74,6 +74,7 @@ void Bomb::onUpdate()
 				disappear(0.2f);
 				level.addCameraShake(1.0f);
 				level.addFlash(2.0f);
+				level.addShockWave(getDrawnPositionInPixels() + Vec2i(8, 8));
 				Engine::inst().playSound("explosion.ogg", false, 0.15f, 100);
 
 				// The bomb's own debris needs a block of its own: the loop

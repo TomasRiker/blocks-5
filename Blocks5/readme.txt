@@ -112,10 +112,10 @@ Changelog
 
           - Drag a character with the mouse to walk it somewhere, and click
             something it stands next to, such as a switch, to work it. Collected
-            items fly to whoever took them, switches light up when thrown, and
-            hint notes are sheets of paper that unroll with a rustle and go away
-            with a click or Space. Ending a pause with a key or a click does
-            nothing else.
+            items fly to whoever took them, switches light up when thrown,
+            explosions send a ripple through the picture, and hint notes are
+            sheets of paper that unroll with a rustle and go away with a click
+            or Space. Ending a pause with a key or a click does nothing else.
 
           - The help and all messages name the keys you actually chose. In the
             level editor, Ctrl+Z now undoes and Ctrl+Y redoes on any keyboard,
