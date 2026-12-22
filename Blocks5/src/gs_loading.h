@@ -8,6 +8,7 @@
 
 class Font;
 class Texture;
+class ParticleSystem;
 
 class GS_Loading : public GameState
 {
@@ -23,17 +24,26 @@ public:
 	void onLoseFocus();
 
 private:
+	void playIntroSounds();
+	void updateBomb();
+	void explode();
+	void updateStar(int tick);
 	void loadGraphics();
 	void loadSounds();
 
 	Engine& engine;
 	Font* p_font;
 	Texture* p_logo;
+	Texture* p_sprites;
+	ParticleSystem* p_particleSystem;       // 0 where the intro falls away
+	ParticleSystem* p_fireParticleSystem;   // drawn additively, as a level's
 	int time;
 	int load;
 	bool soundPlayed;
 	float logoSize;
 	float logoSizeVel;
+	float cameraShake;
+	float flash;
 #ifdef __EMSCRIPTEN__
 	bool waitingForClick;   // the browser blocks audio until the first gesture
 	int waitTime;           // wait time in ms, drives the pulsing too

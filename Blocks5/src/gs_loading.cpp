@@ -4,7 +4,10 @@
 #include "font.h"
 #include "texture.h"
 #include "sound.h"
+#include "soundinstance.h"
 #include "gui.h"
+#include "level.h"
+#include "particlesystem.h"
 #include "cf_all.h"
 #ifdef __EMSCRIPTEN__
 #include "web_audio.h"
@@ -16,10 +19,101 @@
 static const int HINT_GAP = 16;
 #endif
 
+// The intro: a lit bomb on black that blows up as the jingle starts and leaves
+// a burning star, out of which the logo springs. Bomb, fire and smoke are the
+// default skin's own pictures.
+static const int BLAST_TIME = 1000;
+
+// The middle of the star, in pixels of the screen, and where the bomb stands.
+static const Vec2f STAR_CENTER(320.0f, 214.0f);
+
+// The star's outline round that middle, tips and notches in turn: the angle in
+// degrees, clockwise from the right, and the distance in pixels.
+static const int NUM_STAR_POINTS = 22;
+static const float STAR_OUTLINE[NUM_STAR_POINTS][2] =
+{
+	{  8.0f, 228.0f}, { 28.0f, 133.0f}, { 40.0f, 222.0f}, { 56.0f, 135.0f},
+	{ 68.0f, 276.0f}, { 92.0f, 133.0f}, {120.0f, 268.0f}, {124.0f, 105.0f},
+	{150.0f, 267.0f}, {158.0f, 104.0f}, {186.0f, 253.0f}, {194.0f,  98.0f},
+	{214.0f, 198.0f}, {232.0f, 104.0f}, {244.0f, 252.0f}, {270.0f, 101.0f},
+	{282.0f, 182.0f}, {294.0f, 110.0f}, {312.0f, 251.0f}, {330.0f, 136.0f},
+	{344.0f, 246.0f}, {356.0f, 123.0f}
+};
+
+// The star is fire for as long as it stands: at first the blast's own, which
+// lives until the burning that follows has taken over. Together 5400 particles
+// at most, where the fullest level of the campaign reaches 4506.
+static const int BURST_TICKS = 5;
+static const int BURST_PER_TICK = 650;
+static const int BURN_START = 12;
+static const int BURN_PER_TICK = 110;
+
+// How far out in the star the fire gathers: 0.5 spreads it evenly.
+static const float OUTWARD = 0.45f;
+
+// A random place in the star, from its middle, rather out in the rays than in
+// the middle, which the logo covers. *p_room is how far it lies from the
+// outline, so that the fire there can be small enough to keep the rays sharp.
+static Vec2f randomPlaceInStar(float* p_room)
+{
+	static Vec2f points[NUM_STAR_POINTS];
+	static float areaUpTo[NUM_STAR_POINTS];
+	static bool prepared = false;
+	if(!prepared)
+	{
+		prepared = true;
+		for(int i = 0; i < NUM_STAR_POINTS; i++)
+		{
+			const float angle = STAR_OUTLINE[i][0] * 3.14159265f / 180.0f;
+			points[i] = STAR_OUTLINE[i][1] * Vec2f(cosf(angle), sinf(angle));
+		}
+
+		float area = 0.0f;
+		for(int i = 0; i < NUM_STAR_POINTS; i++)
+		{
+			const Vec2f& a = points[i];
+			const Vec2f& b = points[(i + 1) % NUM_STAR_POINTS];
+			area += a.x * b.y - a.y * b.x;
+			areaUpTo[i] = area;
+		}
+	}
+
+	// Each side of the outline makes a triangle with the middle; one is picked
+	// by its share of the area.
+	const float pick = random(0.0f, areaUpTo[NUM_STAR_POINTS - 1]);
+	int side = 0;
+	while(side < NUM_STAR_POINTS - 1 && pick > areaUpTo[side]) side++;
+
+	const float along = random(0.0f, 1.0f);
+	const Vec2f place = powf(random(0.0f, 1.0f), OUTWARD) *
+						((1.0f - along) * points[side] + along * points[(side + 1) % NUM_STAR_POINTS]);
+
+	// The nearest side is its own or, in a ray, the one across.
+	float room = 1000.0f;
+	for(int i = side + NUM_STAR_POINTS - 1; i <= side + NUM_STAR_POINTS + 1; i++)
+	{
+		const Vec2f& a = points[i % NUM_STAR_POINTS];
+		const Vec2f d = points[(i + 1) % NUM_STAR_POINTS] - a;
+		const Vec2f q = place - a;
+		room = min(room, fabsf(d.x * q.y - d.y * q.x) / d.length());
+	}
+	*p_room = room;
+	return place;
+}
+
+// A flame that fits where it burns, as a share of the 16 pixel picture.
+static float fireSize(float room)
+{
+	return clamp(room / 10.0f + 0.35f, 0.4f, 1.0f);
+}
+
 GS_Loading::GS_Loading() : GameState("GS_Loading"), engine(Engine::inst())
 {
 	p_font = 0;
 	p_logo = 0;
+	p_sprites = 0;
+	p_particleSystem = 0;
+	p_fireParticleSystem = 0;
 }
 
 GS_Loading::~GS_Loading()
@@ -75,6 +169,30 @@ void GS_Loading::onRender()
 		return;
 	}
 #endif
+
+	if(p_particleSystem)
+	{
+		// Bomb and star shake as a level does, the logo stands still.
+		const float phase = 0.075f * static_cast<float>(time);
+		renderer.push();
+		renderer.translate(truncf(sinf(phase) * cameraShake), truncf(cosf(phase) * 5.0f * cameraShake));
+
+		if(time < BLAST_TIME)
+		{
+			// The lit bomb's four pictures, six ticks each, as Bomb shows them.
+			const int frame = ((BLAST_TIME - time) / 120) % 4;
+			engine.renderSprite(p_sprites, STAR_CENTER - Vec2f(8.0f, 8.0f), Vec2i(32 + 32 * frame, 160), Vec2i(16, 16), Vec4f(1.0f));
+		}
+
+		const float fraction = engine.getTickFraction();
+		renderer.setBlend(BM_ADDITIVE);
+		p_fireParticleSystem->render(fraction);
+		renderer.setBlend(BM_NORMAL);
+		p_particleSystem->render(fraction);
+		renderer.pop();
+
+		if(flash > 0.0f) renderer.rect(Vec2f(0.0f, 0.0f), Vec2f(640.0f, 480.0f), Vec4f(1.0f, 1.0f, 1.0f, min(0.5f, flash)));
+	}
 
 	renderer.push();
 	renderer.loadIdentity();
@@ -153,7 +271,22 @@ void GS_Loading::onUpdate()
 	// report theirs; the logo, the jingle and the loading line hang off it.
 	engine.sceneTick = static_cast<uint>(time);
 
-	if(time >= 1000)
+	if(p_particleSystem)
+	{
+		if(time < BLAST_TIME) updateBomb();
+		else
+		{
+			if(time == BLAST_TIME) explode();
+			updateStar((time - BLAST_TIME) / 20);
+		}
+
+		cameraShake = max(0.0f, cameraShake - 0.02f);
+		flash = flash < 1.0f / 256.0f ? 0.0f : 0.8f * flash;
+		p_particleSystem->update();
+		p_fireParticleSystem->update();
+	}
+
+	if(time >= BLAST_TIME)
 	{
 		if(!soundPlayed)
 		{
@@ -163,10 +296,10 @@ void GS_Loading::onUpdate()
 			// it waits until 2000 and gives up, or the jingle would fire
 			// only as the menu comes up.
 			const bool ready = !WebAudio::isSuspended();
-			if(ready) engine.playSound("logo.ogg");
+			if(ready) playIntroSounds();
 			if(ready || time >= 2000) soundPlayed = true;
 #else
-			engine.playSound("logo.ogg");
+			playIntroSounds();
 			soundPlayed = true;
 #endif
 		}
@@ -210,12 +343,29 @@ void GS_Loading::onEnter(const ParameterBlock& context)
 	{
 		p_logo = Manager<Texture>::inst().request("logo.png", Texture::WM_CLAMP | Texture::NEVER_PACK);
 		Manager<Sound>::inst().request("logo.ogg");
+		Manager<Sound>::inst().request("explosion.ogg");
+	}
+
+	// Without the bomb's pictures the logo comes out of plain black.
+	if(p_logo)
+	{
+		p_sprites = Manager<Texture>::inst().request(Level::getDefaultSkinFilename(Level::SKIN_SPRITES));
+		Texture* p_particleSprites = Manager<Texture>::inst().request(Level::getDefaultSkinFilename(Level::SKIN_PARTICLES));
+		if(p_sprites && p_particleSprites)
+		{
+			p_particleSystem = new ParticleSystem(p_particleSprites);
+			p_fireParticleSystem = new ParticleSystem(p_particleSprites);
+		}
+		if(p_particleSprites) p_particleSprites->release();
 	}
 
 	if(p_logo) time = 0;
 	else time = 3000;
+	engine.sceneTick = static_cast<uint>(time);
 	logoSize = 0.0f;
 	logoSizeVel = 0.0f;
+	cameraShake = 0.0f;
+	flash = 0.0f;
 	load = 0;
 
 	// Without a logo time is already past the jingle's threshold, and the
@@ -237,6 +387,16 @@ void GS_Loading::onLeave(const ParameterBlock& context)
 		p_logo->release();
 		p_logo = 0;
 	}
+
+	delete p_particleSystem;
+	delete p_fireParticleSystem;
+	p_particleSystem = 0;
+	p_fireParticleSystem = 0;
+	if(p_sprites)
+	{
+		p_sprites->release();
+		p_sprites = 0;
+	}
 }
 
 void GS_Loading::onGetFocus()
@@ -245,6 +405,139 @@ void GS_Loading::onGetFocus()
 
 void GS_Loading::onLoseFocus()
 {
+}
+
+// The jingle, and the blast under it at half volume.
+void GS_Loading::playIntroSounds()
+{
+	engine.playSound("logo.ogg");
+	if(p_particleSystem)
+	{
+		SoundInstance* p_inst = engine.playSound("explosion.ogg");
+		if(p_inst) p_inst->setVolume(0.5f);
+	}
+}
+
+// The fuse's smoke, as Bomb::onUpdate makes it.
+void GS_Loading::updateBomb()
+{
+	const float c = static_cast<float>(BLAST_TIME - time) / 3000.0f;
+	ParticleSystem::Particle p;
+	p.lifetime = 100;
+	p.damping = 0.99f;
+	p.gravity = 0.005f;
+	p.positionOnTexture = Vec2b(0, 0);
+	p.sizeOnTexture = Vec2b(16, 16);
+	p.position = STAR_CENTER + Vec2f(3.0f, -4.0f);
+	p.velocity = Vec2f(random(-0.5f, 0.5f), -1.0f);
+	p.color = Vec4f(c, c, c, 0.2f);
+	p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -0.2f / p.lifetime);
+	p.rotation = random(0.0f, 10.0f);
+	p.deltaRotation = random(-0.1f, 0.1f);
+	p.size = random(0.3f, 0.5f);
+	p.deltaSize = random(0.01f, 0.05f);
+	p_particleSystem->addParticle(p);
+}
+
+// What a bomb's blast is besides its fire: the shake, the flash and the wave.
+void GS_Loading::explode()
+{
+	cameraShake = 1.0f;
+	flash = 2.0f;
+
+	for(int i = 0; i < 500; i++)
+	{
+		ParticleSystem::Particle p;
+		p.lifetime = 100;
+		p.damping = 0.99f;
+		p.positionOnTexture = Vec2b(0, 0);
+		p.sizeOnTexture = Vec2b(16, 16);
+		p.position = STAR_CENTER;
+		const float r = random(0.0f, 6.283f);
+		p.velocity = random(13.0f, 15.0f) * Vec2f(sinf(r), cosf(r));
+		p.color = Vec4f(1.0f, 1.0f, 1.0f, 0.2f);
+		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -0.2f / p.lifetime);
+		p.rotation = random(0.0f, 10.0f);
+		p.deltaRotation = random(-0.1f, 0.1f);
+		p.size = random(0.3f, 0.5f);
+		p.deltaSize = random(0.01f, 0.05f);
+		p_particleSystem->addParticle(p);
+	}
+}
+
+// The star's fire, tick by tick since the blast.
+void GS_Loading::updateStar(int tick)
+{
+	float room;
+	ParticleSystem::Particle p;
+	p.sizeOnTexture = Vec2b(16, 16);
+
+	if(tick < BURST_TICKS)
+	{
+		// Out of the bomb. A fifth of the way each tick, slowed by a fifth
+		// each tick, adds up to the whole way: every spark comes to rest at
+		// its own place in the star.
+		p.damping = 0.8f;
+		p.position = STAR_CENTER;
+		for(int i = 0; i < BURST_PER_TICK; i++)
+		{
+			p.lifetime = static_cast<ushort>(random(60, 150));
+			p.positionOnTexture = Vec2b(32, 0);
+			p.velocity = 0.2f * randomPlaceInStar(&room);
+			p.color = Vec4f(random(0.7f, 1.0f), random(0.6f, 1.0f), 1.0f, random(0.15f, 0.35f));
+			const float dc = -0.45f / p.lifetime;
+			p.deltaColor = Vec4f(dc, dc, dc, -p.color.a / p.lifetime);
+			p.rotation = random(0.0f, 10.0f);
+			p.deltaRotation = random(-0.025f, 0.025f);
+			p.size = random(0.7f, 1.0f) * fireSize(room);
+			p.deltaSize = random(0.001f, 0.004f);
+			if(i % 3) p_particleSystem->addParticle(p);
+			else p_fireParticleSystem->addParticle(p);
+		}
+
+		// the hot middle
+		for(int i = 0; i < BURST_PER_TICK / 3; i++)
+		{
+			p.lifetime = static_cast<ushort>(random(60, 120));
+			p.positionOnTexture = Vec2b(64, 0);
+			p.velocity = 0.2f * random(0.2f, 0.7f) * randomPlaceInStar(&room);
+			p.color = Vec4f(random(0.75f, 1.0f), random(0.5f, 0.8f), random(0.05f, 0.3f), 0.18f);
+			p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
+			p.rotation = random(0.0f, 10.0f);
+			p.deltaRotation = random(-0.05f, 0.05f);
+			p.size = random(0.6f, 1.1f);
+			p.deltaSize = random(0.002f, 0.006f);
+			p_fireParticleSystem->addParticle(p);
+		}
+	}
+
+	if(tick > BURN_START)
+	{
+		// And it goes on burning: flames, and over them a glow that is yellow
+		// in the middle and orange at the tips.
+		p.damping = 0.98f;
+		for(int i = 0; i < BURN_PER_TICK; i++)
+		{
+			const bool glow = i % 3 == 0;
+			const Vec2f place = randomPlaceInStar(&room);
+			const float out = min(1.0f, place.length() / 230.0f);
+			p.lifetime = static_cast<ushort>(random(30, 70));
+			p.gravity = -0.004f;
+			p.positionOnTexture = glow ? Vec2b(64, 0) : Vec2b(32, 0);
+			p.position = STAR_CENTER + place;
+			p.velocity = 0.0016f * place + Vec2f(random(-0.08f, 0.08f), random(-0.12f, 0.04f));
+			p.color = glow ? Vec4f(1.0f, 0.75f - 0.38f * out, 0.25f * (1.0f - out), 0.35f)
+						   : Vec4f(random(0.8f, 1.0f), random(0.6f, 1.0f), 1.0f, random(0.25f, 0.5f));
+			const float dc = glow ? 0.0f : -0.5f / p.lifetime;
+			p.deltaColor = Vec4f(dc, dc, dc, -p.color.a / p.lifetime);
+			p.rotation = random(0.0f, 10.0f);
+			p.deltaRotation = random(-0.03f, 0.03f);
+			p.size = random(0.7f, 1.0f) * fireSize(room);
+			p.deltaSize = random(0.0f, 0.004f);
+			if(glow || i % 3 == 1) p_fireParticleSystem->addParticle(p);
+			else p_particleSystem->addParticle(p);
+		}
+	}
 }
 
 void GS_Loading::loadGraphics()
