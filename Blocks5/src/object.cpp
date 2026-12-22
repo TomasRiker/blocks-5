@@ -673,16 +673,20 @@ void Object::collectBy(Player* p_player)
 }
 
 // The 6 px in Object::update can miss: a player who turns off the cell within
-// two ticks of stepping onto it cuts the corner, and his eased position never
+// three ticks of stepping onto it cuts the corner, and his eased position never
 // comes that close. So the last player on the cell is followed after he leaves
-// it, and once his eased position moves away again with the item still lying,
-// the approach is over and he takes it. Up to that tick nothing differs from
-// the 6 px alone, which is why this waits rather than taking at the step off
-// the cell: on an elevator the easing is slow enough for the 6 px to come a
-// tick after the player has left. A player's eased position heads straight for
-// his cell, so the distance shrinks and then grows, and the first tick it grows
-// is the end. Not an enemy: it is collectable so that it eats whoever comes
-// near, and walking past one is no item left lying.
+// it, and once his eased position can come no nearer with the item still lying,
+// he takes it. Up to that tick nothing differs from the 6 px alone, which is
+// why this waits rather than taking at the step off the cell: on an elevator
+// the easing is slow enough for the 6 px to come a tick after he has left.
+//
+// The eased position heads straight for his cell. Either it goes past the item,
+// and the distance grows again, or it stops short, his cell being the nearest
+// point of the way: on a row of elevators it trails by more than a cell, and he
+// can step onto the item and back again before it has come as far as either.
+//
+// Not an enemy: it is collectable so that it eats whoever comes near, and
+// walking past one is no item left lying.
 void Object::takeFromPasser()
 {
 	if(type == "Enemy") return;
@@ -721,8 +725,11 @@ void Object::takeFromPasser()
 		return;
 	}
 
-	const float distSq = (p_passer->shownPosition - shownPosition).lengthSq();
-	if(distSq <= passerDistSq)
+	const Vec2f toItem = shownPosition - p_passer->shownPosition;
+	const Vec2f toCell = Vec2f(p_passer->position) - p_passer->shownPosition;
+	const bool stopsShort = (toCell ^ toItem) >= toCell.lengthSq();
+	const float distSq = toItem.lengthSq();
+	if(distSq <= passerDistSq && !stopsShort)
 	{
 		passerDistSq = distSq;
 		return;
@@ -1281,6 +1288,10 @@ void Object::teleportTo(const Vec2i& position)
 
 	teleporting = 0.02f;
 	teleportingTo = position;
+
+	// Or a player still followed from this cell would take it from where it
+	// comes out (takeFromPasser).
+	passerUID = 0;
 
 	// While teleporting the object has to be in front of all the others.
 	oldDepth = depth;
