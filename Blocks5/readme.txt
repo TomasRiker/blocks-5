@@ -69,8 +69,8 @@ under Blocks5/libs with its own COPYING file.
 
 The others are used under permissive licenses, and are named here with thanks
 to the people who wrote them: zlib and TinyXML (zlib license), libogg and
-libvorbis (BSD), the Mersenne Twister (BSD), and minih264, minimp4, stb_image
-and sigslot (public domain).
+libvorbis (BSD), the Mersenne Twister and StackWalker (BSD), and minih264,
+minimp4, stb_image and sigslot (public domain).
 
 
 Changelog
@@ -102,18 +102,19 @@ Changelog
             since about 2005 - and says so at the start if there is none; on
             Windows that usually means a graphics driver is missing.
 
-          - Movement is smooth on any screen: the game draws a picture for
-            every refresh of the monitor, and characters walk at an even pace.
-            The game itself runs at the same speed as before, and key presses
-            take effect no later.
+          - Movement is smooth on any screen: the game draws in step with the
+            monitor rather than 50 times a second, and characters walk at an
+            even pace. The game itself runs at the same speed as before, and key
+            presses take effect no later.
 
           - Drag a character with the mouse to walk it somewhere, and click
             something it stands next to, such as a switch, to work it. Collected
             items fly to whoever took them, switches light up when thrown, hint
             notes are sheets of paper that unroll with a rustle and go away
             with a click or Space, and restarting a level under the CRT filter
-            rewinds the tape, for as long as the CRT settings say. Ending a
-            pause with a key or a click does nothing else.
+            rewinds the tape, for as long as the CRT settings say. Quitting
+            under it shrinks the picture to a fading dot, as old monitors did.
+            Ending a pause with a key or a click does nothing else.
 
           - The help and all messages name the keys you actually chose. In the
             level editor, Ctrl+Z now undoes and Ctrl+Y redoes on any keyboard,
@@ -127,9 +128,9 @@ Changelog
           - The game starts in the language of your system, and the credits can
             be watched from the main menu.
 
-          - The music of the menu and the editors has a volume of its own in
-            the options, and picks up where it left off rather than starting
-            over each time.
+          - Levels 3, 16 and 28 have a new piece of music. The music of the menu
+            and the editors has a volume of its own in the options, and picks up
+            where it left off rather than starting over each time.
 
           - The options can be opened in the level editor too: its menu and
             the game's show Options, Help and Quit as round buttons, as the
@@ -151,7 +152,8 @@ Changelog
           - Well over a hundred fixes. Damaged or foreign levels, campaigns,
             skins and music no longer crash or freeze the game, and a missing
             skin or piece of music is reported instead of passing in silence.
-            On a slow computer, no quick key press gets lost any more.
+            On a slow computer, no quick key press gets lost any more, and an
+            item no longer stays behind when a character turns away quickly.
 
 1.1.2 ... - Joystick hats can now be used to play the game.
 
