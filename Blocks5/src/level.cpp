@@ -57,11 +57,13 @@ const int LIGHT_OPEN_TICKS = 63;
 // how far it runs, how far it moves what is under it at the start (it fades to
 // nothing), and how far it reaches to either side of its radius, all in
 // pixels. A strength over two thirds of the width would fold the picture over
-// itself.
+// itself, which renderShockWaves() keeps from happening by bending it less.
 const int SHOCK_WAVE_TICKS = 32;
 const float SHOCK_WAVE_RADIUS = 120.0f;
 const float SHOCK_WAVE_STRENGTH = 14.0f;
 const float SHOCK_WAVE_WIDTH = 28.0f;
+// How much the bend may change per pixel. At 1 the picture would fold.
+const float SHOCK_WAVE_STEEPEST = 0.95f;
 
 Level::Level()
 {
@@ -2690,12 +2692,13 @@ void Level::renderShockWaves(const Vec2i& offset,
 					  min(400.0f, static_cast<float>(480 - offset.y)) - 0.5f);
 
 	// How far every corner of the grid reads from its own place. All waves
-	// add up in one grid, so a chain of bombs costs one copy of the frame.
+	// share one grid, so a chain of bombs costs one copy of the frame.
 	const int CELL = 8;
 	const int COLUMNS = 640 / CELL;
 	const int ROWS = 400 / CELL;
 	static Vec2f position[COLUMNS + 1][ROWS + 1];
 	static Vec2f shift[COLUMNS + 1][ROWS + 1];
+	static float weight[COLUMNS + 1][ROWS + 1];
 	for(int x = 0; x <= COLUMNS; x++)
 	{
 		for(int y = 0; y <= ROWS; y++)
@@ -2703,6 +2706,7 @@ void Level::renderShockWaves(const Vec2i& offset,
 			position[x][y] = Vec2f(clamp(static_cast<float>(x * CELL), lower.x, upper.x),
 								   clamp(static_cast<float>(y * CELL), lower.y, upper.y));
 			shift[x][y] = Vec2f(0.0f, 0.0f);
+			weight[x][y] = 0.0f;
 		}
 	}
 
@@ -2726,10 +2730,54 @@ void Level::renderShockWaves(const Vec2i& offset,
 				// What is under the ring is pushed outwards, so a corner reads
 				// from nearer the center, but never from past it.
 				const float bump = (1.0f - across * across) * (1.0f - across * across);
-				shift[x][y] -= away * (min(strength * bump, 0.5f * distance) / distance);
+				const float push = min(strength * bump, 0.5f * distance);
+				shift[x][y] -= away * (push * push / distance);
+				weight[x][y] += push;
 			}
 		}
 	}
+
+	// The waves' average, each weighted by its own push: bombs side by side
+	// bend the picture as one does, where their sum would tear it to pieces.
+	for(int x = 0; x <= COLUMNS; x++)
+	{
+		for(int y = 0; y <= ROWS; y++)
+		{
+			const Vec2f& p = position[x][y];
+			Vec2f& s = shift[x][y];
+			if(weight[x][y] > 0.0f) s = s / weight[x][y];
+
+			// Half the way to the edge at most: the picture is stretched
+			// there rather than read from outside.
+			s.x = clamp(s.x, 0.5f * (lower.x - p.x), 0.5f * (upper.x - p.x));
+			s.y = clamp(s.y, 0.5f * (lower.y - p.y), 0.5f * (upper.y - p.y));
+		}
+	}
+
+	// Rings that run into each other can still push so differently from one
+	// corner to the next that the picture folds over itself. A triangle keeps
+	// its side up as long as the shift changes by less than the distance, so
+	// the steepest one of the grid says how much of the bend is drawn. One
+	// bomb never gets there.
+	float steepest = 0.0f;
+	for(int x = 0; x < COLUMNS; x++)
+	{
+		for(int y = 0; y < ROWS; y++)
+		{
+			const float width = position[x + 1][y].x - position[x][y].x;
+			const float height = position[x][y + 1].y - position[x][y].y;
+			if(width <= 0.0f || height <= 0.0f) continue;
+
+			// The two triangles the renderer splits a quad into
+			const Vec2f top = (shift[x + 1][y] - shift[x][y]) / width;
+			const Vec2f right = (shift[x + 1][y + 1] - shift[x + 1][y]) / height;
+			const Vec2f bottom = (shift[x + 1][y + 1] - shift[x][y + 1]) / width;
+			const Vec2f left = (shift[x][y + 1] - shift[x][y]) / height;
+			steepest = max(steepest, max(top.lengthSq() + right.lengthSq(), bottom.lengthSq() + left.lengthSq()));
+		}
+	}
+	steepest = sqrtf(steepest);
+	const float bend = steepest > SHOCK_WAVE_STEEPEST ? SHOCK_WAVE_STEEPEST / steepest : 1.0f;
 
 	// Copied with everything queued so far, and with the shake already in it.
 	engine.captureFrame(bufferID);
@@ -2748,13 +2796,8 @@ void Level::renderShockWaves(const Vec2i& offset,
 			for(int k = 0; k < 4; k++)
 			{
 				const Vec2f& p = position[cx[k]][cy[k]];
-				Vec2f s = shift[cx[k]][cy[k]];
+				const Vec2f s = shift[cx[k]][cy[k]] * bend;
 				if(s.x != 0.0f || s.y != 0.0f) moved = true;
-
-				// Half the way to the edge at most: the picture is squeezed
-				// there rather than read from outside.
-				s.x = clamp(s.x, 0.5f * (lower.x - p.x), 0.5f * (upper.x - p.x));
-				s.y = clamp(s.y, 0.5f * (lower.y - p.y), 0.5f * (upper.y - p.y));
 
 				// The grid shakes with the level, and the copy is of the
 				// screen, so where to read is where the level's transform puts
