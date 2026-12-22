@@ -608,9 +608,10 @@ private:
 	float frameWorks[NUM_FRAME_GAPS];
 	uint frameGapCount;
 	float frameGapSum;
-	float refreshPeriod;       // the median gap, 0 = not measured yet
-	double lastCallbackAt;     // emscripten_get_now() at the last animation frame
-	double lastPassAt;         // and at the last one that ran a pass
+	float refreshPeriod;       // what the gaps say, 0 = not measured yet
+	double lastCallbackAt;     // the last animation frame's time
+	double lastPassAt;         // and that of the last one that ran a pass
+	uint framesSkipped;        // animation frames passed over since
 	bool swallowedReturn;      // Alt+Return swallowed: the release too
 	Vec2i windowedSize;        // size that leaving fullscreen falls back to
 	Vec2i windowedPosition;    // ditto for the position
