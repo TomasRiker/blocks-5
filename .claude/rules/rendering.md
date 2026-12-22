@@ -297,6 +297,15 @@ framebuffer. `captureOldImage()` calls `bindFrameBuffer()` first and runs before
 after the ticks that started the transition, so the FBO still holds the last frame shown, which is exactly
 the screen being faded out.
 
+**What bends the picture draws a copy of the frame back through a grid**, and there are two: the toxic
+effect and the explosions' shock waves (`Level::renderShockWaves`). The copy is of the screen, with the
+camera shake in it, so a grid drawn under the level's transform and read in the level's coordinates shows
+the shake twice. The shock waves start at a place in the level, so their grid shakes with it and a corner's
+uv is `Renderer::transformed` of where it reads. What it reads stays on the part of the field that is on the
+screen, since the shake uncovers the background beside the field and the copy holds nothing beyond the
+screen. The waves are drawn after the light and the night vision and before `RL_OVERLAY`, the panel and the
+GUI, so none of those bends.
+
 **A scrolling texture offset is reduced to one period, and that is a phone bug.** `scrollOffset`
 (`util.h`) reduces all five scrollers — the menu's title clouds, the level's rain, snow and clouds, and
 the lava — and `wrapTextureOffset` the three with a wobble added on top, because each scrolls by an offset

@@ -209,6 +209,9 @@ public:
 	void addCameraShake(float value);
 	void addFlash(float value);
 	void addToxic(float value);
+	// A shock wave that bends the picture around a point of the field, given
+	// in the level's pixels. Drawing only: nothing in the game reads it.
+	void addShockWave(const Vec2i& center);
 	void invalidate();
 
 	std::string getSkinFilename(uint index);
@@ -343,6 +346,14 @@ private:
 	std::string musicFilename;
 	uint bufferID;
 	float toxic;
+
+	struct ShockWave
+	{
+		Vec2f center;
+		int age;   // ticks
+	};
+	std::vector<ShockWave> shockWaves;
+
 	uint lightningCounter;
 	Lightning lightning;
 
@@ -352,6 +363,7 @@ private:
 	static bool thunderstormSoundOn;
 
 	void renderToxicEffect();
+	void renderShockWaves(const Vec2i& offset, float fraction);
 	Vec4f lightChangeCover() const;
 };
 

@@ -53,6 +53,16 @@ const char* p_skinFilenames[] = {"tileset.xml", "sprites.png", "particles.png", 
 const int LIGHT_CLOSE_TICKS = 7;
 const int LIGHT_OPEN_TICKS = 63;
 
+// The ring an explosion sends through the picture: how long it lives in ticks,
+// how far it runs, how far it moves what is under it at the start (it fades to
+// nothing), and how far it reaches to either side of its radius, all in
+// pixels. A strength over two thirds of the width would fold the picture over
+// itself.
+const int SHOCK_WAVE_TICKS = 32;
+const float SHOCK_WAVE_RADIUS = 120.0f;
+const float SHOCK_WAVE_STRENGTH = 14.0f;
+const float SHOCK_WAVE_WIDTH = 28.0f;
+
 Level::Level()
 {
 	tickedAt = ~0u;
@@ -218,6 +228,7 @@ void Level::clear()
 	flashJitter = 0.0f;
 	actualFlash = 0.0f;
 	toxic = 0.0f;
+	shockWaves.clear();
 	finished = false;
 	lightningCounter = random(50, 150);
 }
@@ -929,6 +940,11 @@ void Level::render()
 		renderer.setBlend(BM_NORMAL);
 	}
 
+	// The shock waves bend everything up to here. The hint note and the speech
+	// balloons come after, so that they stay readable, and so do the panel and
+	// the GUI, which are drawn over the level.
+	renderShockWaves(offset, fraction);
+
 	// render the layer on which overlays are shown
 	renderObjects(RL_OVERLAY, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
 
@@ -1171,6 +1187,12 @@ void Level::update()
 	{
 		toxic *= 0.95f;
 		if(toxic < 1.0f / 256.0f) toxic = 0.0f;
+	}
+
+	for(uint i = 0; i < shockWaves.size(); )
+	{
+		if(++shockWaves[i].age >= SHOCK_WAVE_TICKS) shockWaves.erase(shockWaves.begin() + i);
+		else i++;
 	}
 
 	// The light changing: the picture takes the new light once a frame has
@@ -2541,6 +2563,14 @@ void Level::addToxic(float value)
 	toxic += value;
 }
 
+void Level::addShockWave(const Vec2i& center)
+{
+	ShockWave wave;
+	wave.center = static_cast<Vec2f>(center);
+	wave.age = 0;
+	shockWaves.push_back(wave);
+}
+
 void Level::renderToxicEffect()
 {
 	static float phase[65][41];
@@ -2632,6 +2662,107 @@ void Level::renderToxicEffect()
 		}
 	}
 	Renderer::inst().quads(RenderState(engine.getFrameCopyRef(bufferID), BM_NORMAL), &vertices[0], static_cast<uint>(vertices.size()));
+}
+
+void Level::renderShockWaves(const Vec2i& offset,
+							 float fraction)
+{
+	if(shockWaves.empty()) return;
+
+	Engine& engine = Engine::inst();
+	Renderer& renderer = Renderer::inst();
+
+	// The part of the field that is on the screen, in the level's own pixels.
+	// The camera shake pushes the field past the edges of the screen and
+	// uncovers the background on the other side, and neither may be drawn into
+	// the picture. Half a pixel in, so that the filter reads nothing beyond.
+	const Vec2f lower(max(0.0f, static_cast<float>(-offset.x)) + 0.5f,
+					  max(0.0f, static_cast<float>(-offset.y)) + 0.5f);
+	const Vec2f upper(min(640.0f, static_cast<float>(640 - offset.x)) - 0.5f,
+					  min(400.0f, static_cast<float>(480 - offset.y)) - 0.5f);
+
+	// How far every corner of the grid reads from its own place. All waves
+	// add up in one grid, so a chain of bombs costs one copy of the frame.
+	const int CELL = 8;
+	const int COLUMNS = 640 / CELL;
+	const int ROWS = 400 / CELL;
+	static Vec2f position[COLUMNS + 1][ROWS + 1];
+	static Vec2f shift[COLUMNS + 1][ROWS + 1];
+	for(int x = 0; x <= COLUMNS; x++)
+	{
+		for(int y = 0; y <= ROWS; y++)
+		{
+			position[x][y] = Vec2f(clamp(static_cast<float>(x * CELL), lower.x, upper.x),
+								   clamp(static_cast<float>(y * CELL), lower.y, upper.y));
+			shift[x][y] = Vec2f(0.0f, 0.0f);
+		}
+	}
+
+	for(std::vector<ShockWave>::const_iterator i = shockWaves.begin(); i != shockWaves.end(); ++i)
+	{
+		// The ring runs out fast and slows down while it fades.
+		const float t = min(1.0f, (static_cast<float>(i->age) + fraction) / static_cast<float>(SHOCK_WAVE_TICKS));
+		const float left = 1.0f - t;
+		const float radius = SHOCK_WAVE_RADIUS * (1.0f - left * left);
+		const float strength = SHOCK_WAVE_STRENGTH * left;
+
+		for(int x = 0; x <= COLUMNS; x++)
+		{
+			for(int y = 0; y <= ROWS; y++)
+			{
+				const Vec2f away = position[x][y] - i->center;
+				const float distance = away.length();
+				const float across = (distance - radius) / SHOCK_WAVE_WIDTH;
+				if(distance < 0.01f || across <= -1.0f || across >= 1.0f) continue;
+
+				// What is under the ring is pushed outwards, so a corner reads
+				// from nearer the center, but never from past it.
+				const float bump = (1.0f - across * across) * (1.0f - across * across);
+				shift[x][y] -= away * (min(strength * bump, 0.5f * distance) / distance);
+			}
+		}
+	}
+
+	// Copied with everything queued so far, and with the shake already in it.
+	engine.captureFrame(bufferID);
+
+	static std::vector<Vertex> vertices;
+	vertices.clear();
+	for(int x = 0; x < COLUMNS; x++)
+	{
+		for(int y = 0; y < ROWS; y++)
+		{
+			const int cx[4] = {x, x + 1, x + 1, x};
+			const int cy[4] = {y, y, y + 1, y + 1};
+
+			bool moved = false;
+			Vertex corners[4];
+			for(int k = 0; k < 4; k++)
+			{
+				const Vec2f& p = position[cx[k]][cy[k]];
+				Vec2f s = shift[cx[k]][cy[k]];
+				if(s.x != 0.0f || s.y != 0.0f) moved = true;
+
+				// Half the way to the edge at most: the picture is squeezed
+				// there rather than read from outside.
+				s.x = clamp(s.x, 0.5f * (lower.x - p.x), 0.5f * (upper.x - p.x));
+				s.y = clamp(s.y, 0.5f * (lower.y - p.y), 0.5f * (upper.y - p.y));
+
+				// The grid shakes with the level, and the copy is of the
+				// screen, so where to read is where the level's transform puts
+				// the point.
+				corners[k].position = p;
+				corners[k].uv = renderer.transformed(p + s);
+				corners[k].color = Vec4f(1.0f);
+			}
+			if(moved) vertices.insert(vertices.end(), corners, corners + 4);
+		}
+	}
+
+	if(!vertices.empty())
+	{
+		renderer.quads(RenderState(engine.getFrameCopyRef(bufferID), BM_NORMAL), &vertices[0], static_cast<uint>(vertices.size()));
+	}
 }
 
 void Level::invalidate()
