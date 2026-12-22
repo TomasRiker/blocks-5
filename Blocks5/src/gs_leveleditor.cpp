@@ -499,6 +499,13 @@ public:
 					}
 				}
 			}
+			else if(getChild("MessageBoxPane")->isVisible() && event.keysym.sym == SDLK_ESCAPE)
+			{
+				// A confirmation wants an answer, which Escape is not, so it
+				// has only the browser's fullscreen to leave.
+				Engine::inst().takeEscapeForFullScreen();
+				return;
+			}
 		}
 
 		// Not under a pane either: a key the menu, its options, its help or

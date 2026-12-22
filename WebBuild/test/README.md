@@ -95,6 +95,15 @@ itself in front of `screen.orientation.lock`, and in front of
 `navigator.keyboard.lock` the same way) and passes it on, so that the
 refusal stands - that is what the page has to swallow.
 
+## Escape in the fullscreen
+
+    node escape.js
+
+Screen by screen, what a keyboard's Escape does while the page is fullscreen:
+leave it, or open a menu first and leave it on the next press. The same is
+asked of a browser that keeps Escape to itself and of one that refuses the
+fullscreen when asked for the key, both made by an init script.
+
 ## A test
 
 ```js

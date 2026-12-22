@@ -102,22 +102,27 @@ fullscreen on an Escape it has no other use for.** The menus, the note and the d
 key, and a browser's own exit would take the first press. Chromium has the Keyboard Lock API, which
 `Module.b5_lockEscape` asks for Escape on every entry; Firefox (151) and Safari (26.4) have the fullscreen
 request's `keyboardLock: 'browser'` option instead, which `Module.b5_setFullscreen` passes and detects with
-a getter, since a browser reads only the options it knows. Safari still exits on a locked Escape unless the
-page cancels it, so the capture listener does. Each browser then wants a long Escape for its own exit.
-`b5_lockEscape` hangs off `fullscreenchange` from the moment `pre.js` runs, not from `postRun`, because a
-click on the boot screen already takes the fullscreen.
+a getter, since a browser reads only the options it knows. One that knows it and has no lock to give refuses
+the whole request with a `NotSupportedError`, so it is made again without. Safari still exits on a locked
+Escape unless the page cancels it, so the capture listener does. Each browser then wants a long Escape for
+its own exit.
 
-Where the key is locked, `Engine::takeEscapeForFullScreen` turns every Escape that would quit, leave a
-screen or close the game's own menu into leaving the fullscreen: the loading screen, the main menu, the
-level selection, the campaign editor and the credits leave the fullscreen on the first Escape and do their
-own thing on the next, and the game and the level editor open their menu on the first, leave the fullscreen
-on the second and close the menu on the third. An Escape that cancels a dialog, puts the note away or ends
-the pause stays with them. Where it is not locked (an older Firefox or Safari), the browser's exit takes the
-press and the capture listener keeps it from SDL, so the game never also acts on it. A browser that reads
-the option and still leaves on a short Escape is caught by the exit itself: one the game did not ask for
-within 250 ms of a press marks that Escape as spent, and `takeEscapeForFullScreen` swallows it. Only a
-keyboard's Escape counts: the pad's Esc is a synthetic key, which no browser treats as the exit and the
-engine keeps for the game, so a phone player keeps the fullscreen.
+Where the page has the key, `Engine::takeEscapeForFullScreen` turns every Escape that would quit, leave a
+screen or close the game's own menu into leaving the fullscreen: the main menu, the level selection, the
+campaign editor and the credits leave it on the first Escape and do their own thing on the next, and the
+game and the level editor open their menu on the first, leave the fullscreen on the second and close the
+menu on the third. So does one that would do nothing at all, on the loading screen and under a question it
+does not answer - **a new screen or pane that ignores Escape has to ask it too, or the key is dead there in
+the fullscreen**, the browser having given its own exit away. An Escape that cancels a dialog, puts the note
+away or ends the pause stays with them.
+
+Where the page does not have the key, or the game is not up yet to take it - a click on the boot screen
+already takes the fullscreen - the capture listener keeps it from SDL and leaves the fullscreen itself.
+Whether an Escape is the fullscreen's goes by how the page stood when the key went down
+(`escapeInFullscreen`), not when the engine gets to it a frame later: a browser may have left on that very
+press, and the game must not act on it as well. Only a keyboard's Escape counts: the pad's Esc is a
+synthetic key, which no browser treats as the exit and the engine keeps for the game, so a phone player
+keeps the fullscreen. `WebBuild/test/escape.js` drives all of it.
 
 **The fullscreen goes on the root element, never on the canvas** (`Module.b5_setFullscreen`, not
 `emscripten_request_fullscreen_strategy("#canvas")`). A browser paints only the fullscreen element and its

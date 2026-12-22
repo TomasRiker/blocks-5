@@ -139,15 +139,14 @@ window.addEventListener('keydown', function (e) {
   Module['b5_resumeAudio'] = resume;
 })();
 
-// Whether Escape is the page's while fullscreen, and what is known of the
-// last one pressed (b5_lockEscape further down).
+// Escape in the fullscreen (b5_lockEscape further down): whether the last
+// request asked for the key as well, whether the page has it, whether the game
+// is up to take it, and whether the last Escape was pressed on a keyboard
+// while fullscreen.
 var escapeLockAsked = false;
 var escapeLocked = false;
-var escapeTrusted = false;
-var escapeLockedAtPress = false;
-var escapeAt = -1e9;
-var escapeSpent = false;
-var exitingByGame = false;
+var gameTakesKeys = false;
+var escapeInFullscreen = false;
 
 // Fullscreen goes on the root element, never on the canvas: only the
 // fullscreen element and its descendants are painted, and the on-screen pad
@@ -162,29 +161,31 @@ Module['b5_setFullscreen'] = function (on) {
       // promise per touch. Emscripten's doRequestFullscreen tests the same.
       if (navigator.userActivation && !navigator.userActivation.isActive) return false;
       var el = document.documentElement;
-      var p;
-      if (el.requestFullscreen) {
-        // Firefox and Safari keep Escape for the page when asked here
-        // (b5_lockEscape). A browser reads only the options it knows, so the
-        // getter tells whether this one does.
-        var opts = {};
-        Object.defineProperty(opts, 'keyboardLock', {
-          enumerable: true,
-          get: function () { escapeLockAsked = true; return 'browser'; }
-        });
+      var req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!req) return false;
+      // Firefox and Safari keep Escape for the page when asked here
+      // (b5_lockEscape). A browser reads only the options it knows, so the
+      // getter tells whether this one does.
+      var opts = {};
+      Object.defineProperty(opts, 'keyboardLock', {
+        enumerable: true,
+        get: function () { escapeLockAsked = true; return 'browser'; }
+      });
+      escapeLockAsked = false;
+      var p = el.requestFullscreen ? req.call(el, opts) : req.call(el);
+      // One that knows the option but has no lock to give refuses the whole
+      // fullscreen for it, so it is asked again without; a request refused
+      // for its options has not used up the gesture.
+      if (p && p['catch']) p['catch'](function (e) {
+        if (!escapeLockAsked || !e || e.name !== 'NotSupportedError') return;
         escapeLockAsked = false;
-        p = el.requestFullscreen(opts);
-      } else if (el.webkitRequestFullscreen) {
-        p = el.webkitRequestFullscreen();
-      } else {
-        return false;
-      }
-      if (p && p['catch']) p['catch'](function () {});
+        p = req.call(el);
+        if (p && p['catch']) p['catch'](function () {});
+      });
       return true;
     }
     var exit = document.exitFullscreen || document.webkitExitFullscreen;
     if (!exit) return false;
-    exitingByGame = true;
     var q = exit.call(document);
     if (q && q['catch']) q['catch'](function () {});
     return true;
@@ -599,63 +600,49 @@ Module['b5_toggleFullscreen'] = function () {
 
 // Escape stays with the game while fullscreen where the browser allows it,
 // since the menus, the note and the dialogs hang off that key, and the game
-// leaves the fullscreen itself on an Escape it has no use for
+// leaves the fullscreen itself on an Escape it has no other use for
 // (Engine::takeEscapeForFullScreen, window.md). Chromium has the Keyboard
 // Lock, Firefox and Safari the fullscreen request's keyboardLock option; each
 // wants a long Escape for its own exit then. Every failure is swallowed.
-// escapeLockAsked is not cleared on the way out: that event arrives a frame
-// late and could clear a new request's answer. b5_setFullscreen sets it
-// afresh before every request.
+// Wired here and not in postRun: a click on the boot screen takes the
+// fullscreen before the game is up. escapeLockAsked is left alone on the way
+// out, since that event comes a frame late and could wipe a new request's.
 Module['b5_lockEscape'] = function () {
   var k = navigator.keyboard;
-  if (Module['b5_isFullscreen']()) {
-    if (escapeLockAsked) { escapeLocked = true; return; }
-    if (!k || !k.lock) return;
-    try {
-      var p = k.lock(['Escape']);
-      if (p && p.then) p.then(function () { escapeLocked = Module['b5_isFullscreen'](); }, function () {});
-    } catch (e) {}
-  } else {
-    escapeLocked = false;
-    // A browser that knows the option may still refuse the lock and leave
-    // on a short Escape, the one the game is about to see. An exit the game
-    // did not ask for this soon after a press is taken for that.
-    if (!exitingByGame && escapeTrusted && escapeLockedAtPress &&
-        performance.now() - escapeAt < 250) escapeSpent = true;
-    exitingByGame = false;
-    try { if (k && k.unlock) k.unlock(); } catch (e) {}
-  }
+  escapeLocked = Module['b5_isFullscreen']() && escapeLockAsked;
+  try {
+    if (!Module['b5_isFullscreen']()) {
+      if (k && k.unlock) k.unlock();
+    } else if (!escapeLocked && k && k.lock) {
+      k.lock(['Escape']).then(function () { escapeLocked = Module['b5_isFullscreen'](); }, function () {});
+    }
+  } catch (e) {}
 };
 document.addEventListener('fullscreenchange', Module['b5_lockEscape']);
 document.addEventListener('webkitfullscreenchange', Module['b5_lockEscape']);
 
-// Whether the Escape the engine is handling is the fullscreen's: it leaves
-// the fullscreen, or already has. Only a keyboard's, since the pad's Esc is
-// a synthetic key a phone player presses for the game, and only where the
-// browser handed it over.
-Module['b5_escapeLeavesFullscreen'] = function () {
-  if (!escapeTrusted) return false;
-  if (escapeSpent) { escapeSpent = false; return true; }
-  return escapeLocked && Module['b5_isFullscreen']();
-};
+// Whether the Escape the engine is handling is the fullscreen's to take. It
+// goes by how the page stood when the key went down, not by how it stands now:
+// a browser may have left the fullscreen on that very press, and the game must
+// not act on it as well.
+Module['b5_escapeLeavesFullscreen'] = function () { return escapeInFullscreen; };
 
-// Where Escape is not locked, the browser's exit takes it, and the game is
-// kept from seeing it too, which would open a menu or quit as the screen
-// changes. Safari keeps its exit even when locked unless the page cancels the
-// key. The text sheet takes its own Escape as Cancel.
+// Where Escape is not the page's, or the game is not up yet to take it, the
+// key only leaves the fullscreen and the game never sees it. The page leaves
+// by itself rather than wait for the browser, which need not have an exit on
+// that key. Safari keeps its exit even when locked unless the page cancels the
+// key. Only a keyboard's Escape counts: the pad's is a synthetic key a phone
+// player presses for the game. The text sheet takes its own as Cancel.
 window.addEventListener('keydown', function (e) {
   if (e.key !== 'Escape') return;
-  escapeTrusted = e.isTrusted;
-  if (!e.isTrusted) return;
-  if (!e.repeat) {
-    escapeSpent = false;
-    escapeLockedAtPress = escapeLocked;
-    escapeAt = performance.now();
-  }
-  if (!Module['b5_isFullscreen']()) return;
-  if (escapeLocked) { e.preventDefault(); return; }
+  var fullscreen = e.isTrusted && Module['b5_isFullscreen']();
+  if (!e.repeat) escapeInFullscreen = fullscreen;
+  if (!fullscreen) return;
+  if (escapeLocked && gameTakesKeys) { e.preventDefault(); return; }
   var sheet = document.getElementById('b5_sheet');
-  if (!(sheet && sheet.contains(e.target))) e.stopPropagation();
+  if (sheet && sheet.contains(e.target)) return;
+  e.stopPropagation();
+  Module['b5_setFullscreen'](false);
 }, true);
 
 // Landscape, only while fullscreen: the lock is refused unless the document
@@ -694,6 +681,8 @@ Module['b5_fitCanvas'] = function () {
 
 Module['postRun'] = Module['postRun'] || [];
 Module['postRun'].push(function () {
+  gameTakesKeys = true;
+
   // shell.html sizes the canvas in CSS; this keeps its drawing buffer in step.
   var c = Module['canvas'];
   if (c) {

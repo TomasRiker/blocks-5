@@ -196,8 +196,9 @@ public:
 	// the fullscreen on its own first gesture and loses it to a swipe or a
 	// long Escape, and neither tells the engine.
 	bool isFullScreen() const;
-	// Leaves the browser's fullscreen on a keyboard's Escape where the page
-	// holds the key, and says whether it did (window.md).
+	// Leaves the browser's fullscreen on an Escape pressed in it, and says
+	// whether that is what the key was for (window.md). To be asked wherever
+	// Escape leaves a screen or does nothing. Always false outside the browser.
 	bool takeEscapeForFullScreen();
 #ifdef __EMSCRIPTEN__
 	// Whether the page shows the on-screen pad, which it decides from behaviour

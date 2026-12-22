@@ -166,18 +166,22 @@ void GS_Menu::onUpdate()
 		fs.writeStringToFile("disable", fs.getAppHomeDirectory() + ".donation_asked");
 	}
 
-	// Escape quits the game. It must come before the demo playback, after
-	// which wasKeyPressed() reads the recording rather than the keyboard. Not
-	// while the donation or CRT question is open, nor when Options or Help
-	// have just used the key: they consumeKeyPress() it, since GUI::update()
-	// runs before onUpdate().
-	if(engine.wasKeyPressed(SDLK_ESCAPE) &&
-	   !gui["Menu.DonatePane"]->isVisible() &&
-	   !gui["Menu.CrtPane"]->isVisible())
+	// Escape quits the game, or leaves the browser's fullscreen first. It must
+	// come before the demo playback, after which wasKeyPressed() reads the
+	// recording rather than the keyboard. Not when Options or Help have just
+	// used the key: they consumeKeyPress() it, since GUI::update() runs before
+	// onUpdate().
+	if(engine.wasKeyPressed(SDLK_ESCAPE))
 	{
+		// The donation and the CRT question want an answer, which Escape is
+		// not, so under them it has only the fullscreen to leave.
+		if(gui["Menu.DonatePane"]->isVisible() || gui["Menu.CrtPane"]->isVisible())
+		{
+			engine.takeEscapeForFullScreen();
+		}
 		// The Manager and its confirmation take the key for themselves, from
 		// the top down.
-		if(gui["Menu.ConfirmPane"]->isVisible())
+		else if(gui["Menu.ConfirmPane"]->isVisible())
 		{
 			handleClick(gui["Menu.ConfirmPane.Confirm.No"]);
 		}
