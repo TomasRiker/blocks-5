@@ -141,6 +141,7 @@ Engine::Engine()
 	turnOffBegin = 0;
 	fullScreen = false;
 	fullScreenOverride = -1;
+	leftFullScreen = false;
 	splashSkipped = false;
 	frameDelay = 0;
 	frameCapped = true;
@@ -1596,6 +1597,22 @@ void Engine::showToast(ToastType type,
 	reflowToasts();
 }
 
+void Engine::endToast(const std::string& text)
+{
+	// Its hold time is over, and updateToasts() slides it out - one still
+	// sliding in once it is there.
+	for(std::list<Toast>::iterator i = toasts.begin(); i != toasts.end(); ++i)
+		if(i->text == text) i->duration = 0;
+}
+
+std::vector<std::string> Engine::getToastTexts() const
+{
+	std::vector<std::string> texts;
+	for(std::list<Toast>::const_reverse_iterator i = toasts.rbegin(); i != toasts.rend(); ++i)
+		if(i->phase != 2) texts.push_back(i->text);
+	return texts;
+}
+
 void Engine::reflowToasts()
 {
 	// Back to front: the newest toast gets the topmost slot. One that is
@@ -1928,6 +1945,9 @@ void Engine::update()
 
 	processGameStateChanges();
 
+#ifdef __EMSCRIPTEN__
+	updateFullScreenHint();
+#endif
 	updateToasts();
 
 	updateSounds();
@@ -2205,6 +2225,23 @@ static void emscriptenSetFullScreen(bool fullScreen)
 bool Engine::isPadShown() const
 {
 	return EM_ASM_INT({ return (window.b5pad && window.b5pad.isVisible()) ? 1 : 0; }) != 0;
+}
+
+// Says how to get the fullscreen back once it is gone, whoever ended it: the
+// game, the browser or a file dialog. Asked once a tick, so a page left in the
+// meantime says it when the player is back. Not where the on-screen pad is up,
+// which has a button for it and no Alt to press.
+void Engine::updateFullScreenHint()
+{
+	const bool left = EM_ASM_INT({ return Module['b5_leftFullscreen']() ? 1 : 0; }) != 0;
+	if(left == leftFullScreen) return;
+	leftFullScreen = left;
+
+	// As long as an error: it has to be read and usually acted on, and the
+	// browser's own animation on the way out takes the first moment of it.
+	const char* const HINT = "$WEB_FULLSCREEN_LEFT";
+	if(!left) endToast(HINT);
+	else if(!isPadShown()) showToast(TOAST_OK, HINT, TOAST_SECONDS_ERROR);
 }
 #endif
 

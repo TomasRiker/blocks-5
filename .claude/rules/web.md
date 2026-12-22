@@ -125,8 +125,8 @@ text sheet's field needs Ctrl+A, C, V, X, Y and Z for itself.
 **Which is why the click prompt names Alt+Enter.** The first gesture takes the fullscreen, but the way back
 into it on a keyboard is that chord, which nobody guesses unaided, so `$WEB_FULLSCREEN_HINT` sits under
 `$WEB_CLICK_TO_START` in the tooltip font — an aside, not the message. Not where the on-screen pad is up,
-which has a button for it and no Alt to press; `Engine::isPadShown()` is the one C++ place that asks, and
-`window.md` has the whole fullscreen story.
+which has a button for it and no Alt to press (`Engine::isPadShown()`). The engine says it again, as a
+toast, each time the fullscreen ends; `window.md` has that and the whole fullscreen story.
 
 **The boot screen is pixel art too, and its line is the game's own.** It shows `$LOADING` from
 `data/languages.txt` — the same sentence the game puts up a moment later — in the game's own font, which

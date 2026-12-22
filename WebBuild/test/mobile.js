@@ -401,16 +401,21 @@ async function gameToPage(page, d, gx, gy) {
 			await wait(400);
 
 			const toggles = [];
+			let toasts = null;
 			for (let i = 0; i < 2; i++) {
 				await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger(padAt.full) });
 				await wait(80);
 				await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 				await wait(1200);
 				toggles.push(await fullscreenEl());
+				if (!i) toasts = (await dump(page)).toasts;
 			}
 			if (toggles[0] === null && toggles[1] === 'HTML')
 				ok('the pad\'s fullscreen button left the fullscreen and took it again');
 			else bad('the pad\'s fullscreen button, pressed twice, left the fullscreen element ' + JSON.stringify(toggles));
+			// Its message on the way back names Alt+Enter, which no phone has.
+			if (toasts && !toasts.length) ok('and nobody was told to press Alt+Enter for it');
+			else bad('left by the pad\'s button, the game said ' + JSON.stringify(toasts));
 
 			const touches = await page.evaluate(() => window.__b5padTouches);
 			if (touches.length === 4 && touches.every(t => t.prevented))

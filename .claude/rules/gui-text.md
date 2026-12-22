@@ -447,10 +447,11 @@ suppressSound)` slides a bar in at the top edge, holds it, and slides it out aga
 red for `TOAST_ERROR`, 2 s and 4 s by default, with `teleport_failed.ogg` on an error unless the caller
 says otherwise. It is drawn at the very end of `Engine::render`, after `GUI::display`, so it sits over the
 GUI, the editors' panes and everything else. Everything with something short to say goes through it — both
-editors, the menu, and four failures that would otherwise reach only the log: a skin missing or unloadable
-(`Level::loadSkin`, one message per skin *name* rather than one per missing file), a music track that
-cannot be opened (`Engine::playMusic`), a level that will not load (`Level::loadErrorLevel`, where all
-three of `Level::load`'s failure paths already met), and a campaign that will not load (`Campaign::load`).
+editors, the menu, the browser build once its fullscreen is gone (`window.md`), and four failures that would
+otherwise reach only the log: a skin missing or unloadable (`Level::loadSkin`, one message per skin *name*
+rather than one per missing file), a music track that cannot be opened (`Engine::playMusic`), a level that
+will not load (`Level::loadErrorLevel`, where all three of `Level::load`'s failure paths already met), and a
+campaign that will not load (`Campaign::load`).
 Each names the bare filename: the full path leads through an archive and its password and tells nobody
 anything.
 
@@ -469,7 +470,7 @@ the sound plays again, because the sound answers the click and not the message.
 
 **Language on first start** is the system's, not English. `Engine::detectSystemLanguage` asks
 `GetUserDefaultUILanguage` on Windows, `navigator.languages` in the browser and `LANG` elsewhere, and
-answers only `de` or `en` — every one of the 458 IDs in `languages.txt` has an English body and a German
+answers only `de` or `en` — every one of the 460 IDs in `languages.txt` has an English body and a German
 one and nothing else, so detecting `fr` would give a wholly English game that merely believed otherwise.
 The one `§fr:` and `§es:` in that file are its own header explaining what the tags mean. It runs at every
 load of the configuration, and its answer stands where `config.xml` has no `<Language>`. Nothing ships a

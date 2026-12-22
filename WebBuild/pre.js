@@ -148,6 +148,9 @@ var escapeLocked = false;
 var gameTakesKeys = false;
 var escapeInFullscreen = false;
 
+// Whether the page has been fullscreen at all (b5_leftFullscreen).
+var fullscreenTaken = false;
+
 // Fullscreen goes on the root element, never on the canvas: only the
 // fullscreen element and its descendants are painted, and the on-screen pad
 // is the canvas's sibling (window.md). The canvas is 100% of the page anyway.
@@ -194,6 +197,13 @@ Module['b5_setFullscreen'] = function (on) {
 
 Module['b5_isFullscreen'] = function () {
   return !!(document.fullscreenElement || document.webkitFullscreenElement);
+};
+
+// Whether the page has been fullscreen and is no longer, for the engine to say
+// how to get it back (Engine::updateFullScreenHint). Remembered here and not
+// there: a click and an Escape on the boot screen come before the engine is up.
+Module['b5_leftFullscreen'] = function () {
+  return fullscreenTaken && !Module['b5_isFullscreen']();
 };
 
 // The pad's button: whichever way the page is, the other.
@@ -609,6 +619,7 @@ Module['b5_toggleFullscreen'] = function () {
 // out, since that event comes a frame late and could wipe a new request's.
 Module['b5_lockEscape'] = function () {
   var k = navigator.keyboard;
+  if (Module['b5_isFullscreen']()) fullscreenTaken = true;
   escapeLocked = Module['b5_isFullscreen']() && escapeLockAsked;
   try {
     if (!Module['b5_isFullscreen']()) {

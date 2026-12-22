@@ -2386,6 +2386,12 @@ $WEB_FULLSCREEN_HINT
 §en:Press <k>Alt</k>·+·<k>Enter</k> / <k>Alt</k>·+·<k>Num Enter</k> to toggle fullscreen mode.
 §de:Drücke <k>Alt</k>·+·<k>Enter</k> / <k>Alt</k>·+·<k>Num Enter</k>, um den Vollbildmodus umzuschalten.
 
+$WEB_FULLSCREEN_LEFT
+// Short message at the top edge once the browser build is no longer
+// fullscreen, which a single Escape can end
+§en:Press <k>Alt</k>·+·<k>Enter</k> to return to fullscreen mode.
+§de:Drücke <k>Alt</k>·+·<k>Enter</k>, um zum Vollbildmodus zurückzukehren.
+
 $CE_LEVEL_IN_ARCHIVE
 // Suffix shown in the campaign editor behind a level that is stored inside the
 // campaign file rather than as a loose file in the levels folder
