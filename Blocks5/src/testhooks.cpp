@@ -318,6 +318,20 @@ namespace
 		out += ",\"touchKeyboard\":";
 		out += GUI::inst().isTouchKeyboardWanted() ? "true" : "false";
 
+		// The short messages standing at the top edge, by their ID or text.
+		out += ",\"toasts\":[";
+		{
+			const std::vector<std::string> toasts = engine.getToastTexts();
+			for(size_t i = 0; i < toasts.size(); i++)
+			{
+				if(i) out += ",";
+				out += "\"";
+				appendEscaped(out, toasts[i]);
+				out += "\"";
+			}
+		}
+		out += "]";
+
 #ifndef __EMSCRIPTEN__
 		// The update check's state by number, UpdateCheck::State, so that a
 		// test does not have to read it out of a caption in two languages.

@@ -139,7 +139,18 @@ engine, so Alt+Enter would otherwise need two presses the first time.
 on pointer-up, which carries the activation. It is left out where there is nothing to toggle: iPhone Safari
 has no element-level Fullscreen API, and a page installed to the home screen is fullscreen already. The
 loading screen's Alt+Enter hint follows the pad the other way round, shown only where the pad is hidden
-(`Engine::isPadShown`), since that is the one signal there is for playing without a keyboard.
+(`Engine::isPadShown`), since that is the one signal there is for playing without a keyboard; so does the
+message below.
+
+**Once the fullscreen is gone, the game says how to get it back**, whoever ended it: an Escape, long or
+short, Alt+Enter, or Chromium opening a file dialog (`Engine::updateFullScreenHint`, a toast). The browser
+says nothing then, and a player who left on one Escape has seen Alt+Enter only on the click prompt, or not
+at all where a click on the boot screen had already unblocked the sound. That click and an Escape can both
+come before the engine is up, so it is the page that remembers having been fullscreen
+(`Module.b5_leftFullscreen`), and the engine compares once a tick, which also holds the message back until
+a player who left behind another tab is there to read it. Going fullscreen again takes the message down.
+**Nothing is said on the way in**: Chromium and Firefox put up their own notice there, at the top edge, over
+the very place a toast would stand.
 
 **The landscape lock hangs off `fullscreenchange`, not the request.** `screen.orientation.lock` is refused
 unless the document is already fullscreen, so the other order simply rejects; `Module.b5_lockOrientation`

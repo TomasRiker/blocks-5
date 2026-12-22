@@ -565,7 +565,8 @@ Headless Chromium has no exit of its own on Escape, so a fullscreen left there w
 game - and a key nobody takes shows as one that stays, which a real browser without the lock would hide by
 leaving. What it cannot see is a browser's own half, the short press it gives up and the long one it keeps:
 that takes a real window and keys from `xdotool`, in Chromium as in Firefox, which `puppeteer-core` drives
-without a driver of its own.
+without a driver of its own. The same script reads the message naming the way back off the dump's `toasts`,
+the IDs or texts of the short messages standing at the top edge.
 
 ## On a phone
 

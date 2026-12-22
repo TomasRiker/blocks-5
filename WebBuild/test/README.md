@@ -102,7 +102,8 @@ refusal stands - that is what the page has to swallow.
 Screen by screen, what a keyboard's Escape does while the page is fullscreen:
 leave it, or open a menu first and leave it on the next press. The same is
 asked of a browser that keeps Escape to itself and of one that refuses the
-fullscreen when asked for the key, both made by an init script.
+fullscreen when asked for the key, both made by an init script. And that the
+game names the way back once the fullscreen is gone, by whatever way it went.
 
 ## A test
 

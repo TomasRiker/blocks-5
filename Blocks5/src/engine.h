@@ -493,6 +493,9 @@ public:
 	};
 
 	void showToast(ToastType type, const std::string& text, float duration = 0.0f, bool suppressSound = false);
+	// Takes a message back before its time, once it no longer holds.
+	void endToast(const std::string& text);
+	std::vector<std::string> getToastTexts() const;   // the standing ones, newest first
 
 private:
 	Engine();
@@ -530,6 +533,10 @@ private:
 	// Hands out the places again: the newest at the very top, the older ones
 	// below it. One that is already sliding out no longer counts.
 	void reflowToasts();
+
+#ifdef __EMSCRIPTEN__
+	void updateFullScreenHint();
+#endif
 
 	void updateKeyGrab();
 	void syncActionDown(Action& action);
@@ -594,6 +601,7 @@ private:
 	bool initialized;
 	bool fullScreen;
 	int fullScreenOverride;    // -1 = nothing given on the command line
+	bool leftFullScreen;       // the browser's, as updateFullScreenHint() last saw it
 	bool splashSkipped;        // -nosplash
 	uint frameDelay;           // -framedelay, in ms
 	bool frameCapped;          // false under -uncapped
