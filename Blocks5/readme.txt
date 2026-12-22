@@ -96,6 +96,9 @@ Changelog
             resolution, and the game remembers how you left it. The new
             "Scaling" option replaces HQ2X: sharp or smooth pixels, or a CRT
             monitor with curved glass, scan lines and glow, each to your taste.
+            On the CRT monitor, restarting a level rewinds it like a video tape,
+            and quitting shrinks the picture to a fading dot, as switching off
+            an old monitor did.
 
           - Drawing is much faster, above all in the browser and on phones. The
             game now needs a graphics card that can run shaders - anything made
@@ -109,12 +112,10 @@ Changelog
 
           - Drag a character with the mouse to walk it somewhere, and click
             something it stands next to, such as a switch, to work it. Collected
-            items fly to whoever took them, switches light up when thrown, hint
-            notes are sheets of paper that unroll with a rustle and go away
-            with a click or Space, and restarting a level under the CRT filter
-            rewinds the tape, for as long as the CRT settings say. Quitting
-            under it shrinks the picture to a fading dot, as old monitors did.
-            Ending a pause with a key or a click does nothing else.
+            items fly to whoever took them, switches light up when thrown, and
+            hint notes are sheets of paper that unroll with a rustle and go away
+            with a click or Space. Ending a pause with a key or a click does
+            nothing else.
 
           - The help and all messages name the keys you actually chose. In the
             level editor, Ctrl+Z now undoes and Ctrl+Y redoes on any keyboard,
