@@ -27,7 +27,7 @@ the test hook. `SharpFit` is the default.
 
 All four are a `PresentProgram`: one vertex shader (`upscaler.cpp`, the only place it is read), the filter's
 fragment shader — the base class's pass-through for `Sharp` and `Smooth`, their own for the other two — the
-shared vertex buffer and `PresentProgram`'s four uniforms; `U_Crt` holds its own ten on top. **No filter carries a uniform it
+shared vertex buffer and `PresentProgram`'s four uniforms; `U_Crt` holds its own eleven on top. **No filter carries a uniform it
 does not have** — a shared slot table for every filter's uniforms is how `convergence` was once left unset
 in two hand-written lists. A failure to link is fatal for all alike: all four are offered unconditionally, so a
 driver that will not build one of these shaders cannot be left quietly showing three. The options dialog

@@ -75,6 +75,7 @@ static const float crtCurveY = static_cast<float>(CRT_CURVE_Y);
 static const float crtEdgeRows = static_cast<float>(CRT_EDGE_ROWS);
 static const float crtConvergenceMax = static_cast<float>(CRT_CONVERGENCE_MAX);
 static const float crtCrawlSpeed = static_cast<float>(CRT_CRAWL_SPEED);
+static const float crtFlickerCycle = static_cast<float>(CRT_FLICKER_CYCLE);
 
 static const char* p_crtFragmentShader =
 	"#ifdef GL_ES\n"
@@ -117,8 +118,8 @@ static const char* p_crtFragmentShader =
 	   levels at the centre, +4 at 70 output pixels.
 
 	   Cost as ratios of one present on a software rasterizer: nearest 1.0,
-	   bilinear 1.3, sharp-fit 1.35, crt 7.8, and 4.2 with BLOOM_STRENGTH at
-	   0 - the halation is about half. Noise on real hardware, but the browser
+	   bilinear 1.4, sharp-fit 1.9, crt 11, and 7 with BLOOM_STRENGTH at 0 -
+	   the halation is about a third. Noise on real hardware, but the browser
 	   build can land on a software path. */
 	"const float BLOOM_STRENGTH  = 0.38;\n"
 	"const float BLOOM_THRESHOLD = 0.22;\n"
@@ -250,28 +251,32 @@ static const char* p_crtFragmentShader =
 	"uniform float Convergence;\n"  /* slider 0..1, colour fringes at the edge */
 	"uniform float Overscan;\n"     /* raster to glass edge, see getOverscan() */
 	"uniform float Time;\n"         /* seconds, 0 .. FLICKER_CYCLE */
+	"uniform float Wobble;\n"       /* the fast shimmer, -1..1, see present() */
 	"uniform float ScanPhase;\n"    /* scan-line crawl, 0..1 periods */
 	"uniform float TurnOff;\n"      /* 0 = on, then up to 1 = dark */
 	"varying vec2 texCoord;\n"
 
-	/* One texel through sharp-fit's piecewise linear remapping, softened by
-	   SOFTNESS: sharp-fit's ramp at a pixel border is 1/N source pixels wide,
-	   this one is wider, and that is the limited bandwidth. Vertically it
-	   stays sharp - a tube ran soft across and sharp down. */
-	"vec3 fetch(vec2 uv)\n"
+	/* Sharp-fit's piecewise linear remapping, softened by SOFTNESS, for three
+	   columns at once, in source pixels: sharp-fit's ramp at a pixel border
+	   is 1/N source pixels wide, this one is wider, and that is the limited
+	   bandwidth. Vertically nothing needs it, since the rows are read at
+	   their centres - a tube ran soft across and sharp down. */
+	"vec3 sharpen(vec3 x)\n"
 	"{\n"
-	"    vec2 texel = uv * FrameSize;\n"
-	"    vec2 base  = floor(texel);\n"
-	"    vec2 d     = (texel - base) - 0.5;\n"
-	"    vec2 soft  = vec2(1.0 + SOFTNESS * Prescale.x, 1.0);\n"
-	"    vec2 n     = max(Prescale / soft, vec2(1.0));\n"
-	"    vec2 flat_ = 0.5 - 0.5 / n;\n"
-	"    vec2 f     = (d - clamp(d, -flat_, flat_)) * n + 0.5;\n"
-	"    vec2 p     = clamp(base + f, vec2(0.5), FrameSize - 0.5);\n"
-	"    return texture2D(decal, p / TextureSize).rgb;\n"
+	"    float n     = max(Prescale.x / (1.0 + SOFTNESS * Prescale.x), 1.0);\n"
+	"    float flat_ = 0.5 - 0.5 / n;\n"
+	"    vec3  base  = floor(x);\n"
+	"    vec3  d     = x - base - 0.5;\n"
+	"    return base + 0.5 + (d - clamp(d, -flat_, flat_)) * n;\n"
 	"}\n"
 
-	"vec3 toLinear(vec3 c) { return pow(max(c, vec3(0.0)), vec3(GAMMA_IN)); }\n"
+	/* The picture at a point in source pixels, never beyond its edge. */
+	"vec3 fetch(vec2 px)\n"
+	"{\n"
+	"    return texture2D(decal, clamp(px, vec2(0.5), FrameSize - 0.5) / TextureSize).rgb;\n"
+	"}\n"
+
+	"vec3 toLinear(vec3 c) { return pow(c, vec3(GAMMA_IN)); }\n"
 
 	/* The raster's edge as the distance function of a rounded rectangle: 1
 	   inside, 0 outside, a transition 2 * edge wide between. wc is the source
@@ -285,15 +290,6 @@ static const char* p_crtFragmentShader =
 	"    vec2  q  = abs(wc) - (1.0 - r + edge);\n"
 	"    float sd = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;\n"
 	"    return 1.0 - smoothstep(-edge, edge, sd);\n"
-	"}\n"
-
-	/* The halo's fetch. No sharp remapping as in fetch(): a soft image of a
-	   soft image does not need it, which saves the ramp arithmetic eight
-	   times over. */
-	"vec3 fetchRaw(vec2 uv)\n"
-	"{\n"
-	"    vec2 p = clamp(uv * FrameSize, vec2(0.5), FrameSize - 0.5);\n"
-	"    return texture2D(decal, p / TextureSize).rgb;\n"
 	"}\n"
 
 	/* The shadow mask, in the output pixel raster. gl_FragCoord is in window
@@ -401,64 +397,74 @@ static const char* p_crtFragmentShader =
 	"    vec2 suv = w * 0.5 + 0.5;\n"
 
 	/* --- convergence, part one: how far red and blue are off ---------- */
-	/* Up here because the edge needs it. cx is each beam's offset in suv, cw
-	   the same in w; red reads cx further right, which puts its picture cx
-	   further left. */
-	"    float cx = Convergence * CONVERGENCE_MAX * w.x / FrameSize.x;\n"
-	"    float cw = 2.0 * cx;\n"
+	/* Up here because the edge needs it. cx is each beam's offset in source
+	   pixels, cw the same in w; red reads cx further right, which puts its
+	   picture cx further left. */
+	"    float cx = Convergence * CONVERGENCE_MAX * w.x;\n"
+	"    float cw = 2.0 * cx / FrameSize.x;\n"
 	"    bool  converge = (CONVERGENCE_MAX > 0.0 && Convergence > 0.0);\n"
 
 	/* --- edge: rounded rectangle, per channel ------------------------- */
 	"    float r = CORNER_RADIUS * Curvature;\n"
 	"    float edge = EDGE_ROWS * 2.0 / FrameSize.y;\n"
-	"    vec3  vis = vec3(rasterMask(w, r, edge));\n"
-	"    if(converge)\n"
+	"    vec3  vis = vec3(1.0);\n"
+	/* Within these bounds rasterMask is 1 for every beam, corners included.
+	   That is most of the picture, and it skips three square roots. */
+	"    if(max(abs(w.x) + abs(cw), abs(w.y)) > 1.0 - max(r - edge, 0.0))\n"
 	"    {\n"
-	"        vis.r = rasterMask(vec2(w.x + cw, w.y), r, edge);\n"
-	"        vis.b = rasterMask(vec2(w.x - cw, w.y), r, edge);\n"
+	"        vis = vec3(rasterMask(w, r, edge));\n"
+	"        if(converge)\n"
+	"        {\n"
+	"            vis.r = rasterMask(vec2(w.x + cw, w.y), r, edge);\n"
+	"            vis.b = rasterMask(vec2(w.x - cw, w.y), r, edge);\n"
+	"        }\n"
 	"    }\n"
 	"    if(TurnOff > 0.0) vis = vec3(offCover);\n"
 	"    if(max(max(vis.r, vis.g), vis.b) <= 0.0 && offHaze <= 0.0)\n"
 	"    { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }\n"
 
-	/* --- sample vertically: two rows, weighted by beam profile -------- */
+	/* --- sample: two rows, weighted by beam profile ------------------- */
 	/* This is the resampling and it holds the brightness; the stripe is added
-	   separately afterwards, letting the slider really start at 0. */
-	"    float sy   = suv.y * FrameSize.y;\n"
-	"    float rowc = floor(sy - 0.5) + 0.5;\n"
-	"    float fy   = sy - rowc;\n"
-	"    float g0   = exp(-(fy * fy) / (BEAM_WIDTH * BEAM_WIDTH));\n"
-	"    float g1   = exp(-((1.0 - fy) * (1.0 - fy)) / (BEAM_WIDTH * BEAM_WIDTH));\n"
-	"    float gs   = max(g0 + g1, 1e-4);\n"
-	"    vec3 c0 = toLinear(fetch(vec2(suv.x, rowc / FrameSize.y)));\n"
-	"    vec3 c1 = toLinear(fetch(vec2(suv.x, (rowc + 1.0) / FrameSize.y)));\n"
-	"    vec3 col = (g0 * c0 + g1 * c1) / gs;\n"
+	   separately afterwards, letting the slider really start at 0. The beam's
+	   profile is a Gaussian, exp(-(distance / BEAM_WIDTH)^2), and rise is the
+	   upper row's weight over the lower one's, which takes one exp.
 
-	/* --- convergence, part two: red and blue off to the side ---------- */
-	/* Green stays put as the reference a set was converged on; red and blue
-	   shift against each other in proportion to w.x. The edge per channel is
-	   set above; this adds the content. Horizontal only: a vertical offset
-	   would need its own rows and beam profile per channel, eight fetches
-	   instead of four, and the line structure all but hides it.
+	   Red and blue are read off to the side: green stays put as the reference
+	   a set was converged on, and the two shift against each other in
+	   proportion to w.x. The edge per channel is set above; this adds the
+	   content. Horizontal only: a vertical offset would need its own rows and
+	   beam profile per channel, and the line structure all but hides it.
 
-	   The four extra fetches triple the resampling, paid for because the
-	   slider defaults to 0.5: measured on llvmpipe at 1280x960,
-	   presentFrame() costs 30.6 instead of 25.3 ms, nothing on a real
-	   graphics card. The if hands it all back at slider 0, since the
-	   condition is the same for the whole draw call. */
+	   Each beam's row is put together before it goes to linear light, so the
+	   pow() runs once a row however many beams stand apart. The slider
+	   defaults to 0.5, so the four extra fetches are the normal case; the if
+	   hands them back at slider 0, since the condition is the same for the
+	   whole draw call. */
+	"    vec2  src  = suv * FrameSize;\n"
+	"    float row  = floor(src.y - 0.5) + 0.5;\n"
+	"    float rise = exp((2.0 * (src.y - row) - 1.0) / (BEAM_WIDTH * BEAM_WIDTH));\n"
+	"    vec3 c0, c1;\n"
 	"    if(converge)\n"
 	"    {\n"
-	"        vec3 r0 = toLinear(fetch(vec2(suv.x + cx, rowc / FrameSize.y)));\n"
-	"        vec3 r1 = toLinear(fetch(vec2(suv.x + cx, (rowc + 1.0) / FrameSize.y)));\n"
-	"        vec3 b0 = toLinear(fetch(vec2(suv.x - cx, rowc / FrameSize.y)));\n"
-	"        vec3 b1 = toLinear(fetch(vec2(suv.x - cx, (rowc + 1.0) / FrameSize.y)));\n"
-	"        col.r = (g0 * r0.r + g1 * r1.r) / gs;\n"
-	"        col.b = (g0 * b0.b + g1 * b1.b) / gs;\n"
+	"        vec3 x = sharpen(src.x + vec3(cx, 0.0, -cx));\n"
+	"        c0.r = fetch(vec2(x.r, row)).r;\n"
+	"        c0.g = fetch(vec2(x.g, row)).g;\n"
+	"        c0.b = fetch(vec2(x.b, row)).b;\n"
+	"        c1.r = fetch(vec2(x.r, row + 1.0)).r;\n"
+	"        c1.g = fetch(vec2(x.g, row + 1.0)).g;\n"
+	"        c1.b = fetch(vec2(x.b, row + 1.0)).b;\n"
 	"    }\n"
+	"    else\n"
+	"    {\n"
+	"        float x = sharpen(vec3(src.x)).x;\n"
+	"        c0 = fetch(vec2(x, row));\n"
+	"        c1 = fetch(vec2(x, row + 1.0));\n"
+	"    }\n"
+	"    vec3 col = mix(toLinear(c0), toLinear(c1), rise / (1.0 + rise));\n"
 
 	/* --- halation ----------------------------------------------------- */
-	/* The dearest part of the shader, about half its cost, so it sits in an
-	   if on a constant: BLOOM_STRENGTH 0 compiles the block away. */
+	/* The dearest part of the shader, about a third of its cost, so it sits
+	   in an if on a constant: BLOOM_STRENGTH 0 compiles the block away. */
 	"    if(BLOOM_STRENGTH > 0.0 && Bloom > 0.0)\n"
 	"    {\n"
 	/* Eight taps on two rings, four axial on the inner and four diagonal on
@@ -469,36 +475,20 @@ static const char* p_crtFragmentShader =
 	   no halo shows. As x*x, gamma 2.0 rather than GAMMA_IN: meaningless for
 	   a soft halo, and eight pow() calls would be the dearest item in the
 	   shader. */
-	"    vec2 br = BLOOM_RADIUS / FrameSize;\n"
-	"    vec2 bo = br * BLOOM_OUTER;\n"
-	"    vec3 t0 = fetchRaw(suv + vec2( br.x,  0.0));\n"
-	"    vec3 t1 = fetchRaw(suv + vec2(-br.x,  0.0));\n"
-	"    vec3 t2 = fetchRaw(suv + vec2( 0.0,  br.y));\n"
-	"    vec3 t3 = fetchRaw(suv + vec2( 0.0, -br.y));\n"
-	"    vec3 t4 = fetchRaw(suv + vec2( bo.x * 0.7,  bo.y * 0.7));\n"
-	"    vec3 t5 = fetchRaw(suv + vec2(-bo.x * 0.7,  bo.y * 0.7));\n"
-	"    vec3 t6 = fetchRaw(suv + vec2( bo.x * 0.7, -bo.y * 0.7));\n"
-	"    vec3 t7 = fetchRaw(suv + vec2(-bo.x * 0.7, -bo.y * 0.7));\n"
+	"    float br = BLOOM_RADIUS;\n"
+	"    float bo = BLOOM_RADIUS * BLOOM_OUTER * 0.7;\n"
+	"    vec3 t0 = fetch(src + vec2( br, 0.0));\n"
+	"    vec3 t1 = fetch(src + vec2(-br, 0.0));\n"
+	"    vec3 t2 = fetch(src + vec2(0.0,  br));\n"
+	"    vec3 t3 = fetch(src + vec2(0.0, -br));\n"
+	"    vec3 t4 = fetch(src + vec2( bo,  bo));\n"
+	"    vec3 t5 = fetch(src + vec2(-bo,  bo));\n"
+	"    vec3 t6 = fetch(src + vec2( bo, -bo));\n"
+	"    vec3 t7 = fetch(src + vec2(-bo, -bo));\n"
 	"    vec3 sum = t0*t0 + t1*t1 + t2*t2 + t3*t3\n"
 	"             + t4*t4 + t5*t5 + t6*t6 + t7*t7;\n"
 	"    vec3 halo = max(sum * 0.125 - vec3(BLOOM_THRESHOLD), vec3(0.0));\n"
 	"    col += halo * BLOOM_STRENGTH * Bloom;\n"
-	"    }\n"
-
-	/* --- flicker, part 1: the terms ----------------------------------- */
-	/* Needed twice, for the brightness below and the line position here.
-	   Every frequency is a whole number of runs per FLICKER_CYCLE, so the
-	   clock wraps seamlessly; 97, 151 and 233 per 8 s are about 12, 19 and
-	   29 Hz, coprime so that their sum repeats no sooner. */
-	"    float hum = 0.0;\n"
-	"    float wob = 0.0;\n"
-	"    if(Flicker > 0.0 || ScanFlicker > 0.0)\n"
-	"    {\n"
-	"        float w = 6.2831853 / FLICKER_CYCLE;\n"
-	"        hum = sin((uv.y * HUM_BARS) * 6.2831853 - Time * w * HUM_ROLLS);\n"
-	"        wob = sin(Time * w *  97.0) * 0.5\n"
-	"            + sin(Time * w * 151.0) * 0.3\n"
-	"            + sin(Time * w * 233.0) * 0.2;\n"
 	"    }\n"
 
 	/* --- line structure ----------------------------------------------- */
@@ -508,7 +498,7 @@ static const char* p_crtFragmentShader =
 	   reason for SCANLINE_PERIOD.
 	   ScanPhase moves the pattern slowly down, CRAWL_JITTER makes it
 	   shimmer; at Scanline 0 both drop out with the lines. */
-	"    float ph = sy / SCANLINE_PERIOD + ScanPhase + ScanFlicker * CRAWL_JITTER * wob;\n"
+	"    float ph = src.y / SCANLINE_PERIOD + ScanPhase + ScanFlicker * CRAWL_JITTER * Wobble;\n"
 	"    float dc = abs(fract(ph) - 0.5) * 2.0;\n"
 	"    float k  = BEAM_WIDTH * BEAM_WIDTH * 4.0;\n"
 	"    float beam = exp(-(dc * dc) / k);\n"
@@ -532,16 +522,17 @@ static const char* p_crtFragmentShader =
 	"        col = mix(col, OFF_COLOUR, s3) * (1.0 + (OFF_GLOW - 1.0) * s3 * squeeze);\n"
 	"    }\n"
 
-	/* --- mask --------------------------------------------------------- */
-	"    col = shadowMask(col);\n"
-
-	/* --- flicker, part 2: the brightness ------------------------------ */
+	/* --- flicker ------------------------------------------------------ */
 	/* Both terms oscillate about zero; the mean brightness therefore stays
 	   put. */
-	"    col *= 1.0 + Flicker * (HUM_DEPTH * hum + FLICKER_DEPTH * wob);\n"
+	"    if(Flicker > 0.0)\n"
+	"    {\n"
+	"        float hum = sin(6.2831853 * (uv.y * HUM_BARS - Time * HUM_ROLLS / FLICKER_CYCLE));\n"
+	"        col *= 1.0 + Flicker * (HUM_DEPTH * hum + FLICKER_DEPTH * Wobble);\n"
+	"    }\n"
 
-	/* --- edge, then the light back, vignette, gamma ------------------- */
-	"    gl_FragColor = toScreen(col * vis + shadowMask(OFF_COLOUR * offHaze), glass);\n"
+	/* --- edge, mask, then the light back, vignette, gamma ------------- */
+	"    gl_FragColor = toScreen(shadowMask(col * vis + OFF_COLOUR * offHaze), glass);\n"
 	"}\n";
 
 // From the full picture to the dot gone dark. The shader's OFF_* constants
@@ -572,6 +563,7 @@ U_Crt::U_Crt()
 	locConvergence = -1;
 	locOverscan = -1;
 	locTime = -1;
+	locWobble = -1;
 	locScanPhase = -1;
 	locTurnOff = -1;
 	// The overscan depends on the frame size, 640x480 throughout the tree.
@@ -605,6 +597,7 @@ bool U_Crt::createGL()
 	locConvergence = glExtGetUniformLocation(program.id, "Convergence");
 	locOverscan    = glExtGetUniformLocation(program.id, "Overscan");
 	locTime        = glExtGetUniformLocation(program.id, "Time");
+	locWobble      = glExtGetUniformLocation(program.id, "Wobble");
 	locScanPhase   = glExtGetUniformLocation(program.id, "ScanPhase");
 	locTurnOff     = glExtGetUniformLocation(program.id, "TurnOff");
 	return true;
@@ -632,8 +625,17 @@ void U_Crt::present(const PresentContext& context)
 	// stay small - and wrapped as an integer, before it becomes a float, or
 	// after four and a half hours of running a float second no longer holds
 	// the millisecond and the 29 Hz term starts to step.
-	const uint cycleMs = static_cast<uint>(CRT_FLICKER_CYCLE * 1000.0f);
-	PresentProgram::setUniform(locTime, 0.001f * static_cast<float>(SDL_GetTicks() % cycleMs));
+	const uint cycleMs = static_cast<uint>(crtFlickerCycle * 1000.0f);
+	const float seconds = 0.001f * static_cast<float>(SDL_GetTicks() % cycleMs);
+	PresentProgram::setUniform(locTime, seconds);
+
+	// The fast shimmer is the same for the whole picture, so it is worked out
+	// here once and not at every pixel. 97, 151 and 233 whole runs a cycle are
+	// about 12, 19 and 29 Hz, coprime so that their sum repeats no sooner.
+	const float angle = 6.2831853f * seconds / crtFlickerCycle;
+	PresentProgram::setUniform(locWobble, 0.5f * sinf( 97.0f * angle) +
+										  0.3f * sinf(151.0f * angle) +
+										  0.2f * sinf(233.0f * angle));
 
 	// The scan-line crawl is a ramp whose slope follows the slider, so it
 	// cannot come from the wrapped Time without jumping at every wrap. It is

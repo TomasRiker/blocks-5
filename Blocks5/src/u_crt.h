@@ -81,6 +81,7 @@ private:
 	int locConvergence;
 	int locOverscan;
 	int locTime;
+	int locWobble;
 	int locScanPhase;
 	int locTurnOff;
 
