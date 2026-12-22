@@ -219,9 +219,11 @@ game's.
 **`LinuxBuild/test/quit.sh` presses the round Quit** in the level editor's menu and in the menu of a level
 played from it. Where the editor's level holds changes not saved it has to ask the question Leave Editor
 asks, and No - and Escape, in the level's menu - leave everything standing; Yes quits, and so does Quit at
-once where there is nothing to lose. A quit ends the run, so each of the four that do is a start of its
-own in a fresh private home, and what proves the game quit is that its process ended having written
-`config.xml`, which only `Engine::exit()` does in a home that starts without one. The pen on an empty cell
+once where there is nothing to lose. With the CRT filter on, Escape in the main menu has to take the time the
+tube needs to go dark, and an Alt+Return in between must not reach the window. A quit ends the run, so each of
+the five that do is a start of its own in a fresh private home, and what proves the game quit is that its process ended having written
+`config.xml`, which only `Engine::exit()` does in a home that starts without one (the CRT start names the
+filter in one, and looks for the window's state that only the game writes). The pen on an empty cell
 is the change, as in `undo.sh`.
 Against three builds that each get one part wrong, each fails: with the editor's Quit unasked, and with
 the level played not told its editor's level is unsaved, the game quit where it should have asked; with
