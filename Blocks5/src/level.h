@@ -215,6 +215,8 @@ public:
 	void invalidate();
 
 	std::string getSkinFilename(uint index);
+	// The shipped default skin's own file, for what is drawn without a level.
+	static std::string getDefaultSkinFilename(uint index);
 	static std::string getAlternative(const std::string& filename, const std::string& dir1, const std::string& dir2);
 	static SoundInstance* createPausedLoop(const std::string& filename);
 	void allocateTiles();
@@ -262,6 +264,11 @@ public:
 	};
 
 private:
+	// Where a skin's file lies, or "" where it has none. A default_ marker in
+	// its place leaves the file to the default skin: *p_useDefault becomes
+	// true, and the result is "" as well.
+	static std::string findSkinFile(const std::string& name, uint index, bool* p_useDefault);
+
 	std::string title;
 	std::string skin[SKIN_MAX];
 	std::string requestedSkin[SKIN_MAX];

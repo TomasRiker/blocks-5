@@ -3,9 +3,9 @@
 #
 # Proved both ways, which is what makes it worth trusting. Two runs at one
 # seed: all twenty-one scenes byte-identical. A run at another seed moves
-# seventeen of them, so the seed really does reach the draws a tick and a
-# rendered frame make; credits-plain, editor-connect, hint and loading stay. An
-# oracle that can only answer "identical" is one that measures nothing.
+# eighteen of them, so the seed really does reach the draws a tick and a
+# rendered frame make; credits-plain, editor-connect and hint stay. An oracle
+# that can only answer "identical" is one that measures nothing.
 #
 # Which scenes stay is not a fixed property of them, and this line is worth
 # re-measuring rather than reading: it said plain until the load stream was
@@ -527,10 +527,10 @@ if needs select cube night plain lava toxic hint; then
 	b5_waitForState GS_Menu
 fi
 
-# The logo screen, entered again from the menu: the intro's one textured
-# quad at its settled size, with the loading line that appears at 2900 under
-# it. Released, the state loads what is already loaded and runs on into the
-# menu by itself.
+# The logo screen, entered again from the menu: the logo at its settled size
+# over the burning star, with the loading line that appears at 2900 under it.
+# Released, the state loads what is already loaded and runs on into the menu
+# by itself.
 if wanted loading; then
 	b5_ask "state GS_Loading" >/dev/null
 	b5_waitForState GS_Loading

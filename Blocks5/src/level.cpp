@@ -2964,81 +2964,65 @@ std::string Level::getSkinFilename(uint index)
 {
 	if(index >= SKIN_MAX) return "";
 
-	if(skin[index].empty())
+	if(!skin[index].empty())
 	{
-		// default skin
-		skin[index] = p_defaultSkin;
-		std::string result = getSkinFilename(index);
+		bool useDefault = false;
+		const std::string result = findSkinFile(skin[index], index, &useDefault);
+		if(!useDefault) return result;
 		skin[index] = "";
-		return result;
-	}
-	else
-	{
-		// Does the wanted file exist in an ordinary folder?
-		// resolveContentPath() asks the game folder first and then the user
-		// directory: the five shipped skins sit with the game, imported and
-		// self-built ones with the player.
-		FileSystem& fs = FileSystem::inst();
-		const std::string skinDir("levels/skins/" + skin[index]);
-		std::string check = fs.resolveContentPath(skinDir + "/" + p_skinFilenames[index]);
-		if(fs.fileExists(check))
-		{
-			return check;
-		}
-		else
-		{
-			// use the default?
-			if(fs.fileExists(fs.resolveContentPath(skinDir + "/default_" + p_skinFilenames[index])))
-			{
-				// default skin
-				skin[index] = p_defaultSkin;
-				std::string result = getSkinFilename(index);
-				skin[index] = "";
-				return result;
-			}
-			else
-			{
-				// Does the skin archive exist?
-				std::string archiveFile = fs.resolveContentPath(skinDir + ".zip");
-				if(fs.fileExists(archiveFile))
-				{
-					// use the default?
-					if(fs.fileExists(archiveFile + "/default_" + p_skinFilenames[index]))
-					{
-						// default skin
-						skin[index] = p_defaultSkin;
-						std::string result = getSkinFilename(index);
-						skin[index] = "";
-						return result;
-					}
-					else
-					{
-						// Does the file exist in there?
-						std::string skinFile = archiveFile + "/" + p_skinFilenames[index];
-						if(fs.fileExists(skinFile))
-						{
-							// Is there a password.txt in there?
-							std::string pwFile = archiveFile + "/password.txt";
-							if(fs.fileExists(pwFile))
-							{
-								// Read it in, without trailing whitespace: saved by
-								// hand the file ends in a line break, which is no part
-								// of the password.
-								std::string encryptedPassword = fs.readStringFromFile(pwFile);
-								const size_t last = encryptedPassword.find_last_not_of(" \t\r\n");
-								encryptedPassword.erase(last == std::string::npos ? 0 : last + 1);
-								return archiveFile + "[" + encryptedPassword + "]/" + p_skinFilenames[index];
-							}
-							else
-							{
-								return skinFile;
-							}
-						}
-					}
-				}
-			}
-		}
 	}
 
-	return "";
+	return getDefaultSkinFilename(index);
+}
+
+std::string Level::getDefaultSkinFilename(uint index)
+{
+	return findSkinFile(p_defaultSkin, index, 0);
+}
+
+std::string Level::findSkinFile(const std::string& name,
+								uint index,
+								bool* p_useDefault)
+{
+	// Does the wanted file exist in an ordinary folder?
+	// resolveContentPath() asks the game folder first and then the user
+	// directory: the five shipped skins sit with the game, imported and
+	// self-built ones with the player.
+	FileSystem& fs = FileSystem::inst();
+	const std::string skinDir("levels/skins/" + name);
+	const std::string looseFile = fs.resolveContentPath(skinDir + "/" + p_skinFilenames[index]);
+	if(fs.fileExists(looseFile)) return looseFile;
+
+	// use the default?
+	if(fs.fileExists(fs.resolveContentPath(skinDir + "/default_" + p_skinFilenames[index])))
+	{
+		if(p_useDefault) *p_useDefault = true;
+		return "";
+	}
+
+	// Does the skin archive exist?
+	const std::string archiveFile = fs.resolveContentPath(skinDir + ".zip");
+	if(!fs.fileExists(archiveFile)) return "";
+
+	// use the default?
+	if(fs.fileExists(archiveFile + "/default_" + p_skinFilenames[index]))
+	{
+		if(p_useDefault) *p_useDefault = true;
+		return "";
+	}
+
+	// Does the file exist in there?
+	const std::string skinFile = archiveFile + "/" + p_skinFilenames[index];
+	if(!fs.fileExists(skinFile)) return "";
+
+	// Is there a password.txt in there?
+	const std::string pwFile = archiveFile + "/password.txt";
+	if(!fs.fileExists(pwFile)) return skinFile;
+
+	// Read it in, without trailing whitespace: saved by hand the file ends in
+	// a line break, which is no part of the password.
+	std::string encryptedPassword = fs.readStringFromFile(pwFile);
+	const size_t last = encryptedPassword.find_last_not_of(" \t\r\n");
+	encryptedPassword.erase(last == std::string::npos ? 0 : last + 1);
+	return archiveFile + "[" + encryptedPassword + "]/" + p_skinFilenames[index];
 }
