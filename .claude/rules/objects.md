@@ -146,6 +146,10 @@ alone** and moves no position, not even the shown one — the item was taken the
 returned and the cell is free, so none of this is visible to anything that decides anything.
 `COLLECT_EASE`, `COLLECT_SHRINK` and `COLLECT_SPIN` at the top of `object.cpp` are the three numbers.
 
+**An object's light fades with its sprites**, however it goes: `Object::render` puts `Level::setShineScale` round
+`onRender` with the alpha the sprites get, so no class fades a shine by `deathCountDown` itself, or it would
+fade twice. A fall and a teleport dim it further, and a fall shrinks it as well.
+
 **A teleported object is drawn as a spiral, and that is no transform but a mesh.** `rebuildSprites()` notes
 `getShownTeleporting()` on the object's `Sprites`, and `Engine::renderSprites` hands any that carry one to
 `TeleportSpiral`, so every picture an object puts up, Bob's gas mask, the flash and the shadow included, winds

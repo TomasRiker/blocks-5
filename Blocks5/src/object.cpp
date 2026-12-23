@@ -148,6 +148,9 @@ void Object::render(RenderLayer layer,
 	const float converting = 1.0f - conversionProgress * (1.0f - CONVERSION_GHOST);
 	Vec4f realColor(color.r, color.g, color.b, color.a * shownDeathCountDown * converting);
 
+	// The object's light fades along with its sprites.
+	float shineScale = realColor.a;
+
 	// Whether this pass draws the beams and the sparkles of a teleport too
 	const bool spiralling = shownTeleporting != 0.0f && layer == RL_MAIN && !shadowPass;
 
@@ -206,7 +209,7 @@ void Object::render(RenderLayer layer,
 
 					// for the sparks that fly from the target
 					if(failed) level.renderShine(jitter * spiral.getFailedShine(), 1.0f, to);
-					level.setShineScale(spiral.getShine());
+					shineScale *= spiral.getShine();
 				}
 				else if(layer == RL_SPARKLE)
 				{
@@ -225,6 +228,10 @@ void Object::render(RenderLayer layer,
 				realColor.r *= f;
 				realColor.g *= f;
 				realColor.b *= f;
+
+				// The light dims on the way down already, not only in the
+				// short fade at the end.
+				shineScale *= 1.0f - 0.5f * shownFalling;
 			}
 			else if(collectFlight)
 			{
@@ -256,6 +263,7 @@ void Object::render(RenderLayer layer,
 		}
 	}
 
+	level.setShineScale(shineScale);
 	onRender(layer, realColor);
 	sprites.setCoils(Sprites::COILS_ALL);
 	level.setShineScale(1.0f);

@@ -35,7 +35,8 @@ void Bomb::onRender(RenderLayer layer,
 		if(!(flags & OF_COLLECTABLE) &&
 		   deathCountDown != 1.0f)
 		{
-			level.renderShine(deathCountDown * 5.0f, deathCountDown * 3.0f);
+			// The intensity fades with the bomb, see Object::render().
+			level.renderShine(5.0f, deathCountDown * 3.0f);
 		}
 	}
 }
