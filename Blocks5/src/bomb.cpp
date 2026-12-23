@@ -6,6 +6,10 @@
 #include "engine.h"
 #include "particlesystem.h"
 
+// How much more of a burning bomb's shine there is each tick: it has faded in
+// after half a second.
+static const float FUSE_LIGHT_STEP = 0.04f;
+
 Bomb::Bomb(Level& level,
 		   const Vec2i& position) : Object(level, 1)
 {
@@ -13,6 +17,7 @@ Bomb::Bomb(Level& level,
 	warpTo(position);
 	flags = OF_MASSIVE | OF_COLLECTABLE | OF_TRANSPORTABLE;
 	countDown = 0;
+	fuseLight = 0.0f;
 }
 
 Bomb::~Bomb()
@@ -32,11 +37,18 @@ void Bomb::onRender(RenderLayer layer,
 	if(layer == RL_MAIN) Engine::inst().renderSprites(sprites, color);
 	else if(layer == RL_LIGHT)
 	{
-		if(!(flags & OF_COLLECTABLE) &&
-		   deathCountDown != 1.0f)
+		if(flags & OF_COLLECTABLE) return;
+
+		if(deathCountDown != 1.0f)
 		{
 			// The intensity fades with the bomb, see Object::render().
 			level.renderShine(5.0f, deathCountDown * 3.0f);
+		}
+		else if(fuseLight > 0.0f)
+		{
+			// Faint, and round the burning tip of the fuse.
+			const float light = min(1.0f, fuseLight + FUSE_LIGHT_STEP * level.getTickFraction());
+			level.renderShine(0.5f * light, 0.7f + 0.05f * glowJitter, Vec2f(2.0f, -6.5f));
 		}
 	}
 }
@@ -68,6 +80,9 @@ void Bomb::onUpdate()
 			p.size = random(0.3f, 0.5f);
 			p.deltaSize = random(0.01f, 0.05f);
 			p_particleSystem->addParticle(p);
+
+			fuseLight = min(1.0f, fuseLight + FUSE_LIGHT_STEP);
+			addFuseSparks(p_glowParticleSystem, getDrawnPositionInPixels() + Vec2f(10.0f, 1.5f), c);
 
 			countDown--;
 			if(!countDown)
@@ -330,6 +345,46 @@ void Bomb::onUpdate()
 				}
 			}
 		}
+	}
+}
+
+void Bomb::addFuseSparks(ParticleSystem* p_glowParticleSystem,
+						 const Vec2f& tip,
+						 float left)
+{
+	ParticleSystem::Particle p;
+
+	// The burning tip. Each of these stands for two frames at a size of its
+	// own, which makes it flicker.
+	p.lifetime = 3;
+	p.positionOnTexture = Vec2b(32, 32);
+	p.sizeOnTexture = Vec2b(16, 16);
+	p.position = tip;
+	p.color = Vec4f(1.0f, 0.6f, 0.25f, 0.35f);
+	p.size = random(0.4f, 1.3f);
+	p_glowParticleSystem->addParticle(p);
+
+	// The sparks: a few every tick, more towards the end, and now and then a
+	// whole burst of them, as a firecracker's fuse crackles.
+	int numSparks = 1 + static_cast<int>(3.0f * (1.0f - left));
+	if(randomInt() % 10 == 0) numSparks += 7;
+	for(int i = 0; i < numSparks; i++)
+	{
+		p.lifetime = static_cast<ushort>(random(6, 18));
+		p.damping = 0.9f;
+		p.gravity = 0.06f;
+		// A strip out of the middle of the white disc, turned the way the
+		// spark flies, is a streak.
+		p.positionOnTexture = Vec2b(32, 38);
+		p.sizeOnTexture = Vec2b(16, 4);
+		const float r = random(0.0f, 6.283f);
+		p.velocity = random(0.8f, 3.2f) * Vec2f(sinf(r), cosf(r)) + Vec2f(0.0f, -0.5f);
+		p.rotation = atan2f(-p.velocity.y, p.velocity.x);
+		p.color = Vec4f(2.0f, 1.6f, 0.9f, 1.0f);
+		p.deltaColor = Vec4f(-1.0f, -1.3f, -0.9f, -0.7f) / p.lifetime;
+		p.size = random(0.15f, 0.35f);
+		p.deltaSize = -0.5f * p.size / p.lifetime;
+		p_glowParticleSystem->addParticle(p);
 	}
 }
 

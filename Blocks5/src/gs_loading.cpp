@@ -7,6 +7,7 @@
 #include "soundinstance.h"
 #include "gui.h"
 #include "level.h"
+#include "bomb.h"
 #include "particlesystem.h"
 #include "cf_all.h"
 #ifdef __EMSCRIPTEN__
@@ -152,6 +153,7 @@ GS_Loading::GS_Loading() : GameState("GS_Loading"), engine(Engine::inst())
 	p_sprites = 0;
 	p_particleSystem = 0;
 	p_fireParticleSystem = 0;
+	p_glowParticleSystem = 0;
 }
 
 GS_Loading::~GS_Loading()
@@ -227,6 +229,9 @@ void GS_Loading::onRender()
 		p_fireParticleSystem->render(fraction);
 		renderer.setBlend(BM_NORMAL);
 		p_particleSystem->render(fraction);
+		renderer.setBlend(BM_ADDITIVE);
+		p_glowParticleSystem->render(fraction);
+		renderer.setBlend(BM_NORMAL);
 		renderer.pop();
 
 		if(flash > 0.0f) renderer.rect(Vec2f(0.0f, 0.0f), Vec2f(640.0f, 480.0f), Vec4f(1.0f, 1.0f, 1.0f, min(0.5f, flash)));
@@ -329,6 +334,7 @@ void GS_Loading::onUpdate()
 		flash = flash < 1.0f / 256.0f ? 0.0f : 0.8f * flash;
 		p_particleSystem->update();
 		p_fireParticleSystem->update();
+		p_glowParticleSystem->update();
 	}
 
 	if(time >= BLAST_TIME)
@@ -399,6 +405,7 @@ void GS_Loading::onEnter(const ParameterBlock& context)
 		{
 			p_particleSystem = new ParticleSystem(p_particleSprites);
 			p_fireParticleSystem = new ParticleSystem(p_particleSprites);
+			p_glowParticleSystem = new ParticleSystem(p_particleSprites);
 		}
 		if(p_particleSprites) p_particleSprites->release();
 	}
@@ -433,8 +440,10 @@ void GS_Loading::onLeave(const ParameterBlock& context)
 
 	delete p_particleSystem;
 	delete p_fireParticleSystem;
+	delete p_glowParticleSystem;
 	p_particleSystem = 0;
 	p_fireParticleSystem = 0;
+	p_glowParticleSystem = 0;
 	if(p_sprites)
 	{
 		p_sprites->release();
@@ -461,7 +470,7 @@ void GS_Loading::playIntroSounds()
 	}
 }
 
-// The fuse's smoke, as Bomb::onUpdate makes it.
+// The fuse's smoke, as Bomb::onUpdate makes it, and its sparks.
 void GS_Loading::updateBomb()
 {
 	const float c = static_cast<float>(BLAST_TIME - time) / 3000.0f;
@@ -480,6 +489,8 @@ void GS_Loading::updateBomb()
 	p.size = random(0.3f, 0.5f);
 	p.deltaSize = random(0.01f, 0.05f);
 	p_particleSystem->addParticle(p);
+
+	Bomb::addFuseSparks(p_glowParticleSystem, STAR_CENTER + Vec2f(2.0f, -6.5f), c);
 }
 
 // What a bomb's blast is besides its fire: the shake, the flash and the wave.

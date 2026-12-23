@@ -917,6 +917,7 @@ void Level::render()
 			renderer.rect(screen[0], screen[2], Vec4f(0.0f, 0.0f, 0.0f, 0.0f));
 			renderer.setBlend(BM_ADD_ALL);
 			renderObjects(RL_LIGHT, Vec2i(0, 0), Vec4f(1.0f), false);
+			p_glowParticleSystem->render(fraction);
 			if(thunderstorm) lightning.render();
 		}
 		{
