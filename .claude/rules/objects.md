@@ -161,7 +161,8 @@ those before it (`Sprites::setCoils`), which an `onRender` that draws more than 
 show twice. The object's own light stays on its cell but fades out there and in on the other, through
 `Level::setShineScale` round `onRender`. In night vision the beams add theirs to `RL_LIGHT` and the sparkles
 are drawn again on `RL_SPARKLE`, for which `teleportTo()` puts both bits in the mask of objects that never had
-them. Where the target was taken, its beam breaks off as the object turns back. Everything about it follows
+them. Dust in the beams goes up and comes down with the object, on whichever cell that is. Where the target
+was taken, its beam closes as the object turns back, and the dust there only drifts. Everything about it follows
 from `teleporting`, which only `Object::update` moves, and `teleportFailed`, and an arrival is the departure
 backwards except that it winds the other way: that is what keeps it turning clockwise from above, like the
 pad's swirl. The look is the constants at the top of `teleportspiral.cpp`.
