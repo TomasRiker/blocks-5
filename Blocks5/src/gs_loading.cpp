@@ -20,12 +20,43 @@ static const int HINT_GAP = 16;
 #endif
 
 // The intro: a lit bomb on black that blows up as the jingle starts and leaves
-// a burning star, out of which the logo springs. Bomb, fire and smoke are the
-// default skin's own pictures.
+// a burning star, out of which the logo springs part by part. Bomb, fire and
+// smoke are the default skin's own pictures.
 static const int BLAST_TIME = 1000;
 
 // The middle of the star, in pixels of the screen, and where the bomb stands.
 static const Vec2f STAR_CENTER(320.0f, 214.0f);
+
+// The parts of the logo in the order they are drawn: where each lies in
+// logo.png and its size, where its top left corner comes to rest on the
+// screen, and how long after the blast it comes out. The jingle strikes every
+// 100 ms, and the parts come at twice that pace.
+struct LogoPart
+{
+	Vec2i positionOnTexture;
+	Vec2i size;
+	Vec2i position;
+	int delay;
+};
+
+static const LogoPart LOGO_PARTS[GS_Loading::NUM_LOGO_PARTS] =
+{
+	{Vec2i(  2,   2), Vec2i(322,  52), Vec2i(159,  33),   0},   // Scherfgen-Software
+	{Vec2i(181,  58), Vec2i(113, 112), Vec2i( 69, 138),  50},   // B
+	{Vec2i(296,  58), Vec2i(108, 108), Vec2i(149, 101), 100},   // L
+	{Vec2i(407, 174), Vec2i(103, 102), Vec2i(231,  85), 150},   // O
+	{Vec2i(407,  58), Vec2i(102, 102), Vec2i(311,  85), 200},   // C
+	{Vec2i(297, 174), Vec2i(107, 108), Vec2i(388, 101), 250},   // K
+	{Vec2i(181, 174), Vec2i(114, 112), Vec2i(462, 138), 300},   // S
+	{Vec2i(  2,  58), Vec2i(175, 220), Vec2i(237, 189), 350}    // 5
+};
+
+// The spring that throws a part out of the bomb: it shoots 15 percent past its
+// place and size after a quarter of a second, falls 2 percent short on the way
+// back and has settled after 0.6 s. More pull is quicker, and more of the
+// speed kept shoots further past.
+static const float SPRING_PULL = 3.0f;
+static const float SPRING_KEEP = 0.76f;
 
 // The star's outline round that middle, tips and notches in turn: the angle in
 // degrees, clockwise from the right, and the distance in pixels.
@@ -105,6 +136,13 @@ static Vec2f randomPlaceInStar(float* p_room)
 static float fireSize(float room)
 {
 	return clamp(room / 10.0f + 0.35f, 0.4f, 1.0f);
+}
+
+void GS_Loading::Spring::update()
+{
+	velocity += SPRING_PULL * (1.0f - size);
+	size += 0.02f * velocity;
+	velocity *= SPRING_KEEP;
 }
 
 GS_Loading::GS_Loading() : GameState("GS_Loading"), engine(Engine::inst())
@@ -194,20 +232,27 @@ void GS_Loading::onRender()
 		if(flash > 0.0f) renderer.rect(Vec2f(0.0f, 0.0f), Vec2f(640.0f, 480.0f), Vec4f(1.0f, 1.0f, 1.0f, min(0.5f, flash)));
 	}
 
-	renderer.push();
-	renderer.loadIdentity();
-	renderer.translate(320.0f, 220.0f);
-	renderer.scale(logoSize, logoSize);
-
 	if(p_logo)
 	{
-		const Vec2f corners[4] = {Vec2f(-256.0f, -256.0f), Vec2f(256.0f, -256.0f), Vec2f(256.0f, 256.0f), Vec2f(-256.0f, 256.0f)};
-		const Vec2f uvs[4] = {Vec2f(0.0f, 0.0f), Vec2f(512.0f, 0.0f), Vec2f(512.0f, 512.0f), Vec2f(0.0f, 512.0f)};
 		renderer.setTexture(p_logo->ref());
-		renderer.quad(renderer.state(), corners, uvs, Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
-	}
+		for(int i = 0; i < NUM_LOGO_PARTS; i++)
+		{
+			// A share of a tick further on, by what the next one adds.
+			Spring next = logoSprings[i];
+			if(time + 20 >= BLAST_TIME + LOGO_PARTS[i].delay) next.update();
+			const float size = logoSprings[i].size + engine.getTickFraction() * (next.size - logoSprings[i].size);
+			if(size <= 0.0f) continue;
 
-	renderer.pop();
+			// Growing and flying out are one: the whole screen scaled round
+			// the bomb, with the part in its place.
+			renderer.push();
+			renderer.translate(STAR_CENTER.x, STAR_CENTER.y);
+			renderer.scale(size, size);
+			engine.renderSprite(static_cast<Vec2f>(LOGO_PARTS[i].position) - STAR_CENTER,
+								LOGO_PARTS[i].positionOnTexture, LOGO_PARTS[i].size, Vec4f(1.0f));
+			renderer.pop();
+		}
+	}
 
 	if(time >= 2900)
 	{
@@ -304,9 +349,8 @@ void GS_Loading::onUpdate()
 #endif
 		}
 
-		logoSizeVel += 0.02f * 80.0f * (1.0f - logoSize);
-		logoSize += 0.02f * logoSizeVel;
-		logoSizeVel *= 0.8f;
+		for(int i = 0; i < NUM_LOGO_PARTS; i++)
+			if(time >= BLAST_TIME + LOGO_PARTS[i].delay) logoSprings[i].update();
 	}
 
 	if(time >= 3000)
@@ -362,8 +406,7 @@ void GS_Loading::onEnter(const ParameterBlock& context)
 	if(p_logo) time = 0;
 	else time = 3000;
 	engine.sceneTick = static_cast<uint>(time);
-	logoSize = 0.0f;
-	logoSizeVel = 0.0f;
+	for(int i = 0; i < NUM_LOGO_PARTS; i++) logoSprings[i] = Spring();
 	cameraShake = 0.0f;
 	flash = 0.0f;
 	load = 0;
