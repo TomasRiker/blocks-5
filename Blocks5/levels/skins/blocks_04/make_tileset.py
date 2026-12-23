@@ -273,20 +273,73 @@ def white_tiles():
     return t
 
 
-def subway_tiles():
-    base = col(150, 196, 178)
-    grout = col(196, 210, 204)
-    t = fill(base)
+def lead_bricks():
+    """Shielding bricks, 16x8 in running bond: dull blue-grey metal, dark
+    enough to stand apart from both floors and from the steel panels."""
     x, y = np.mgrid[0:T, 0:T][::-1]
-    row = y // 4
-    lx = (x + (row % 2) * 4) % 8
-    ly = y % 4
-    t += (0.04 - 0.01 * lx - 0.015 * ly)[..., None]
-    t[(ly == 0) & (lx < 7)] += 0.08
-    t[(ly == 2) & (lx >= 1) & (lx <= 5)] -= 0.03
-    t[(lx == 7) | (ly == 3)] = grout
-    t[(ly == 3)] -= 0.08
-    t += 0.012 * noise(71, 0.6)[..., None]
+    course = y // 8
+    lx = (x + course * 8) % 16
+    ly = y % 8
+    face = (lx < 15) & (ly < 7)
+    t = fill(col(80, 88, 106))
+    t += np.where(course == 0, 0.018, -0.018)[..., None]
+    t += 0.013 * noise(1, 0.6)[..., None]
+    t[face & (ly == 0)] += 0.15
+    t[face & (lx == 0) & (ly > 0)] += 0.075
+    t[face & (ly == 6)] -= 0.09
+    t[face & (lx == 14) & (ly < 6)] -= 0.054
+    joint = fill(col(30, 34, 43)) + 0.013 * noise(2, 0.6)[..., None]
+    t[~face] = joint[~face]
+    # the joint under a brick lies in its shadow
+    t[(ly == 7) & (lx < 15)] -= 0.02
+    t = np.clip(t, 0, 1)
+    t += (face * 0.035 * (2.5 - ly) / 3)[..., None]
+    return np.clip(t, 0, 1)
+
+
+# What is left of the lead bricks in their destroyable version: '.' whole,
+# '#' a crack, 'o' a crumb, ' ' gone. The gaps follow the joints and differ from
+# course to course, because at this size a round hole with cracks running out of
+# it reads as one of the game's insects, and a symmetrical one as a face.
+LEAD_DAMAGE = [
+    "  ........      ",
+    "   ......       ",
+    "  .......       ",
+    ".........       ",
+    ".....#...       ",
+    "....##.....     ",
+    "....#......  oo ",
+    "....#...........",
+    "       .........",
+    "       .........",
+    "       ......#..",
+    "       .....##..",
+    "       .....#...",
+    "       ........ ",
+    " oo o  .......  ",
+    "..............  "]
+
+
+def broken(rgb, damage):
+    """A wall with the bits knocked out that damage, 16 rows of 16, says."""
+    m = np.array([list(row) for row in damage])
+    crumb = m == 'o'
+    hole = (m == ' ') | crumb
+    above, left = np.roll(hole, 1, 0), np.roll(hole, 1, 1)
+    below, right = np.roll(hole, -1, 0), np.roll(hole, -1, 1)
+    # a broken edge is dark on the side away from the light, bright towards it
+    away = ~hole & (below | right)
+    towards = ~hole & ~away & (above | left)
+    t = rgb.copy()
+    t[away] *= 0.60
+    t[towards] += 0.24
+    t[m == '#'] *= 0.42
+    t = rgba(np.clip(t, 0, 1))
+    crumbs = t[crumb] * [0.9, 0.9, 0.9, 1]
+    t[hole] = 0
+    # what still stands above or left of a gap throws its shadow into it
+    t[hole & (~above | ~left)] = [0.05, 0.06, 0.07, 0.32]
+    t[crumb] = crumbs
     return t
 
 
@@ -311,11 +364,11 @@ def crumble(rgb, seed, holes=0.28):
 
 
 WHITE = white_tiles()
-SUBWAY = subway_tiles()
+LEAD = lead_bricks()
 put(16, 0, rgba(WHITE))
 put(48, 0, crumble(WHITE, 81))
-put(0, 64, rgba(SUBWAY))
-put(16, 64, crumble(SUBWAY, 91))
+put(0, 64, rgba(LEAD))
+put(16, 64, broken(LEAD, LEAD_DAMAGE))
 
 
 def steel_block():
