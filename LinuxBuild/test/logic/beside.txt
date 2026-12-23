@@ -1,0 +1,31 @@
+15: Bomb 18,14>17,14; Elevator 18,14>17,14
+31: Bomb 17,14>16,14; Elevator 17,14>16,14
+47: Bomb 16,14>15,14; Elevator 16,14>15,14
+50: Player 9,14>10,14
+53: -Bomb 10,14
+58: Player 10,14>11,14
+63: Bomb 15,14>14,14; Elevator 15,14>14,14
+79: Bomb 13,14 lit=1; Bomb 14,14>13,14; Elevator 14,14>13,14
+83: +Bomb 12,14; -Bomb 13,14
+84: +Damage 13,14
+92: Player 11,14>10,14
+100: Player 10,14>9,14
+108: Player 9,14>8,14
+116: Player 8,14>7,14
+124: Player 7,14>6,14
+132: Player 6,14>5,14
+156: Elevator 13,14>14,14; Elevator 14,14 dir=1
+172: Elevator 14,14>15,14
+188: Elevator 15,14>16,14
+204: Elevator 16,14>17,14
+220: Elevator 17,14>18,14
+233: -Bomb 12,14
+234: +Damage 12,14
+236: Elevator 18,14>19,14
+313: Elevator 18,14 dir=3; Elevator 19,14>18,14
+329: Elevator 18,14>17,14
+345: Elevator 17,14>16,14
+361: Elevator 16,14>15,14
+377: Elevator 15,14>14,14
+393: Elevator 14,14>13,14
+400: end, 0 sparks

@@ -1,0 +1,55 @@
+60: Player 5,6>6,6
+63: -Bomb 6,6
+68: Player 6,6>7,6
+71: -Bomb 7,6
+76: Player 7,6>8,6
+84: Player 8,6>9,6
+92: Player 9,6>10,6
+111: +Bomb 11,6
+140: Player 10,6>9,6
+148: Player 9,6>8,6
+156: Player 8,6>7,6
+164: Player 7,6>6,6
+172: Player 6,6>6,7
+180: Player 6,7>6,8
+188: Player 6,8>6,9
+196: Player 6,9>6,10
+204: Player 6,10>6,11
+212: Player 6,11>6,12
+220: Player 6,12>6,13
+228: Player 6,13>6,14
+241: +Bomb 7,14
+261: -Bomb 11,6; Bomb 12,6 lit=1
+262: +Damage 11,6
+265: -Bomb 12,6; Bomb 13,6 lit=1
+266: +Damage 12,6; Player 6,14>5,14
+269: -Bomb 13,6; Bomb 14,6 lit=1
+270: +Damage 13,6
+273: -Bomb 14,6; Bomb 15,6 lit=1
+274: +Damage 14,6; Player 5,14>4,14
+277: -Bomb 15,6; Bomb 16,6 lit=1
+278: +Damage 15,6
+281: -Bomb 16,6; Bomb 17,6 lit=1
+282: +Damage 16,6; Player 4,14>3,14
+285: -Bomb 17,6
+286: +Damage 17,6
+290: Player 3,14>2,14
+298: Player 2,14>1,14
+306: Player 1,14>1,13
+314: Player 1,13>1,12
+322: Player 1,12>1,11
+330: Player 1,11>1,10
+338: Player 1,10>1,9
+391: -Bomb 7,14; Bomb 7,15 lit=1; Bomb 8,14 lit=1
+392: +Damage 7,14
+395: -Bomb 7,15; -Bomb 8,14; Bomb 7,16 lit=1; Bomb 9,14 lit=1
+396: +Damage 7,15; +Damage 8,14
+399: -Bomb 7,16; -Bomb 9,14; Bomb 7,17 lit=1
+400: +Damage 7,16; +Damage 9,14
+403: -Bomb 7,17; Bomb 7,18 lit=1
+404: +Damage 7,17
+407: -Bomb 7,18; Bomb 7,19 lit=1
+408: +Damage 7,18
+411: -Bomb 7,19
+412: +Damage 7,19
+700: end, 0 sparks

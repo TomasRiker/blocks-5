@@ -1,0 +1,169 @@
+0: Block 34,16>34,17; E_Clock 18,16 out=0; E_LightBarrierReceiver 9,16 out=0
+1: E_Barrage 13,16 up=0
+4: Block 34,17>34,18
+5: E_Clock 18,16 out=1
+6: E_FlipFlop 21,16 out=1
+7: E_Barrage 25,16 up=1
+10: E_Clock 18,16 out=0
+15: E_Clock 18,16 out=1
+16: E_FlipFlop 21,16 out=0
+17: E_Barrage 25,16 up=0
+20: E_Clock 18,16 out=0
+25: E_Clock 18,16 out=1
+26: E_FlipFlop 21,16 out=1
+27: E_Barrage 25,16 up=1
+30: E_Clock 18,16 out=0
+35: E_Clock 18,16 out=1
+36: E_FlipFlop 21,16 out=0
+37: E_Barrage 25,16 up=0
+40: E_Clock 18,16 out=0
+45: E_Clock 18,16 out=1
+46: E_FlipFlop 21,16 out=1
+47: E_Barrage 25,16 up=1; E_Clock 18,16>18,19; E_LightBarrierReceiver 9,16>9,19
+49: -E_Gate 25,3; -E_Gate 25,9; -E_Value 11,3; -E_Value 11,9; -E_Value 3,3; -E_Value 3,9; -E_Value 30,16; -E_Value 32,3; -E_Value 32,9
+50: E_Clock 18,19 out=0
+55: E_Clock 18,19 out=1
+56: E_FlipFlop 21,16 out=0
+57: E_Barrage 25,16 up=0
+59: E_Gate 14,3 out=-1; E_Gate 14,9 out=-1; E_Gate 34,10 out=-1; E_Gate 34,4 out=-1
+60: E_Barrage 18,9 up=0; E_Barrage 37,4 up=0; E_Clock 18,19 out=0
+65: E_Clock 18,19 out=1
+66: E_FlipFlop 21,16 out=1
+67: E_Barrage 25,16 up=1
+70: E_Clock 18,19 out=0
+75: E_Clock 18,19 out=1
+76: E_FlipFlop 21,16 out=0
+77: E_Barrage 25,16 up=0
+80: E_Clock 18,19 out=0
+85: E_Clock 18,19 out=1
+86: E_FlipFlop 21,16 out=1
+87: E_Barrage 25,16 up=1
+90: E_Clock 18,19 out=0
+95: E_Clock 18,19 out=1
+96: E_FlipFlop 21,16 out=0
+97: E_Barrage 25,16 up=0; E_Clock 18,19 falling=1; E_Clock 18,19 teleporting=0; E_LightBarrierReceiver 9,19 falling=1; E_LightBarrierReceiver 9,19 teleporting=0
+100: E_Clock 18,19 out=0
+105: E_Clock 18,19 out=1
+106: E_FlipFlop 21,16 out=1
+107: E_Barrage 25,16 up=1
+110: E_Clock 18,19 out=0
+115: E_Clock 18,19 out=1
+116: E_FlipFlop 21,16 out=0
+117: E_Barrage 25,16 up=0
+120: E_Clock 18,19 out=0
+125: E_Clock 18,19 out=1
+126: E_FlipFlop 21,16 out=1
+127: E_Barrage 25,16 up=1
+130: E_Clock 18,19 out=0
+135: E_Clock 18,19 out=1
+136: E_FlipFlop 21,16 out=0
+137: E_Barrage 25,16 up=0
+140: E_Clock 18,19 out=0
+145: E_Clock 18,19 out=1
+146: E_FlipFlop 21,16 out=1
+147: -E_Clock 18,19; -E_LightBarrierReceiver 9,19; E_Barrage 25,16 up=1
+156: E_FlipFlop 21,16 out=0
+157: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+158: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+159: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+160: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+161: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+162: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+163: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+164: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+165: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+166: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+167: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+168: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+169: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+170: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+171: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+172: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+173: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+174: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+175: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+176: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+177: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+178: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+179: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+180: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+181: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+182: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+183: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+184: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+185: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+186: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+187: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+188: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+189: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+190: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+191: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+192: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+193: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+194: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+195: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+196: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+197: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+198: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+199: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+200: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+201: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+202: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+203: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+204: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+205: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+206: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+207: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+208: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+209: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+210: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+211: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+212: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+213: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+214: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+215: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+216: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+217: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+218: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+219: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+220: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+221: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+222: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+223: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+224: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+225: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+226: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+227: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+228: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+229: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+230: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+231: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+232: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+233: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+234: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+235: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+236: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+237: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+238: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+239: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+240: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+241: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+242: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+243: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+244: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+245: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+246: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+247: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+248: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+249: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+250: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+251: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+252: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+253: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+254: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+255: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+256: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+257: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+258: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
+259: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
+260: end, 98 sparks

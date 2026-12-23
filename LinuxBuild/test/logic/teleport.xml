@@ -1,0 +1,106 @@
+<?xml version="1.0" ?>
+<Level title="Teleporters" skin0="" skin1="" skin2="" skin3="" skin4="" skin5="" skin6="" skin7="" skin8="" skin9="" skin10="" width="40" height="25" numLayers="2" numDiamondsNeeded="99" electricityOn="1" nightVision="0" raining="0" clouds="0" snowing="0" thunderstorm="0" lightColorR="255" lightColorG="255" lightColorB="255" musicFilename="">
+  <Layer>
+    <Row>........................................</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>........................................</Row>
+  </Layer>
+  <Layer>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+    <Row>M                                      M</Row>
+    <Row>M M M M M                              M</Row>
+    <Row>M M M M M                              M</Row>
+    <Row>M M M M M                              M</Row>
+    <Row>M M M M M                              M</Row>
+    <Row>M M M M M                    M         M</Row>
+    <Row>M M M M M                           M  M</Row>
+    <Row>M M M M M                              M</Row>
+    <Row>M M M M M                              M</Row>
+    <Row>M MMM MMM  M        MMMMMMM            M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M   M   M   M             M            M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+  </Layer>
+  <Object type="Block" x="3" y="4" />
+  <Object type="Teleporter" x="3" y="9" subType="0" targetX="3" targetY="2" />
+  <Object type="Teleporter" x="7" y="9" subType="0" targetX="7" targetY="5" />
+  <Object type="Block" x="7" y="2" />
+  <Object type="Block2" x="7" y="3" />
+  <Object type="Block3" x="7" y="4" />
+  <Object type="ShieldedBlock" x="7" y="5" />
+  <Object type="ConveyorBelt" x="12" y="10" dir="-1" />
+  <Object type="ConveyorBelt" x="13" y="10" dir="-1" />
+  <Object type="ConveyorBelt" x="14" y="10" dir="-1" />
+  <Object type="ConveyorBelt" x="15" y="10" dir="-1" />
+  <Object type="ConveyorBelt" x="16" y="10" dir="-1" />
+  <Object type="ConveyorBelt" x="17" y="10" dir="-1" />
+  <Object type="Teleporter" x="11" y="9" subType="1" targetX="17" targetY="3" />
+  <Object type="Block" x="17" y="5" />
+  <Object type="Box" x="14" y="9" />
+  <Object type="Diamond" x="16" y="9" />
+  <Object type="Teleporter" x="21" y="9" subType="0" targetX="25" targetY="9" />
+  <Object type="Teleporter" x="25" y="9" subType="0" targetX="21" targetY="9" />
+  <Object type="Box" x="21" y="9" />
+  <Object type="IceBox" x="25" y="9" />
+  <Object type="Rail" x="29" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="30" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="31" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="32" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="33" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="34" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="35" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="36" y="9" subType="0" dir="1" />
+  <Object type="Elevator" x="30" y="9" dir="1" />
+  <Object type="Box" x="30" y="9" />
+  <Object type="Teleporter" x="34" y="9" subType="0" targetX="30" targetY="5" />
+  <Object type="Block" x="29" y="2" />
+  <Object type="Teleporter" x="29" y="5" subType="0" targetX="36" targetY="2" />
+  <Object type="Teleporter" x="36" y="6" subType="0" targetX="29" targetY="2" />
+  <Object type="Block" x="4" y="13" />
+  <Object type="Teleporter" x="4" y="17" subType="0" targetX="20" targetY="13" />
+  <Object type="Block" x="8" y="14" />
+  <Object type="Teleporter" x="8" y="17" subType="0" targetX="20" targetY="13" />
+  <Object type="Block" x="12" y="15" />
+  <Object type="Teleporter" x="12" y="17" subType="0" targetX="20" targetY="13" />
+  <Object type="ConveyorBelt" x="20" y="19" dir="1" />
+  <Object type="ConveyorBelt" x="21" y="19" dir="1" />
+  <Object type="ConveyorBelt" x="22" y="19" dir="1" />
+  <Object type="ConveyorBelt" x="23" y="19" dir="1" />
+  <Object type="ConveyorBelt" x="24" y="19" dir="1" />
+  <Object type="Block" x="26" y="13" />
+  <Object type="Teleporter" x="26" y="17" subType="1" targetX="20" targetY="13" />
+  <Object type="Player" x="1" y="23" character="0" active="1" />
+</Level>

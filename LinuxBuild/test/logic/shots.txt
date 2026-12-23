@@ -1,0 +1,54 @@
+15: Box 30,15>30,16; Box 30,18>30,19; Cannon 2,19>2,20; Elevator 2,19>2,20; Elevator 30,15>30,16; Elevator 30,18>30,19
+31: Box 30,16>30,17; Box 30,19>30,20; Cannon 2,20>2,21; Elevator 2,20>2,21; Elevator 30,16>30,17; Elevator 30,19>30,20
+47: Box 30,17>30,18; Box 30,20>30,21; Cannon 2,21>2,22; Elevator 2,21>2,22; Elevator 30,17>30,18; Elevator 30,20>30,21
+61: +Projectile 0,0; +Projectile 0,0; +Projectile 0,0; +Projectile 0,0
+63: Box 30,18>30,19; Box 30,21>30,22; Elevator 30,18>30,19; Elevator 30,21>30,22
+64: Bomb 8,13 lit=1; tile 8,15=0
+65: +Projectile 0,0; +Projectile 0,0
+68: tile 8,22=0
+69: -Bomb 8,13
+70: +Damage 8,13
+71: +Projectile 0,0; +Projectile 0,0
+74: -Box 12,9; -Projectile 0,0; -Projectile 0,0
+79: Box 30,19>30,20; Elevator 30,19>30,20
+83: tile 8,18=0
+84: -Projectile 0,0
+85: -Box 37,4
+88: -Projectile 0,0
+94: -Projectile 0,0
+95: -Projectile 0,0; Box 30,20>30,21; Elevator 30,20>30,21
+103: -Projectile 0,0
+105: -Projectile 0,0
+124: Cannon 2,22>2,21; Elevator 2,21 dir=0; Elevator 2,22>2,21
+140: Cannon 2,21>2,20; Elevator 2,21>2,20; Elevator 30,22 dir=0
+156: Cannon 2,20>2,19; Elevator 2,20>2,19
+162: +Projectile 0,0; +Projectile 0,0; +Projectile 0,0; +Projectile 0,0
+166: +Projectile 0,0; +Projectile 0,0; tile 9,15=0
+168: -Player 13,13
+169: tile 8,19=0
+171: +Projectile 0,0; +Projectile 0,0
+172: Box 30,21>30,20; Cannon 2,19>2,18; Elevator 2,19>2,18; Elevator 30,20 dir=0; Elevator 30,21>30,20
+175: -Projectile 0,0
+186: -Projectile 0,0
+188: -Cannon 2,18; -Projectile 0,0; -Projectile 0,0; Box 30,20>30,19; Elevator 2,18>2,17; Elevator 30,20>30,19
+189: -Projectile 0,0
+195: -Projectile 0,0
+197: -Projectile 0,0
+201: Box 30,22>30,21; Elevator 30,22>30,21
+204: Box 30,19>30,18; Elevator 30,19>30,18
+208: -Projectile 0,0
+217: Box 30,21>30,20; Elevator 30,21>30,20
+220: Box 30,18>30,17; Elevator 30,18>30,17
+233: Box 30,20>30,19; Elevator 30,20>30,19
+236: Box 30,17>30,16; Elevator 30,17>30,16
+249: Box 30,19>30,18; Elevator 30,19>30,18
+252: Box 30,16>30,15; Elevator 30,16>30,15
+265: Box 30,18>30,17; Elevator 2,17>2,18; Elevator 2,18 dir=2; Elevator 30,18>30,17
+266: +Projectile 0,0
+268: Box 30,15>30,14; Elevator 30,15>30,14
+270: -Box 30,17
+281: Elevator 2,18>2,19; Elevator 30,17>30,16
+284: Box 30,14>30,13; Elevator 30,14>30,13
+290: -Projectile 0,0
+297: Elevator 2,19>2,20; Elevator 30,16>30,15
+300: end, 0 sparks

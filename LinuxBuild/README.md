@@ -61,6 +61,8 @@ that the Visual Studio project compiles.
     test/volume.sh      the effects, game music and menu music sliders
     test/nocrt.sh       a driver that will not compile the CRT filter
     test/quit.sh        Quit in the editor and in a level played from it
+    test/logic.sh       whether levels still run like 1.1.2, to the tick
+    test/logic/         the levels for that, and what 1.1.2 did in them
     test/frames.sh      twenty named scenes as byte-reproducible 640x480 PNGs
     test/particles.sh   how many particles are alive at once, level by level
     test/particle_stress.xml  nine bombs standing in fire, for the worst case
@@ -221,6 +223,17 @@ ask first, and No and Escape leave everything standing; Yes quits, and so does
 Quit at once where there is nothing to lose. Each quit is a start of its own.
 The last one has the CRT filter on: the tube goes dark before the game ends, and
 Alt+Return does nothing meanwhile.
+
+### The logic, to the tick
+
+    LinuxBuild/build.sh hooks && LinuxBuild/test/logic.sh
+
+Steps the levels in `test/logic` without a picture, a few seconds for all of
+them, and compares every change in every tick with what the released 1.1.2 did
+there: what moved where, appeared, vanished or switched. Worth a run after
+any change to an object, to `level.cpp` or to the circuits, since players'
+levels are timed to the tick. `test/logic/README.md` says what each level is
+there for and how to record another one from the real 1.1.2 in Wine.
 
 ### Counting particles
 

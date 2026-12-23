@@ -37,12 +37,14 @@ a tick walks the objects is the other half of it, since the first of two that wa
 `walkorder.cpp` writes out the sorting algorithm of 1.1.2, which decides between objects of equal rank,
 `Level::addNewObjects` gives out the batch numbers it goes by, and `Level::update` sorts before it adds the
 new objects, not after. The fades and counters in `float` have been counted through and end on the tick they
-always did, the teleport because it is tested half a step early. What differs from 1.1.2 does so on purpose:
-an item Bob passes on a quick turn is his (`takeFromPasser`), the devil's four ways are equally likely, and a
-hotel save keeps a lit fuse, a cannon's aim and reload, and where everything was on its way to its cell. An
-insect turning right round stands exactly between the two ways, so there too the rounding decides, but
-`Enemy::shownDir` is `float` all the same: the insect draws every step at random, and no level can count on
-its turns.
+always did, the teleport because it is tested half a step early. `LinuxBuild/test/logic.sh` runs levels made
+for all of this and compares every tick with a recording of the real 1.1.2: run it after any change to an
+object, `level.cpp` or the circuits, a drawing depth included, because that decides who is walked first as
+well. What differs from 1.1.2 does so on purpose: an item Bob passes on a quick turn is his
+(`takeFromPasser`), the devil's four ways are equally likely, and a hotel save keeps a lit fuse, a cannon's
+aim and reload, and where everything was on its way to its cell. An insect turning right round stands exactly
+between the two ways, so there too the rounding decides, but `Enemy::shownDir` is `float` all the same: the
+insect draws every step at random, and no level can count on its turns.
 
 **Drawing from an `onRender` goes through the renderer**, and `.claude/rules/rendering.md` has the whole
 of it. The short form: a sprite drawn with `Engine::renderSprite` is queued, not drawn, and so is a

@@ -1,0 +1,212 @@
+<?xml version="1.0" ?>
+<Level title="Bombs of the same rank" skin0="" skin1="" skin2="" skin3="" skin4="" skin5="" skin6="" skin7="" skin8="" skin9="" skin10="" width="40" height="25" numLayers="2" numDiamondsNeeded="99" electricityOn="1" nightVision="0" raining="0" clouds="0" snowing="0" thunderstorm="0" lightColorR="255" lightColorG="255" lightColorB="255" musicFilename="">
+  <Layer>
+    <Row>........................................</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>........................................</Row>
+  </Layer>
+  <Layer>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+  </Layer>
+  <Object type="Bomb" x="3" y="2" />
+  <Object type="Bomb" x="4" y="2" />
+  <Object type="Bomb" x="5" y="2" />
+  <Object type="Bomb" x="6" y="2" />
+  <Object type="Bomb" x="7" y="2" />
+  <Object type="Bomb" x="8" y="2" />
+  <Object type="Bomb" x="9" y="2" />
+  <Object type="Bomb" x="10" y="2" />
+  <Object type="Bomb" x="11" y="2" />
+  <Object type="Bomb" x="12" y="2" />
+  <Object type="Bomb" x="13" y="2" />
+  <Object type="Bomb" x="14" y="2" />
+  <Object type="Bomb" x="15" y="2" />
+  <Object type="Bomb" x="16" y="2" />
+  <Object type="Bomb" x="17" y="2" />
+  <Object type="Bomb" x="18" y="2" />
+  <Object type="Rail" x="3" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="4" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="8" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="12" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="13" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="14" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="15" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="16" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="17" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="18" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="19" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="20" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="21" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="22" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="23" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="24" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="25" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="26" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="27" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="28" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="29" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="30" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="31" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="32" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="33" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="34" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="35" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="36" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="3" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="4" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="8" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="12" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="13" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="14" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="15" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="16" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="17" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="18" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="19" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="20" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="21" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="22" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="23" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="24" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="25" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="26" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="27" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="28" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="29" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="30" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="31" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="32" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="33" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="34" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="35" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="36" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="3" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="4" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="8" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="12" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="13" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="14" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="15" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="16" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="17" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="18" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="19" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="20" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="21" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="22" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="23" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="24" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="25" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="26" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="27" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="28" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="29" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="30" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="31" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="32" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="33" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="34" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="35" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="36" y="10" subType="0" dir="1" />
+  <Object type="Rail" x="3" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="4" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="8" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="12" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="13" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="14" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="15" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="16" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="17" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="18" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="19" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="20" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="21" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="22" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="23" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="24" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="25" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="26" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="27" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="28" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="29" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="30" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="31" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="32" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="33" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="34" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="35" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="36" y="14" subType="0" dir="1" />
+  <Object type="Rail" x="3" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="4" y="16" subType="0" dir="1" />
+  <Object type="Player" x="2" y="2" character="0" active="1" />
+</Level>

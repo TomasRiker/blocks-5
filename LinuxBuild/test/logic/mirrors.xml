@@ -1,0 +1,218 @@
+<?xml version="1.0" ?>
+<Level title="Mirrors on elevators" skin0="" skin1="" skin2="" skin3="" skin4="" skin5="" skin6="" skin7="" skin8="" skin9="" skin10="" width="40" height="25" numLayers="2" numDiamondsNeeded="99" electricityOn="1" nightVision="0" raining="0" clouds="0" snowing="0" thunderstorm="0" lightColorR="255" lightColorG="255" lightColorB="255" musicFilename="">
+  <Layer>
+    <Row>........................................</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>........................................</Row>
+  </Layer>
+  <Layer>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+    <Row>M  MMMMMMMMMM         MMMMMMMMMM       M</Row>
+    <Row>M            M                  M      M</Row>
+    <Row>M            M                  M      M</Row>
+    <Row>M  MMMMMMMMMM         MMMMMMMMMM       M</Row>
+    <Row>M            M                  M      M</Row>
+    <Row>M            M                  M      M</Row>
+    <Row>M                     MMMMMMMMMM       M</Row>
+    <Row>M            M                  M      M</Row>
+    <Row>M            M                  M      M</Row>
+    <Row>M  MMMMMMMMMMM        MMMMMMMMMMM      M</Row>
+    <Row>M  MMMMMMMMMMM                  M      M</Row>
+    <Row>M            M                  M      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                     MMMMMMMMMM       M</Row>
+    <Row>M            M                  M      M</Row>
+    <Row>M            M                  M      M</Row>
+    <Row>M            M                  M      M</Row>
+    <Row>M  MMMMMMMMMM                          M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M  MMMMMMMMMM         MMMMMMMMMM       M</Row>
+    <Row>M            M                  M      M</Row>
+    <Row>M            M     M            M     MM</Row>
+  </Layer>
+  <Object type="LightBarrierSender" x="1" y="3" dir="1" />
+  <Object type="Rail" x="4" y="3" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="3" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="3" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="3" subType="0" dir="1" />
+  <Object type="Rail" x="8" y="3" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="3" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="3" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="3" subType="0" dir="1" />
+  <Object type="Elevator" x="5" y="3" dir="1" />
+  <Object type="Mirror" x="5" y="3" subType="0" dir="0" />
+  <Object type="E_LightBarrierReceiver" x="7" y="2" dir="2" />
+  <Object type="E_LightBarrierReceiver" x="10" y="2" dir="2" />
+  <Object type="Rail" x="23" y="3" subType="0" dir="1" />
+  <Object type="Rail" x="24" y="3" subType="0" dir="1" />
+  <Object type="Rail" x="25" y="3" subType="0" dir="1" />
+  <Object type="Rail" x="26" y="3" subType="0" dir="1" />
+  <Object type="Rail" x="27" y="3" subType="0" dir="1" />
+  <Object type="Rail" x="28" y="3" subType="0" dir="1" />
+  <Object type="Rail" x="29" y="3" subType="0" dir="1" />
+  <Object type="Rail" x="30" y="3" subType="0" dir="1" />
+  <Object type="Elevator" x="24" y="3" dir="1" />
+  <Object type="Mirror" x="24" y="3" subType="0" dir="0" />
+  <Object type="LightBarrierSender" x="20" y="3" dir="1" />
+  <Object type="E_LightBarrierReceiver" x="26" y="2" dir="2" />
+  <Object type="E_LightBarrierReceiver" x="29" y="2" dir="2" />
+  <Object type="LightBarrierSender" x="1" y="6" dir="1" />
+  <Object type="Rail" x="4" y="6" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="6" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="6" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="6" subType="0" dir="1" />
+  <Object type="Rail" x="8" y="6" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="6" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="6" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="6" subType="0" dir="1" />
+  <Object type="Elevator" x="5" y="6" dir="1" />
+  <Object type="Mirror" x="5" y="6" subType="0" dir="0" />
+  <Object type="E_LightBarrierReceiver" x="7" y="5" dir="2" />
+  <Object type="E_LightBarrierReceiver" x="10" y="5" dir="2" />
+  <Object type="Rail" x="23" y="6" subType="0" dir="1" />
+  <Object type="Rail" x="24" y="6" subType="0" dir="1" />
+  <Object type="Rail" x="25" y="6" subType="0" dir="1" />
+  <Object type="Rail" x="26" y="6" subType="0" dir="1" />
+  <Object type="Rail" x="27" y="6" subType="0" dir="1" />
+  <Object type="Rail" x="28" y="6" subType="0" dir="1" />
+  <Object type="Rail" x="29" y="6" subType="0" dir="1" />
+  <Object type="Rail" x="30" y="6" subType="0" dir="1" />
+  <Object type="Elevator" x="24" y="6" dir="1" />
+  <Object type="Mirror" x="24" y="6" subType="0" dir="0" />
+  <Object type="LightBarrierSender" x="20" y="6" dir="1" />
+  <Object type="E_LightBarrierReceiver" x="26" y="5" dir="2" />
+  <Object type="E_LightBarrierReceiver" x="29" y="5" dir="2" />
+  <Object type="LightBarrierSender" x="1" y="12" dir="1" />
+  <Object type="Rail" x="4" y="12" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="12" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="12" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="12" subType="0" dir="1" />
+  <Object type="Rail" x="8" y="12" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="12" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="12" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="12" subType="0" dir="1" />
+  <Object type="Elevator" x="5" y="12" dir="1" />
+  <Object type="Mirror" x="5" y="12" subType="0" dir="0" />
+  <Object type="E_LightBarrierReceiver" x="7" y="11" dir="2" />
+  <Object type="E_LightBarrierReceiver" x="10" y="11" dir="2" />
+  <Object type="Rail" x="23" y="12" subType="0" dir="1" />
+  <Object type="Rail" x="24" y="12" subType="0" dir="1" />
+  <Object type="Rail" x="25" y="12" subType="0" dir="1" />
+  <Object type="Rail" x="26" y="12" subType="0" dir="1" />
+  <Object type="Rail" x="27" y="12" subType="0" dir="1" />
+  <Object type="Rail" x="28" y="12" subType="0" dir="1" />
+  <Object type="Rail" x="29" y="12" subType="0" dir="1" />
+  <Object type="Rail" x="30" y="12" subType="0" dir="1" />
+  <Object type="Elevator" x="24" y="12" dir="1" />
+  <Object type="Mirror" x="24" y="12" subType="0" dir="0" />
+  <Object type="LightBarrierSender" x="20" y="12" dir="1" />
+  <Object type="E_LightBarrierReceiver" x="26" y="11" dir="2" />
+  <Object type="E_LightBarrierReceiver" x="29" y="11" dir="2" />
+  <Object type="LightBarrierSender" x="1" y="24" dir="1" />
+  <Object type="Rail" x="4" y="24" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="24" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="24" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="24" subType="0" dir="1" />
+  <Object type="Rail" x="8" y="24" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="24" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="24" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="24" subType="0" dir="1" />
+  <Object type="Elevator" x="5" y="24" dir="1" />
+  <Object type="Mirror" x="5" y="24" subType="0" dir="0" />
+  <Object type="E_LightBarrierReceiver" x="7" y="23" dir="2" />
+  <Object type="E_LightBarrierReceiver" x="10" y="23" dir="2" />
+  <Object type="Rail" x="23" y="24" subType="0" dir="1" />
+  <Object type="Rail" x="24" y="24" subType="0" dir="1" />
+  <Object type="Rail" x="25" y="24" subType="0" dir="1" />
+  <Object type="Rail" x="26" y="24" subType="0" dir="1" />
+  <Object type="Rail" x="27" y="24" subType="0" dir="1" />
+  <Object type="Rail" x="28" y="24" subType="0" dir="1" />
+  <Object type="Rail" x="29" y="24" subType="0" dir="1" />
+  <Object type="Rail" x="30" y="24" subType="0" dir="1" />
+  <Object type="Elevator" x="24" y="24" dir="1" />
+  <Object type="Mirror" x="24" y="24" subType="0" dir="0" />
+  <Object type="LightBarrierSender" x="20" y="24" dir="1" />
+  <Object type="E_LightBarrierReceiver" x="26" y="23" dir="2" />
+  <Object type="E_LightBarrierReceiver" x="29" y="23" dir="2" />
+  <Object type="Laser" x="1" y="9" dir="1" />
+  <Object type="Rail" x="4" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="8" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="9" subType="0" dir="1" />
+  <Object type="Elevator" x="5" y="9" dir="1" />
+  <Object type="Mirror" x="5" y="9" subType="0" dir="3" />
+  <Object type="Box" x="6" y="10" />
+  <Object type="Box" x="8" y="10" />
+  <Object type="Box" x="10" y="10" />
+  <Object type="Laser" x="20" y="9" dir="1" />
+  <Object type="Rail" x="23" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="24" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="25" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="26" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="27" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="28" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="29" y="9" subType="0" dir="1" />
+  <Object type="Rail" x="30" y="9" subType="0" dir="1" />
+  <Object type="Elevator" x="24" y="9" dir="1" />
+  <Object type="Mirror" x="24" y="9" subType="0" dir="0" />
+  <Object type="Box" x="25" y="8" />
+  <Object type="Box" x="27" y="8" />
+  <Object type="Box" x="29" y="8" />
+  <Object type="Laser" x="1" y="16" dir="1" />
+  <Object type="Rail" x="4" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="8" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="16" subType="0" dir="1" />
+  <Object type="Elevator" x="5" y="16" dir="1" />
+  <Object type="Mirror" x="5" y="16" subType="0" dir="3" />
+  <Object type="Box" x="6" y="17" />
+  <Object type="Box" x="8" y="17" />
+  <Object type="Box" x="10" y="17" />
+  <Object type="Laser" x="20" y="16" dir="1" />
+  <Object type="Rail" x="23" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="24" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="25" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="26" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="27" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="28" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="29" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="30" y="16" subType="0" dir="1" />
+  <Object type="Elevator" x="24" y="16" dir="1" />
+  <Object type="Mirror" x="24" y="16" subType="0" dir="0" />
+  <Object type="Box" x="25" y="15" />
+  <Object type="Box" x="27" y="15" />
+  <Object type="Box" x="29" y="15" />
+  <Object type="Player" x="1" y="19" character="0" active="1" />
+</Level>

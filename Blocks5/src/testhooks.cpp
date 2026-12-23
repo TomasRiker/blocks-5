@@ -26,11 +26,15 @@
 #include "gui_scrollbar.h"
 #include "gui_statictext.h"
 #include "player.h"
+#include "electronics.h"
 #include "particlesystem.h"
 #include "framestats.h"
 #include "font.h"
 #include "updatecheck.h"
 #include "streamedsound.h"
+
+#include <map>
+#include <sstream>
 
 #ifndef __EMSCRIPTEN__
 #include <cstdio>
@@ -679,6 +683,188 @@ std::string touchAt(int x, int y)
 	return (p_picked ? p_picked->getFullName() : std::string("-")) + buffer;
 }
 
+namespace
+{
+	// One object as the rest of a machine sees it: what it is, the cell it
+	// is on, and the state that can change in play and switches something.
+	struct Sighting
+	{
+		std::string type;
+		Vec2i cell;
+		std::map<std::string, std::string> state;
+	};
+
+	std::string cellName(const Vec2i& cell)
+	{
+		std::string s;
+		appendInt(s, cell.x); s += ",";
+		appendInt(s, cell.y);
+		return s;
+	}
+
+	// Through the public interface alone, so that whatever is rewritten behind
+	// it, the log stays the same as long as the game plays the same.
+	void look(Object* p_object, Sighting& s)
+	{
+		s.type = p_object->getType();
+		s.cell = p_object->getPosition();
+		if(p_object->isTeleporting()) s.state["teleporting"] = "1";
+		if(p_object->isFalling()) s.state["falling"] = "1";
+
+		// The direction of a cannon or an elevator, a barrage that is up, the
+		// character the keys go to, a bomb that is lit.
+		TiXmlElement saved("Object");
+		p_object->saveAttributes(&saved);
+		p_object->saveExtendedAttributes(&saved);
+		static const char* const NAMES[] = {"dir", "up", "active", "lit"};
+		for(int i = 0; i < 4; i++)
+		{
+			const char* p_value = saved.Attribute(NAMES[i]);
+			if(p_value) s.state[NAMES[i]] = p_value;
+		}
+
+		if(p_object->getFlags() & Object::OF_ELECTRONICS)
+		{
+			const std::vector<Pin*>& pins = static_cast<Electronics*>(p_object)->getOutputPins();
+			for(std::vector<Pin*>::const_iterator i = pins.begin(); i != pins.end(); ++i)
+				appendInt(s.state["out"], (*i)->getValue());
+		}
+	}
+
+	// The same for the level itself and the tiles in it that can be destroyed.
+	void lookAtLevel(Level& level, std::map<std::string, std::string>& state)
+	{
+		state.clear();
+		appendInt(state["diamonds"], static_cast<int>(level.getNumDiamondsCollected()));
+		appendInt(state["electricity"], level.isElectricityOn());
+		appendInt(state["night"], level.isNightVision());
+		appendInt(state["finished"], level.finished);
+		for(int y = 0; y < Level::HEIGHT; y++)
+			for(int x = 0; x < Level::WIDTH; x++)
+				appendInt(state["tile " + cellName(Vec2i(x, y))], static_cast<int>(level.getTileAt(1, Vec2i(x, y))));
+	}
+
+	// How many sparks the teleports threw in the last tick: when it doesn't
+	// rain, they are alone in the rain's particle system. They touch nothing,
+	// but each takes three random numbers, and one spark more or less shifts
+	// all the random numbers after it.
+	int countNewSparks(Level& level)
+	{
+		int n = 0;
+		ParticleSystem* const p_particles = level.getRainParticleSystem();
+		for(ParticleSystem::ParticleList::const_iterator i = p_particles->begin(); i != p_particles->end(); ++i)
+			if(i->lifetime == 59) n++;
+		return n;
+	}
+
+	void addChanges(const std::string& of,
+					const std::map<std::string, std::string>& before,
+					const std::map<std::string, std::string>& now,
+					std::vector<std::string>& changes)
+	{
+		for(std::map<std::string, std::string>::const_iterator i = now.begin(); i != now.end(); ++i)
+		{
+			const std::map<std::string, std::string>::const_iterator old = before.find(i->first);
+			if(old == before.end() || old->second != i->second) changes.push_back(of + i->first + "=" + i->second);
+		}
+		for(std::map<std::string, std::string>::const_iterator i = before.begin(); i != before.end(); ++i)
+			if(!now.count(i->first)) changes.push_back(of + i->first + "=0");
+	}
+}
+
+std::string logicLog(const std::string& levelFilename, const std::string& keys, int numTicks)
+{
+	Level* p_level = new Level;
+	if(!p_level->load(levelFilename))
+	{
+		delete p_level;
+		return "cannot load the level\n";
+	}
+
+	// Bob's keys: the tick, then the actions tapped in it, a line a tap.
+	std::map<int, std::set<std::string> > taps;
+	std::istringstream lines(keys);
+	for(std::string line; std::getline(lines, line); )
+	{
+		std::istringstream words(line);
+		int tick;
+		if(!(words >> tick)) continue;
+		for(std::string action; words >> action; ) taps[tick].insert(action);
+	}
+
+	const std::vector<Action*>& actions = Engine::inst().getActionsVector();
+	std::vector<int> actionData;
+	for(std::vector<Action*>::const_iterator i = actions.begin(); i != actions.end(); ++i) actionData.push_back((*i)->data);
+
+	std::string log;
+	int numSparks = 0;
+	std::map<uint, Sighting> before;
+	std::map<std::string, std::string> levelBefore;
+	for(int tick = -1; tick < numTicks; tick++)
+	{
+		// The first round only looks at the level as it was loaded.
+		if(tick >= 0)
+		{
+			// A tapped key is down and pressed for one tick and released in the
+			// next: the bits that isActionDown() and its two neighbours read.
+			for(std::vector<Action*>::const_iterator i = actions.begin(); i != actions.end(); ++i)
+			{
+				(*i)->data = 0;
+				if(taps[tick].count((*i)->name)) (*i)->data |= 1 | 2;
+				if(taps[tick - 1].count((*i)->name)) (*i)->data |= 4;
+			}
+			p_level->update();
+			numSparks += countNewSparks(*p_level);
+		}
+
+		std::map<uint, Sighting> now;
+		const std::vector<Object*>& objects = p_level->getObjects();
+		for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
+			if((*i)->isAlive()) look(*i, now[(*i)->getUID()]);
+		std::map<std::string, std::string> levelNow;
+		lookAtLevel(*p_level, levelNow);
+
+		if(tick >= 0)
+		{
+			std::vector<std::string> changes;
+			for(std::map<uint, Sighting>::const_iterator i = now.begin(); i != now.end(); ++i)
+			{
+				const std::map<uint, Sighting>::const_iterator old = before.find(i->first);
+				const Sighting& s = i->second;
+				if(old == before.end()) changes.push_back("+" + s.type + " " + cellName(s.cell));
+				else
+				{
+					if(old->second.cell != s.cell)
+						changes.push_back(s.type + " " + cellName(old->second.cell) + ">" + cellName(s.cell));
+					addChanges(s.type + " " + cellName(s.cell) + " ", old->second.state, s.state, changes);
+				}
+			}
+			for(std::map<uint, Sighting>::const_iterator i = before.begin(); i != before.end(); ++i)
+				if(!now.count(i->first)) changes.push_back("-" + i->second.type + " " + cellName(i->second.cell));
+			addChanges("", levelBefore, levelNow, changes);
+
+			if(!changes.empty())
+			{
+				// Sorted, so that the log does not say who was walked first,
+				// only what came of it.
+				std::sort(changes.begin(), changes.end());
+				appendInt(log, tick);
+				for(size_t i = 0; i < changes.size(); i++) log += (i ? "; " : ": ") + changes[i];
+				log += "\n";
+			}
+		}
+		before.swap(now);
+		levelBefore.swap(levelNow);
+	}
+
+	for(size_t i = 0; i < actions.size(); i++) actions[i]->data = actionData[i];
+	delete p_level;
+
+	appendInt(log, numTicks); log += ": end, ";
+	appendInt(log, numSparks); log += " sparks\n";
+	return log;
+}
+
 float fingerScale()
 {
 	static float scale = -1.0f;
@@ -846,6 +1032,16 @@ void pollRequests()
 			p_font->popOptions();
 			p_font->release();
 		}
+	}
+	else if(sscanf(line, "logic %d %n", &x, &textAt) == 1 && textAt > 0)
+	{
+		// A level stepped x ticks at once, beside whatever screen is up, and
+		// what changed in it: see logicLog(). The keys lie next to the level.
+		const std::string path(Argument::of(line + textAt));
+		const std::string keys(path.substr(0, path.rfind('.')) + ".keys");
+		FileSystem& fs = FileSystem::inst();
+		if(!fs.isAbsolutePath(path)) answer = "refused: not an absolute path\n";
+		else answer = logicLog(path, fs.fileExists(keys) ? fs.readStringFromFile(keys) : "", x);
 	}
 	else if(!strncmp(line, "resetstats", 10)) { resetStats(); answer = "ok\n"; }
 	else if(!strncmp(line, "focusblip", 9))

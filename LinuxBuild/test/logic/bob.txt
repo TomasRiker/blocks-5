@@ -1,0 +1,393 @@
+0: Block 34,16>34,17
+4: Block 34,17>34,18
+8: Block 34,18>34,19
+12: Block 34,19>34,20
+13: Block 34,20 teleporting=1
+14: Block 2,14>3,14
+15: Elevator 30,4>31,4; Elevator 37,7>37,6
+30: Block 3,14>4,14
+31: Elevator 31,4>32,4; Elevator 37,6>37,5
+46: Block 4,14>5,14
+47: Elevator 32,4>33,4; Elevator 37,5>37,4
+49: -Box 3,17
+60: Player 1,2>2,2
+61: Block 34,20>34,14
+62: Block 5,14>6,14
+63: Elevator 33,4>34,4
+65: Player 2,2>3,2
+68: -Diamond 3,2; diamonds=1
+70: Player 3,2>4,2
+74: -Grass 4,2
+75: Player 4,2>5,2
+78: Block 6,14>7,14
+79: -Mask 5,2
+80: Player 5,2>6,2
+84: -Syringe 6,2
+85: Player 6,2>7,2
+90: Player 7,2>8,2
+94: Block 7,14>8,14
+95: Player 8,2>9,2
+100: Player 9,2>10,2
+105: Arrow 11,2 dir=0; Arrow 8,2 dir=2
+110: Arrow 11,2 dir=1; Arrow 8,2 dir=3; Block 8,14>9,14
+111: Block 34,14 teleporting=0
+112: Block 34,14>34,15
+115: Player 10,2>11,2
+116: Block 34,15>34,16
+120: Block 34,16>34,17; Player 11,2>12,2
+124: Block 34,17>34,18; Elevator 37,4>37,5; Elevator 37,5 dir=2
+125: Box 13,2>14,2; Player 12,2>13,2
+126: Block 9,14>10,14
+128: Block 34,18>34,19
+131: Box 14,2>15,2; Player 13,2>14,2
+132: Block 34,19>34,20
+133: Block 34,20 teleporting=1
+136: Box 15,2>16,2; Player 14,2>15,2
+140: Box 16,2>17,2; Elevator 33,4 dir=3; Elevator 34,4>33,4; Elevator 37,5>37,6
+141: Player 15,2>16,2
+142: Block 10,14>11,14
+144: Box 17,2>18,2; Player 16,2>17,2
+148: Box 18,2>19,2; Player 17,2>18,2
+149: -Block 4,17
+152: Box 19,2>20,2; Player 18,2>19,2
+156: Box 20,2>21,2; Elevator 33,4>32,4; Elevator 37,6>37,7; Player 19,2>20,2
+158: Block 11,14>12,14
+160: Box 21,2>22,2
+161: Player 20,2>21,2
+166: Box 22,2>23,2; Player 21,2>22,2
+171: Box 23,2>24,2; Box 24,2>25,2; IceBox 25,2>26,2; Player 22,2>23,2
+172: Elevator 32,4>31,4; Elevator 37,7>37,8
+174: Block 12,14>13,14
+176: Box 24,2>25,2; Box 25,2>26,2; IceBox 26,2>27,2; Player 23,2>24,2
+181: Block 34,20>34,14; Box 25,2>26,2; Box 26,2>27,2; IceBox 27,2>28,2; Player 24,2>25,2
+182: IceBox 28,2 falling=1
+186: Box 26,2>27,2; Box 27,2>28,2; Player 25,2>26,2
+187: Box 28,2 falling=1
+188: Elevator 31,4>30,4
+190: Block 13,14>14,14
+191: Box 27,2>28,2; Player 26,2>27,2
+192: Box 28,2 falling=1
+204: Elevator 30,4>29,4
+206: Block 14,14>15,14; Player 27,2>27,3
+211: Player 27,3>27,4
+216: Player 27,4>28,4
+222: Block 15,14>16,14
+231: Block 34,14 teleporting=0
+232: -IceBox 28,2; Block 34,14>34,15
+236: Block 34,15>34,16
+237: -Box 28,2
+238: Block 16,14>17,14
+240: Block 34,16>34,17
+242: -Box 28,2
+244: Block 34,17>34,18
+248: Block 34,18>34,19
+249: Elevator 37,7 dir=0; Elevator 37,8>37,7
+252: Block 34,19>34,20
+253: Block 34,20 teleporting=1
+254: Block 17,14>18,14
+265: Elevator 37,7>37,6
+269: -Amboss 5,17
+270: Block 18,14>19,14
+281: Elevator 29,4>30,4; Elevator 30,4 dir=1; Elevator 37,6>37,5
+286: Block 19,14>20,14
+289: Player 28,4>30,4
+297: Elevator 30,4>31,4; Elevator 37,5>37,4; Player 30,4>31,4
+301: Block 34,20>34,14
+302: Block 20,14>21,14
+313: Elevator 31,4>32,4; Player 31,4>32,4
+318: Block 21,14>22,14
+329: Elevator 32,4>33,4; Player 32,4>33,4
+334: Block 22,14>23,14
+345: Elevator 33,4>34,4; Player 33,4>34,4
+350: Block 23,14>24,14
+351: Block 34,14 teleporting=0; Player 34,4>35,4
+352: Block 34,14>34,15
+356: Block 34,15>34,16
+360: Block 34,16>34,17
+364: Block 34,17>34,18
+366: Block 24,14>25,14
+368: Block 34,18>34,19
+372: Block 34,19>34,20
+373: Block 34,20 teleporting=1
+374: Elevator 37,4>37,5; Elevator 37,5 dir=2
+382: Block 25,14>26,14; Box 36,4>37,4; Player 35,4>36,4
+383: Box 37,4 falling=1
+387: Player 36,4>35,4
+390: Elevator 37,5>37,6
+392: Player 35,4>35,5
+397: Player 35,5>35,6
+398: Block 26,14>27,14
+402: Player 35,6>35,7
+406: Elevator 37,6>37,7
+412: Player 35,7>34,7
+414: Block 27,14>28,14
+417: Barrage 33,7 up=0
+421: Block 34,20>34,14
+422: Elevator 33,4 dir=3; Elevator 34,4>33,4; Elevator 37,7>37,8
+432: Player 34,7>33,7
+433: -Box 37,4
+437: Player 33,7>32,7
+438: Elevator 33,4>32,4
+442: Player 32,7>31,7
+447: electricity=0
+471: Block 34,14 teleporting=0
+472: Block 34,14>34,15
+476: Block 34,15>34,16
+480: Block 34,16>34,17
+484: Block 34,17>34,18
+488: Block 34,18>34,19
+492: Block 34,19>34,20; electricity=1
+493: Block 34,20 teleporting=1
+499: Elevator 32,4>31,4
+509: -Diamond 6,17
+515: Elevator 31,4>30,4
+517: Player 31,7>30,7
+522: Player 30,7>29,7
+525: electricity=0
+527: Player 29,7>28,7
+530: electricity=1
+532: Player 28,7>27,7
+536: Elevator 30,4>29,4
+541: Block 34,20>34,14
+549: Elevator 37,7 dir=0; Elevator 37,8>37,7
+557: Player 27,7>26,7
+559: -Box 7,17
+562: night=1
+565: Elevator 37,7>37,6
+581: Elevator 37,6>37,5
+587: Player 26,7>25,7
+589: night=0
+591: Block 34,14 teleporting=0
+592: Block 34,14>34,15; Player 25,7>24,7
+596: Block 34,15>34,16
+597: Elevator 37,5>37,4
+600: Block 34,16>34,17
+604: Block 34,17>34,18
+607: Player 24,7>23,7
+608: Block 34,18>34,19
+612: Block 34,19>34,20; E_ValueSwitch 23,6 out=0
+613: Block 34,20 teleporting=1; E_Barrage 22,7 up=0; Elevator 29,4>30,4; Elevator 30,4 dir=1
+627: Player 23,7>22,7
+629: Elevator 30,4>31,4
+631: +Diamond 28,14; -Block 28,14
+632: Player 22,7>21,7
+645: Elevator 31,4>32,4
+647: Player 21,7>20,7
+652: E_PulseSwitch 20,6 out=1
+653: E_FlipFlop 20,8 out=0; E_PulseSwitch 20,6 out=0
+654: E_Barrage 19,7 up=0
+661: Block 34,20>34,14; Elevator 32,4>33,4
+667: Player 20,7>19,7
+672: Player 19,7>18,7
+674: Elevator 37,4>37,5; Elevator 37,5 dir=2
+677: Elevator 33,4>34,4; Player 18,7>17,7
+680: E_PulsePanel 17,7 out=1
+681: E_PulsePanel 17,7 out=0
+690: Elevator 37,5>37,6
+692: Player 17,7>16,7
+706: Elevator 37,6>37,7
+707: Player 16,7>15,7
+709: Barrage2 14,7 up=0
+711: Block 34,14 teleporting=0
+712: Block 34,14>34,15; Player 15,7>14,7
+716: Block 34,15>34,16
+720: Block 34,16>34,17
+722: Elevator 37,7>37,8
+724: Block 34,17>34,18
+727: Player 14,7>13,7
+728: Block 34,18>34,19
+732: Block 34,19>34,20; Player 13,7>12,7
+733: Block 34,20 teleporting=1
+735: E_LightBarrierReceiver 12,8 out=0
+737: Player 12,7>11,7
+741: E_LightBarrierReceiver 12,8 out=1
+742: Player 11,7>10,7
+743: Player 10,7 teleporting=1
+754: Elevator 33,4 dir=3; Elevator 34,4>33,4
+770: Elevator 33,4>32,4
+781: Block 34,20>34,14
+786: Elevator 32,4>31,4
+791: Player 10,7>8,7
+799: Elevator 37,7 dir=0; Elevator 37,8>37,7
+802: Elevator 31,4>30,4
+815: Elevator 37,7>37,6
+818: Elevator 30,4>29,4
+831: Block 34,14 teleporting=0; Elevator 37,6>37,5
+832: Block 34,14>34,15
+836: Block 34,15>34,16
+840: Block 34,16>34,17
+841: Player 8,7 teleporting=0
+844: Block 34,17>34,18
+847: Elevator 37,5>37,4
+848: Block 34,18>34,19
+852: Block 34,19>34,20
+853: Block 34,20 teleporting=1
+892: Player 7,7>6,7; Player 8,7>7,7
+895: Elevator 29,4>30,4; Elevator 30,4 dir=1
+897: Player 6,7>5,7; Player 7,7>6,7
+898: Player 5,7 falling=1
+901: Block 34,20>34,14
+911: Elevator 30,4>31,4
+922: Player 6,7>6,8
+924: Elevator 37,4>37,5; Elevator 37,5 dir=2
+927: Elevator 31,4>32,4; Player 6,8>6,9
+932: Player 6,9>6,10
+937: Player 6,10>7,10
+940: Elevator 37,5>37,6
+942: Player 7,10>8,10
+943: Elevator 32,4>33,4
+945: -Bomb 8,10
+947: Player 8,10>9,10
+948: -Player 5,7
+951: -Bomb 9,10; Block 34,14 teleporting=0
+952: Block 34,14>34,15; Player 9,10>10,10
+956: -Bomb 10,10; Block 34,15>34,16; Elevator 37,6>37,7
+957: Player 10,10>11,10
+959: Elevator 33,4>34,4
+960: Block 34,16>34,17
+964: Block 34,17>34,18
+968: Block 34,18>34,19
+972: Block 34,19>34,20; Elevator 37,7>37,8
+973: +Bomb 12,10; Block 34,20 teleporting=1
+977: Player 11,10>12,10
+985: -Bomb 12,10
+1002: Player 12,10>13,10
+1021: Block 34,20>34,14
+1028: +Bomb 14,10
+1032: Player 13,10>12,10
+1036: Elevator 33,4 dir=3; Elevator 34,4>33,4
+1037: Player 12,10>11,10
+1042: Player 11,10>10,10
+1047: Player 10,10>9,10
+1049: Elevator 37,7 dir=0; Elevator 37,8>37,7
+1052: Elevator 33,4>32,4; Player 9,10>8,10
+1057: Player 8,10>7,10
+1065: Elevator 37,7>37,6
+1068: Elevator 32,4>31,4
+1071: Block 34,14 teleporting=0
+1072: Block 34,14>34,15
+1076: Block 34,15>34,16
+1080: Block 34,16>34,17
+1081: Elevator 37,6>37,5
+1084: Block 34,17>34,18; Elevator 31,4>30,4
+1088: Block 34,18>34,19
+1092: Block 34,19>34,20
+1093: Block 34,20 teleporting=1
+1097: Elevator 37,5>37,4
+1100: Elevator 30,4>29,4
+1141: Block 34,20>34,14
+1174: Elevator 37,4>37,5; Elevator 37,5 dir=2
+1177: Elevator 29,4>30,4; Elevator 30,4 dir=1
+1178: -Bomb 14,10; -Box 14,11; tile 15,10=0
+1179: +Damage 14,10
+1190: Elevator 37,5>37,6
+1191: Block 34,14 teleporting=0
+1192: Block 34,14>34,15
+1193: Elevator 30,4>31,4
+1196: Block 34,15>34,16
+1200: Block 34,16>34,17
+1202: Player 7,10>8,10
+1204: Block 34,17>34,18
+1206: Elevator 37,6>37,7
+1207: Player 8,10>9,10
+1208: Block 34,18>34,19
+1209: Elevator 31,4>32,4
+1212: Block 34,19>34,20; Player 9,10>10,10
+1213: Block 34,20 teleporting=1
+1217: Player 10,10>11,10
+1222: Elevator 37,7>37,8; Player 11,10>12,10
+1225: Elevator 32,4>33,4
+1237: Player 12,10>13,10
+1241: Elevator 33,4>34,4
+1242: Player 13,10>14,10
+1247: Player 14,10>15,10
+1252: Player 15,10>16,10
+1261: Block 34,20>34,14
+1267: Player 16,10>17,10
+1272: Player 17,10>18,10
+1277: IceBox 19,10>20,10; Player 18,10>19,10
+1282: IceBox 20,10>21,10; Player 19,10>20,10
+1284: Block 19,9>19,10
+1287: IceBox 21,10>22,10; Player 20,10>21,10
+1292: IceBox 22,10>23,10; Player 21,10>22,10
+1299: Elevator 37,7 dir=0; Elevator 37,8>37,7
+1311: Block 34,14 teleporting=0
+1312: Block 34,14>34,15
+1315: Elevator 37,7>37,6
+1316: Block 34,15>34,16
+1318: Elevator 33,4 dir=3; Elevator 34,4>33,4
+1320: Block 34,16>34,17
+1324: Block 34,17>34,18
+1328: Block 34,18>34,19
+1331: Elevator 37,6>37,5
+1332: -Fire 23,10; -IceBox 23,10; Block 34,19>34,20
+1333: Block 34,20 teleporting=1
+1334: Elevator 33,4>32,4
+1347: Elevator 37,5>37,4
+1350: Elevator 32,4>31,4
+1366: Elevator 31,4>30,4
+1381: Block 34,20>34,14
+1382: Elevator 30,4>29,4
+1400: Player 22,10>23,10
+1405: Player 23,10>24,10
+1410: Player 24,10>25,10
+1415: Player 25,10>26,10
+1420: Block 27,10>28,10; Player 26,10>27,10
+1424: Elevator 37,4>37,5; Elevator 37,5 dir=2
+1425: Block 28,10>29,10; Player 27,10>28,10
+1431: Block 34,14 teleporting=0
+1432: Block 34,14>34,15
+1436: Block 34,15>34,16
+1440: Block 34,16>34,17; Elevator 37,5>37,6
+1444: Block 34,17>34,18
+1448: Block 34,18>34,19
+1452: Block 34,19>34,20
+1453: Block 34,20 teleporting=1
+1456: Elevator 37,6>37,7
+1459: Elevator 29,4>30,4; Elevator 30,4 dir=1
+1472: Elevator 37,7>37,8
+1475: Elevator 30,4>31,4
+1491: Elevator 31,4>32,4
+1501: Block 34,20>34,14
+1507: Elevator 32,4>33,4
+1523: Elevator 33,4>34,4
+1528: +Diamond 29,10; -Block 29,10
+1540: Player 28,10>29,10
+1543: -Diamond 29,10; diamonds=2
+1545: Player 29,10>30,10
+1548: E_PulsePanel 30,10 out=0
+1549: E_PulsePanel 30,10 out=1; Elevator 37,7 dir=0; Elevator 37,8>37,7
+1551: Block 34,14 teleporting=0
+1552: Block 34,14>34,15
+1556: Block 34,15>34,16
+1560: Block 34,16>34,17
+1564: Block 34,17>34,18
+1565: Elevator 37,7>37,6
+1568: Block 34,18>34,19
+1570: Player 30,10>31,10
+1572: Block 34,19>34,20
+1573: +Projectile 0,0; Block 34,20 teleporting=1
+1575: Player 31,10>32,10
+1576: -Box 36,12
+1580: Player 32,10>33,10
+1581: Elevator 37,6>37,5; finished=1
+1596: -Projectile 0,0
+1597: Elevator 37,5>37,4
+1600: Elevator 33,4 dir=3; Elevator 34,4>33,4
+1605: Player 33,10>34,10; Spike 34,10>35,10
+1616: Elevator 33,4>32,4
+1621: Block 34,20>34,14
+1632: Elevator 32,4>31,4
+1648: Elevator 31,4>30,4
+1664: Elevator 30,4>29,4
+1671: Block 34,14 teleporting=0
+1672: Block 34,14>34,15
+1674: Elevator 37,4>37,5; Elevator 37,5 dir=2
+1676: Block 34,15>34,16
+1680: Block 34,16>34,17
+1684: Block 34,17>34,18
+1688: Block 34,18>34,19
+1690: Elevator 37,5>37,6
+1692: Block 34,19>34,20
+1693: Block 34,20 teleporting=1
+1700: end, 742 sparks
