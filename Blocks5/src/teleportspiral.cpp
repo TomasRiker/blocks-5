@@ -65,7 +65,7 @@ namespace
 	// the way up over which each is seen and by which the last sets off. They
 	// come in from between SWIRL_NEAR and SWIRL_FAR pixels, in arms this wide
 	// (in radians), and turn round the beam SWIRL_WIND times on the way, while
-	// the arms themselves turn SWIRL_SPIN times in the whole teleport.
+	// the arms themselves turn SWIRL_SPIN times in all of it.
 	const int NUM_GRAINS = 320;
 	const float GRAIN_LIFE = 0.55f;
 	const float GRAIN_LAST = 0.45f;
@@ -74,7 +74,7 @@ namespace
 	const float SWIRL_NEAR = 24.0f;
 	const float SWIRL_FAR = 30.0f;
 	const float SWIRL_WIND = 1.1f;
-	const float SWIRL_SPIN = 1.6f;
+	const float SWIRL_SPIN = 0.8f;
 
 	// Where a grain is at its brightest and where it begins to fade, as shares
 	// of its way to the beam. The fade takes all of the rest, since a bright
@@ -427,9 +427,13 @@ void TeleportSpiral::renderDust(Cell cell,
 
 void TeleportSpiral::renderSwirl(float alpha) const
 {
+	// Only a beam that takes something away draws the dust in. By the end of
+	// the way up the last grain has got there, so nothing is cut short.
+	if(way < 0.0f) return;
+
 	// thinned out as the sparkles are
 	const float density = 0.25f + 0.75f * Engine::inst().getParticleDensity();
-	const float spin = TWO_PI * SWIRL_SPIN * getDone();
+	const float spin = TWO_PI * SWIRL_SPIN * gone;
 
 	Renderer& renderer = Renderer::inst();
 	const BlendMode blend = renderer.state().blend;
@@ -438,8 +442,8 @@ void TeleportSpiral::renderSwirl(float alpha) const
 	{
 		if(scatter(i, 0) >= density) continue;
 
-		// As in renderDust(), but counted along the way up, so that on the way
-		// down it all runs backwards: in is 0 far out and 1 at the beam.
+		// As in renderDust(), but counted along the way up. in is 0 far out
+		// and 1 at the beam.
 		const float lives = gone / GRAIN_LIFE + scatter(i, 1);
 		const float life = floorf(lives);
 		const float in = lives - life;
@@ -447,10 +451,9 @@ void TeleportSpiral::renderSwirl(float alpha) const
 		if(from < 0.0f || from > GRAIN_LAST) continue;
 		const int grain = 2 * (i + NUM_GRAINS * static_cast<int>(life));
 
-		// Wound the other way on the way down, like the spiral, so that it
-		// keeps turning clockwise.
+		// clockwise, as the teleporter's own swirl
 		const float arm = TWO_PI * static_cast<float>(i % SWIRL_ARMS) / static_cast<float>(SWIRL_ARMS);
-		const float angle = arm + SWIRL_ARM * (scatter(grain, 3) - 0.5f) + spin + way * TWO_PI * SWIRL_WIND * in * in;
+		const float angle = arm + SWIRL_ARM * (scatter(grain, 3) - 0.5f) + spin + TWO_PI * SWIRL_WIND * in * in;
 		const float outside = SWIRL_NEAR + (SWIRL_FAR - SWIRL_NEAR) * scatter(grain, 2);
 		const float radius = 2.0f + (outside - 2.0f) * (1.0f - powf(in, 1.4f));
 

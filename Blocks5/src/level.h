@@ -145,8 +145,6 @@ public:
 	ParticleSystem* getFireParticleSystem();
 	ParticleSystem* getGlowParticleSystem();
 
-	// drawn right on the floor, under whatever stands there
-
 	Texture* getSpritesTexture();
 	Texture* getParticlesTexture();
 	// While the back of the lava is drawn from its second bake.
