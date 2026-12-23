@@ -332,9 +332,9 @@ def cracked(rgb, soft=False):
     """The destroyable version of a wall: the same picture broken into lumps,
     each lit at its top left, with some of the floor showing in the cracks.
     soft is for a wall without joints or rivets of its own, which deep cracks
-    would turn into a different wall."""
+    would turn into a different wall. Its cracks go only partway through."""
     if soft:
-        dark, lit, add, shade, solid = 0.45, 1.15, 0.04, 0.90, 0.9
+        dark, lit, add, shade, solid = 0.58, 1.10, 0.025, 0.94, 1.0
     else:
         dark, lit, add, shade, solid = 0.25, 1.35, 0.06, 0.72, 0.6
     after = np.roll(CRACKS, 1, 0) | np.roll(CRACKS, 1, 1)
@@ -567,7 +567,7 @@ def sd_quarter(x, y, cx, cy, sx, sy):
 
 
 def bench_canvas(sd=sd_bench):
-    """The 3x3 bench, 48x48: a black epoxy top on the region sd <= 0,
+    """The 3x3 bench, 48x48: a dark concrete top on the region sd <= 0,
     with a narrow lit rim."""
     n = 48
     x, y = np.mgrid[0:n * SS, 0:n * SS][::-1]
@@ -590,6 +590,29 @@ def bench_canvas(sd=sd_bench):
 
 BRGB, BA = bench_canvas()
 top_tex = 0.022 * noise(151, 1.4)[..., None] + 0.03 * speckle(152, 0.10)[..., None]
+# The concrete's pores, 'O' deep and 'o' shallow, each catching the light on
+# the pixel at its bottom right. Placed by hand, spread evenly over the tile, so
+# that no cluster gives the 16-pixel repeat away on a large surface.
+PORES = np.array([list(row) for row in (
+    "...o........o...",
+    ".O....o.........",
+    "..........O...o.",
+    "....OO..........",
+    ".o..O......o....",
+    "........o.....O.",
+    "..o..........OO.",
+    "......O.........",
+    "O.........o.....",
+    "....o.......o...",
+    ".........OO.....",
+    ".o....o...O...o.",
+    "...O............",
+    ".......o....O...",
+    "..o.......o.....",
+    ".....O.......o..")])
+pores = np.where(PORES == 'O', 0.09, np.where(PORES == 'o', 0.05, 0.0))
+glints = np.where(PORES == '.', 0.5 * np.roll(pores, (1, 1), (0, 1)), 0.0)
+top_tex += (glints - pores)[..., None]
 bench_ids = {'P': (0, 0), 'Q': (1, 0), 'R': (2, 0),
              'U': (0, 1), 'V': (1, 1), 'W': (2, 1),
              'Z': (0, 2), 'i': (1, 2), 'j': (2, 2)}
