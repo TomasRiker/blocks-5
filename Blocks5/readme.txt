@@ -81,6 +81,10 @@ Changelog
             such as frost in place of moss in the ice levels. Lava has soft
             edges and no longer shows the tile grid.
 
+          - Levels 14, 22, 23 and 27 are laboratories now, with goggles for
+            their characters, and play as before. Your own levels can use the
+            new skin too: enter blocks_04 as the skin in the level's settings.
+
           - Blocks 5 now also runs in a web browser, with nothing to install -
             on a phone or tablet too, with an on-screen pad, and as an app on
             the home screen. Your progress and your own files are kept by the
