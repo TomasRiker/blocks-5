@@ -398,10 +398,10 @@ static const char* p_crtFragmentShader =
 
 	/* --- convergence, part one: how far red and blue are off ---------- */
 	/* Up here because the edge needs it. cx is each beam's offset in source
-	   pixels, cw the same in w; red reads cx further right, which puts its
+	   pixels, cxw the same in w; red reads cx further right, which puts its
 	   picture cx further left. */
 	"    float cx = Convergence * CONVERGENCE_MAX * w.x;\n"
-	"    float cw = 2.0 * cx / FrameSize.x;\n"
+	"    float cxw = 2.0 * cx / FrameSize.x;\n"
 	"    bool  converge = (CONVERGENCE_MAX > 0.0 && Convergence > 0.0);\n"
 
 	/* --- edge: rounded rectangle, per channel ------------------------- */
@@ -410,13 +410,13 @@ static const char* p_crtFragmentShader =
 	"    vec3  vis = vec3(1.0);\n"
 	/* Within these bounds rasterMask is 1 for every beam, corners included.
 	   That is most of the picture, and it skips three square roots. */
-	"    if(max(abs(w.x) + abs(cw), abs(w.y)) > 1.0 - max(r - edge, 0.0))\n"
+	"    if(max(abs(w.x) + abs(cxw), abs(w.y)) > 1.0 - max(r - edge, 0.0))\n"
 	"    {\n"
 	"        vis = vec3(rasterMask(w, r, edge));\n"
 	"        if(converge)\n"
 	"        {\n"
-	"            vis.r = rasterMask(vec2(w.x + cw, w.y), r, edge);\n"
-	"            vis.b = rasterMask(vec2(w.x - cw, w.y), r, edge);\n"
+	"            vis.r = rasterMask(vec2(w.x + cxw, w.y), r, edge);\n"
+	"            vis.b = rasterMask(vec2(w.x - cxw, w.y), r, edge);\n"
 	"        }\n"
 	"    }\n"
 	"    if(TurnOff > 0.0) vis = vec3(offCover);\n"
@@ -510,8 +510,8 @@ static const char* p_crtFragmentShader =
 	"                   + exp(-0.49 / k) + exp(-0.81 / k)) * 0.2;\n"
 	/* A squeezed picture squeezes its lines too, finer than the mask; they
 	   go before they turn into a moire. */
-	"    float lines = Scanline * max(1.0 - 2.0 * squeeze, 0.0);\n"
-	"    col *= mix(1.0, beam / max(scanAvg, 1e-3), lines);\n"
+	"    float lineDepth = Scanline * max(1.0 - 2.0 * squeeze, 0.0);\n"
+	"    col *= mix(1.0, beam / max(scanAvg, 1e-3), lineDepth);\n"
 
 	/* The beam's energy goes onto ever fewer rows, and the picture turns
 	   into the glowing line it ends as. Late, so that it stays a picture
