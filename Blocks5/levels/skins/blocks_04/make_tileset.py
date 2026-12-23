@@ -328,16 +328,22 @@ CRACKS = np.array([list(row) for row in (
     "##......#.....##")]) == '#'
 
 
-def cracked(rgb):
+def cracked(rgb, soft=False):
     """The destroyable version of a wall: the same picture broken into lumps,
-    each lit at its top left, with some of the floor showing in the cracks."""
+    each lit at its top left, with some of the floor showing in the cracks.
+    soft is for a wall without joints or rivets of its own, which deep cracks
+    would turn into a different wall."""
+    if soft:
+        dark, lit, add, shade, solid = 0.45, 1.15, 0.04, 0.90, 0.9
+    else:
+        dark, lit, add, shade, solid = 0.25, 1.35, 0.06, 0.72, 0.6
     after = np.roll(CRACKS, 1, 0) | np.roll(CRACKS, 1, 1)
     before = np.roll(CRACKS, -1, 0) | np.roll(CRACKS, -1, 1)
     t = rgb.copy()
-    t[~CRACKS & before & ~after] *= 0.72
-    t[~CRACKS & after] = t[~CRACKS & after] * 1.35 + 0.06
-    t[CRACKS] *= 0.25
-    return rgba(np.clip(t, 0, 1), np.where(CRACKS, 0.6, 1.0))
+    t[~CRACKS & before & ~after] *= shade
+    t[~CRACKS & after] = t[~CRACKS & after] * lit + add
+    t[CRACKS] *= dark
+    return rgba(np.clip(t, 0, 1), np.where(CRACKS, solid, 1.0))
 
 
 WHITE = white_tiles()
@@ -689,7 +695,7 @@ def flask():
 
 put(64, 96, fan())
 put(16, 112, flask())
-put(96, 112, cracked(V[..., :3]))
+put(96, 112, cracked(V[..., :3], soft=True))
 
 out = np.clip(out, 0, 1)
 img = Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGBA')
