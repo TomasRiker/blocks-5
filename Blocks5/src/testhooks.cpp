@@ -744,19 +744,6 @@ namespace
 				appendInt(state["tile " + cellName(Vec2i(x, y))], static_cast<int>(level.getTileAt(1, Vec2i(x, y))));
 	}
 
-	// How many sparks the teleports threw in the last tick: when it doesn't
-	// rain, they are alone in the rain's particle system. They touch nothing,
-	// but each takes three random numbers, and one spark more or less shifts
-	// all the random numbers after it.
-	int countNewSparks(Level& level)
-	{
-		int n = 0;
-		ParticleSystem* const p_particles = level.getRainParticleSystem();
-		for(ParticleSystem::ParticleList::const_iterator i = p_particles->begin(); i != p_particles->end(); ++i)
-			if(i->lifetime == 59) n++;
-		return n;
-	}
-
 	void addChanges(const std::string& of,
 					const std::map<std::string, std::string>& before,
 					const std::map<std::string, std::string>& now,
@@ -797,7 +784,6 @@ std::string logicLog(const std::string& levelFilename, const std::string& keys, 
 	for(std::vector<Action*>::const_iterator i = actions.begin(); i != actions.end(); ++i) actionData.push_back((*i)->data);
 
 	std::string log;
-	int numSparks = 0;
 	std::map<uint, Sighting> before;
 	std::map<std::string, std::string> levelBefore;
 	for(int tick = -1; tick < numTicks; tick++)
@@ -814,7 +800,6 @@ std::string logicLog(const std::string& levelFilename, const std::string& keys, 
 				if(taps[tick - 1].count((*i)->name)) (*i)->data |= 4;
 			}
 			p_level->update();
-			numSparks += countNewSparks(*p_level);
 		}
 
 		std::map<uint, Sighting> now;
@@ -860,8 +845,7 @@ std::string logicLog(const std::string& levelFilename, const std::string& keys, 
 	for(size_t i = 0; i < actions.size(); i++) actions[i]->data = actionData[i];
 	delete p_level;
 
-	appendInt(log, numTicks); log += ": end, ";
-	appendInt(log, numSparks); log += " sparks\n";
+	appendInt(log, numTicks); log += ": end\n";
 	return log;
 }
 

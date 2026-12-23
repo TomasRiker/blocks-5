@@ -145,7 +145,6 @@ public:
 	ParticleSystem* getFireParticleSystem();
 
 	// drawn right on the floor, under whatever stands there
-	ParticleSystem* getRainParticleSystem();
 
 	Texture* getSpritesTexture();
 	Texture* getParticlesTexture();

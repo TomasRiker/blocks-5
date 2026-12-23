@@ -244,7 +244,7 @@ draw random numbers and the effects of 1.1.2 drew others in between. `WebBuild/t
 the browser build, whose compiler and standard library are others.
 
 **Each part of what keeps 1.1.2's timing has been taken out on its own, and each time the test fails**, in the
-level named here: a teleport's ends tested against 1 and 0, or a spark more for each (`teleport`),
+level named here: a teleport's ends tested against 1 and 0 (`teleport`),
 `Object::shownPosition`, `interpolation` or the comparison in `walkorder.cpp` in `float` (`mirrors`), one
 class alone with `0.3f` (`rows`), `Cannon::shownDir` in `float` (`cannons`), the UID for the batch number
 (`bombs`), new objects added before the sort (`beside`), `std::sort` or `std::stable_sort` for

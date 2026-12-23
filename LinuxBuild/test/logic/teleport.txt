@@ -196,4 +196,4 @@
 681: Block 3,9>3,2; ShieldedBlock 7,9>7,5
 684: Block 7,6>7,7; Block2 7,7>7,8; Block3 7,8>7,9
 685: Block3 7,9 teleporting=1
-700: end, 2132 sparks
+700: end

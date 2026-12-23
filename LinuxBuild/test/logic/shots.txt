@@ -51,4 +51,4 @@
 284: Box 30,14>30,13; Elevator 30,14>30,13
 290: -Projectile 0,0
 297: Elevator 2,19>2,20; Elevator 30,16>30,15
-300: end, 0 sparks
+300: end

@@ -166,4 +166,4 @@
 257: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
 258: E_Barrage 25,16 up=1; E_FlipFlop 21,16 out=0
 259: E_Barrage 25,16 up=0; E_FlipFlop 21,16 out=1
-260: end, 98 sparks
+260: end

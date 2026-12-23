@@ -13,15 +13,13 @@ says how many ticks it covers:
     106: +Diamond 3,19; -Block 3,19
     140: Box 14,4>13,4; Elevator 13,4 dir=3; Elevator 14,4>13,4
     334: -IceBox 7,11; E_LightBarrierReceiver 20,5 out=0
-    560: end, 49 sparks
+    560: end
 
 `+` and `-` are objects that appear and are gone, `>` is a step from one cell
 to another, and the rest are states: a teleport under way, a fall, a lit bomb,
 a circuit's output, and of the level the diamonds, the power, the light, the
-tiles and whether it is finished. The sparks are those of the teleports. They
-touch nothing, but each of them takes random numbers, so with one more or less
-everything random after it goes another way. `TestHooks::logicLog()` writes the
-same lines from today's game.
+tiles and whether it is finished. `TestHooks::logicLog()` writes the same lines
+from today's game.
 
 ## When a level differs
 

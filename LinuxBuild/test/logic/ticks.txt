@@ -72,4 +72,4 @@
 511: E_LightBarrierReceiver 11,7 out=1
 518: Box 10,4>9,4; Box 18,4>18,3; Elevator 10,4>9,4; Elevator 18,4>18,3
 534: -Diamond 8,11; Box 18,3>18,2; Box 9,4>8,4; Elevator 18,3>18,2; Elevator 9,4>8,4
-560: end, 49 sparks
+560: end

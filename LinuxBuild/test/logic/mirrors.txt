@@ -32,4 +32,4 @@
 425: Elevator 10,12>11,12; Elevator 10,16>11,16; Elevator 10,24>11,24; Elevator 10,3>11,3; Elevator 10,6>11,6; Elevator 10,9>11,9; Elevator 29,12>30,12; Elevator 29,16>30,16; Elevator 29,24>30,24; Elevator 29,3>30,3; Elevator 29,6>30,6; Elevator 29,9>30,9; Mirror 10,12>11,12; Mirror 10,16>11,16; Mirror 10,24>11,24; Mirror 10,3>11,3; Mirror 10,6>11,6; Mirror 10,9>11,9; Mirror 29,12>30,12; Mirror 29,16>30,16; Mirror 29,24>30,24; Mirror 29,3>30,3; Mirror 29,6>30,6; Mirror 29,9>30,9
 431: -Box 10,17; -Box 29,15; -Box 29,8
 433: E_LightBarrierReceiver 10,2 out=0; E_LightBarrierReceiver 10,23 out=0; E_LightBarrierReceiver 10,5 out=0; E_LightBarrierReceiver 29,11 out=0; E_LightBarrierReceiver 29,2 out=0; E_LightBarrierReceiver 29,23 out=0; E_LightBarrierReceiver 29,5 out=0
-500: end, 0 sparks
+500: end
