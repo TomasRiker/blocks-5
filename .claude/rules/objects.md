@@ -255,7 +255,8 @@ appears in the editor palette (the palettes are themselves Levels, `p_cat[0..4]`
 **Electronics** (`electronics.cpp`, `pin.cpp`, `e_*.cpp`) is a small wire-level simulation layered on objects:
 parts expose input/output `Pin`s, connections are saved separately from ordinary attributes
 (`saveConnections`/`loadConnections`), and `Electronics::updateAll` propagates values each tick with an
-undefined state for unconnected/unsettled inputs.
+undefined state for inputs that were never connected or have not settled. An input whose source is
+destroyed keeps the value it had last, as in 1.1.2 (`Pin::disconnect`).
 
 **Level file format.** A level is XML: `<Level>` attributes for size, skins, weather, light colour,
 diamonds needed and music; one `<Layer>` per tile layer containing `<Row>` strings where each character's
