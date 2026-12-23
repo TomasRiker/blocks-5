@@ -72,6 +72,9 @@ public:
 	// One lava layer, through a texture, see render().
 	void renderLava(RenderLayer layer, Texture* p_texture, BlendMode bakeBlend, BlendMode composeBlend);
 	void renderShine(float intensity, float size, const Vec2f& offset = Vec2f(0.0f));
+	// Dims every shine until it is set back to 1. Object::render() puts it
+	// round onRender(), so that no class has to know that its light fades.
+	void setShineScale(float shineScale);
 	// The light a laser or a light barrier lays along its beam. Drawn inside
 	// the object's own matrix, so the points are taken relative to origin.
 	// Each shine's size varies by up to jitter, differently along the beam and
@@ -318,6 +321,7 @@ private:
 	std::vector<Object*> objects;
 	// Every render layer any object is on, OR'd together in sortObjects().
 	uint renderLayersPresent;
+	float shineScale;
 	std::vector<Object*> objectsToAdd;
 	std::vector<Object*> objectsToRemove;
 	// The last UID given out, per level; addNewObjects() counts on from it.

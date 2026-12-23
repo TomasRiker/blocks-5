@@ -116,6 +116,7 @@ Level::Level()
 	p_rainParticleSystem = 0;
 	p_particleSprites = 0;
 	renderLayersPresent = 0;
+	shineScale = 1.0f;
 	// Here as well as in clear(), which the constructor does not call: a Level
 	// asked for a UID before its first clear() would otherwise count on from
 	// whatever the allocation happened to hold.
@@ -1412,7 +1413,12 @@ void Level::renderShine(float intensity,
 						float size,
 						const Vec2f& offset)
 {
-	Engine::inst().renderSprite(p_shine, offset + Vec2f(-56.0f, -56.0f), Vec2i(0, 0), Vec2i(128, 128), Vec4f(intensity), false, 0.0f, size);
+	Engine::inst().renderSprite(p_shine, offset + Vec2f(-56.0f, -56.0f), Vec2i(0, 0), Vec2i(128, 128), Vec4f(intensity * shineScale), false, 0.0f, size);
+}
+
+void Level::setShineScale(float shineScale)
+{
+	this->shineScale = shineScale;
 }
 
 namespace
