@@ -59,6 +59,7 @@ that the Visual Studio project compiles.
     test/dialogs.sh     the Manager's file dialogs, through a zenity of its own
     test/record.sh      a video's sound, through a PulseAudio server of its own
     test/volume.sh      the effects, game music and menu music sliders
+    test/nocrt.sh       a driver that will not compile the CRT filter
     test/quit.sh        Quit in the editor and in a level played from it
     test/frames.sh      twenty named scenes as byte-reproducible 640x480 PNGs
     test/particles.sh   how many particles are alive at once, level by level
@@ -187,6 +188,16 @@ it, records two videos with F12 and reads them back with ffmpeg: the game's
 capture stream is open while a video is made and at no other time, and the
 sound starts with the picture, runs without a gap and is as long. Needs
 pulseaudio, pactl, pacat and ffmpeg.
+
+### Without the CRT filter
+
+    LinuxBuild/build.sh hooks && LinuxBuild/test/nocrt.sh
+
+Starts with `B5_BREAK_CRT=1`, which hands the compiler a wrong shader for the
+CRT filter, and with a `config.xml` that asks for that filter. The game has to
+start with SharpFit, have the compiler's message in `log.txt`, not offer the
+filter in the menu, grey it out in the options with its settings button, and
+stay with SharpFit when Cancel reads `config.xml` again.
 
 ### The volumes
 

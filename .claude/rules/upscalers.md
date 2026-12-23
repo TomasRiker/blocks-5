@@ -32,10 +32,12 @@ a shader may be a keyword of any later GLSL version**, the layout qualifiers inc
 driver reserves them in the versionless source too and stops at a variable called `lines`, which every
 compiler here takes. **No filter carries a uniform it
 does not have** — a shared slot table for every filter's uniforms is how `convergence` was once left unset
-in two hand-written lists. A failure to link is fatal for all alike: all four are offered unconditionally, so a
-driver that will not build one of these shaders cannot be left quietly showing three. The options dialog
-ticks the filter in use and leaves the radio buttons where `options.xml` puts them — no show/hide/reflow
-loop, no entry that can be missing.
+in two hand-written lists. A shader that will not build is fatal for the three
+the picture depends on and not for `Crt`, which is an extra: `createUpscalerGL` logs the compiler's message,
+`Engine::isCrtAvailable()` turns false and `SharpFit` steps in. `setUpscaler` then refuses `Crt`, whoever
+asks, the menu makes no offer, and the options dialog greys out its radio button and settings button where
+they stand — no show/hide/reflow loop. The next `config.xml` written names `SharpFit`. `test/nocrt.sh`
+drives all of it, with `B5_BREAK_CRT` for the driver.
 
 **The CRT filter** (`src/u_crt.cpp`). Everything that gives it its character is a `const` at the top of
 that file, meant to be edited, and that file carries the reasoning and the measurements for all of it:

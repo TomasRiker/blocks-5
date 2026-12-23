@@ -68,6 +68,13 @@ Options::Options(GUI_Element* p_parent) : GUI_Element("OptionsPane", p_parent, V
 	getChild("Options.UpdateCheckLabel")->hide();
 #endif
 
+	// Greyed out where the driver would not compile the filter's shader.
+	if(!Engine::inst().isCrtAvailable())
+	{
+		getChild("Options.Crt")->deactivate();
+		getChild("Options.CrtSettings")->deactivate();
+	}
+
 	p_focusWhenClosed = 0;
 	grabButton = "";
 	grabAction = "";
@@ -104,8 +111,8 @@ void Options::show(GUI_Element* p_focusWhenClosed)
 	else if(engine.getDetails() == 1) static_cast<GUI_RadioButton*>(getChild("Options.MediumDetails"))->setChecked();
 	else if(engine.getDetails() == 2) static_cast<GUI_RadioButton*>(getChild("Options.HighDetails"))->setChecked();
 
-	// The upscale filter. All four exist wherever the game starts at all, so
-	// options.xml's layout stands and only the one in use is ticked. Each
+	// The upscale filter: options.xml's layout stands and only the one in use
+	// is ticked, which is never the CRT filter where that is missing. Each
 	// radio button is named after its filter's getName(); nothing else maps
 	// one to the other.
 	static_cast<GUI_RadioButton*>(getChild(

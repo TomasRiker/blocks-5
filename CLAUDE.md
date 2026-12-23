@@ -48,8 +48,10 @@ the author's too: every rendered frame takes that much longer, a slow machine to
 
 **Framebuffer objects, GL 2.0 shaders and vertex buffer objects are requirements; the game says so and
 stops where one is missing** (`GLExtensions::init`, `createFrameBuffer`, `createUpscalerGL`), so there is
-no availability to branch on anywhere — no `useFrameBuffer`, no `Upscaler::isAvailable`, no fallback to
-`Sharp`, no 640x480 window pin, no `-nofbo`/`-noshader`. `fatalError()` (`fatalerror.h`) is the one way
+no availability to branch on anywhere — no `useFrameBuffer`, no fallback to
+`Sharp`, no 640x480 window pin, no `-nofbo`/`-noshader`. The one exception is the CRT filter, an extra: a
+driver that will not compile its shader costs the filter and a line in the log, never the start
+(`Engine::isCrtAvailable`). `fatalError()` (`fatalerror.h`) is the one way
 the game gives up, written once per platform. `rendering.md` has the argument for the floor, who the
 message is written for, and why the Linux half uses `fork`/`execlp`.
 
