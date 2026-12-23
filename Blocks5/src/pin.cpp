@@ -66,14 +66,9 @@ void Pin::disconnect(Pin* p_pin1,
 	p_pin1->connectedPins.erase(p_pin2);
 	p_pin2->connectedPins.erase(p_pin1);
 
-	// work out which is the input
-	Pin* p_input = p_pin1;
-	if(p_pin2->type == PT_INPUT) p_input = p_pin2;
-
-	// The input is undefined now. Written directly: setValue() takes outputs
-	// only and would leave the old value standing.
-	p_input->writeValue(-1);
-	p_input->writeOldValue(-1);
+	// The input keeps the value it had last. A part that is destroyed leaves the
+	// rest of its circuit as it stands, as in 1.1.2, and levels are built on
+	// that: setting the input to undefined would switch things in them.
 }
 
 void Pin::disconnectAll()
