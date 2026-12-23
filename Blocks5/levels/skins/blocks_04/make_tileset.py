@@ -1,7 +1,8 @@
 """The laboratory skin's tileset.png, drawn tile by tile in blocks_01's
 layout, so tileset.xml is blocks_01's unchanged.
     make_tileset.py [<tileset.png out>]
-Without an argument it writes the tileset.png beside this script.
+Without an argument it writes the tileset.png beside this script. It reads
+blocks_01's tileset.png for the wear on the destroyable walls.
 
 The noise comes from numpy's Generator with fixed seeds, and numpy does not
 promise that a Generator draws the same numbers in every version. So before
@@ -11,6 +12,8 @@ import os
 import sys
 import numpy as np
 from PIL import Image
+
+here = os.path.dirname(os.path.abspath(__file__))
 
 T = 16
 SS = 4  # supersampling for shapes
@@ -307,78 +310,29 @@ def lead_bricks():
     return np.clip(t, 0, 1)
 
 
-# What is left of the lead bricks in their destroyable version: '.' whole,
-# '#' a crack, 'o' a crumb, ' ' gone. The gaps follow the joints and differ from
-# course to course, because at this size a round hole with cracks running out of
-# it reads as one of the game's insects, and a symmetrical one as a face.
-LEAD_DAMAGE = [
-    "  ........      ",
-    "   ......       ",
-    "  .......       ",
-    ".........       ",
-    ".....#...       ",
-    "....##.....     ",
-    "....#......  oo ",
-    "....#...........",
-    "       .........",
-    "       .........",
-    "       ......#..",
-    "       .....##..",
-    "       .....#...",
-    "       ........ ",
-    " oo o  .......  ",
-    "..............  "]
+# How whole each pixel of a destroyable wall still is: the alpha of blocks_01's
+# broken brick n. blocks_02 and blocks_03 wear their walls with the same shape,
+# so a player knows it from there.
+WEAR = np.array(Image.open(os.path.join(here, '..', 'blocks_01', 'tileset.png'))
+                .convert('RGBA'))[0:T, 48:48 + T, 3:] / 255.0
 
 
-def broken(rgb, damage):
-    """A wall with the bits knocked out that damage, 16 rows of 16, says."""
-    m = np.array([list(row) for row in damage])
-    crumb = m == 'o'
-    hole = (m == ' ') | crumb
-    above, left = np.roll(hole, 1, 0), np.roll(hole, 1, 1)
-    below, right = np.roll(hole, -1, 0), np.roll(hole, -1, 1)
-    # a broken edge is dark on the side away from the light, bright towards it
-    away = ~hole & (below | right)
-    towards = ~hole & ~away & (above | left)
-    t = rgb.copy()
-    t[away] *= 0.60
-    t[towards] += 0.24
-    t[m == '#'] *= 0.42
-    t = rgba(np.clip(t, 0, 1))
-    crumbs = t[crumb] * [0.9, 0.9, 0.9, 1]
-    t[hole] = 0
-    # what still stands above or left of a gap throws its shadow into it
-    t[hole & (~above | ~left)] = [0.05, 0.06, 0.07, 0.32]
-    t[crumb] = crumbs
-    return t
-
-
-def crumble(rgb, seed, holes=0.28):
-    """The destroyable version: cracks and missing chunks, crumbly at the
-    edges like the shipped skins' broken walls."""
-    r = np.random.default_rng(seed)
-    n = noise(seed, 1.3) + 0.30 * r.standard_normal((T, T))
-    thr = np.quantile(n, holes)
-    a = np.clip((n - thr) * 3.0, 0, 1)
-    a[a < 0.35] = 0
-    t = rgb.copy()
-    # darker towards the holes, as broken edges
-    t *= (0.62 + 0.38 * np.clip((n - thr) * 1.5, 0, 1))[..., None]
-    for _ in range(3):
-        px, py = r.integers(2, 14, 2)
-        for _ in range(8):
-            t[py % T, px % T] *= 0.5
-            px += r.integers(-1, 2)
-            py += r.integers(0, 2)
-    return rgba(t, a)
+def worn(rgb, painted):
+    """The destroyable version of a wall: the same picture, with the floor
+    coming through where it is worn. painted is the share of that floor which
+    is painted in as vinyl instead of being left transparent. A dark wall
+    needs it, because on the dark blue zone nothing would show through it."""
+    a = 1 - (1 - painted) * (1 - WEAR)
+    mixed = rgb * WEAR + VINYL * painted * (1 - WEAR)
+    return rgba(np.where(a > 0, mixed / np.maximum(a, 1e-9), rgb), a[..., 0])
 
 
 WHITE = white_tiles()
 LEAD = lead_bricks()
 put(16, 0, rgba(WHITE))
-put(48, 0, crumble(WHITE, 81))
+put(48, 0, worn(WHITE, 0.5))
 put(0, 64, rgba(LEAD))
-put(16, 64, broken(LEAD, LEAD_DAMAGE))
+put(16, 64, worn(LEAD, 0.75))
 
 
 def steel_block():
@@ -406,12 +360,12 @@ put(0, 0, rgba(steel_block()))
 put(64, 0, rgba(polished_block()))
 
 
-def riveted_plate(seed=121, damaged=False):
+def riveted_plate():
     c = col(104, 124, 144)
     t = fill(c)
     x, y = np.mgrid[0:T, 0:T][::-1]
     t += (0.05 - 0.006 * (x + y))[..., None]
-    t += 0.018 * noise(seed, 0.8)[..., None]
+    t += 0.018 * noise(121, 0.8)[..., None]
     t = bevel(t, width=1, light=0.14, dark=0.18)
     for rx, ry in [(3, 3), (12, 3), (3, 12), (12, 12)]:
         t[ry, rx] += 0.22
@@ -423,19 +377,7 @@ def riveted_plate(seed=121, damaged=False):
 
 PLATE = riveted_plate()
 put(0, 80, rgba(PLATE))
-
-
-def damaged_plate():
-    t = riveted_plate(131)
-    n = noise(132, 1.4)
-    rust = col(150, 84, 44)
-    m = np.clip(n - 0.2, 0, 1)[..., None]
-    t = t * (1 - 0.7 * m) + rust * 0.7 * m
-    a = crumble(t, 133, 0.26)
-    return a
-
-
-put(16, 80, damaged_plate())
+put(16, 80, worn(PLATE, 0))
 
 
 def instrument_panel():
@@ -734,9 +676,8 @@ def flask():
 
 put(64, 96, fan())
 put(16, 112, flask())
-put(96, 112, crumble(V[..., :3], 161, 0.30))
+put(96, 112, worn(V[..., :3], 0.65))
 
 out = np.clip(out, 0, 1)
 img = Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGBA')
-here = os.path.dirname(os.path.abspath(__file__))
 img.save(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, 'tileset.png'))
