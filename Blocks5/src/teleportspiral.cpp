@@ -33,22 +33,39 @@ namespace
 	// How much of the wound picture's opacity is gone at its top
 	const float TOP_FADE = 0.75f;
 
-	// The beams: their width in pixels, the height at which they have faded
-	// out, and the shares of the whole teleport, both ways taken together, by
-	// which they have grown to that width and from which they go out
+	// The beams: how strong they are, in normal light and in night vision, how
+	// much white there is in the middle, their width in pixels, the height at
+	// which they have faded out, and the shares of the whole teleport, both
+	// ways taken together, in which they grow to that width and light up. They
+	// go the same way they came.
+	const float BEAM_STRENGTH = 0.75f;
+	const float BEAM_CORE = 0.5f;
 	const float BEAM_WIDTH = 8.0f;
 	const float BEAM_HEIGHT = 240.0f;
 	const float BEAM_GROWN = 0.25f;
-	const float BEAM_FADES = 0.9f;
+	const float BEAM_LIT = 0.1f;
 
 	// How far it shines in night vision, as a multiple of its width: enough to
 	// light the coils round it
 	const float BEAM_SHINE = 6.0f;
 
-	// The shares of the way back by which a target that was taken has lost its
-	// beam and the light of the sparks
-	const float FAILED_BEAM = 0.2f;
-	const float FAILED_SHINE = 0.7f;
+	// The dust in a beam: how many motes float in it at any time and the share
+	// of the whole teleport each is seen for, how fast they rise or come down,
+	// in pixels for the whole teleport, and the share of it they take to pick
+	// that up or to lose it. MOTE_SPREAD is how far from the middle they get,
+	// in widths of the beam, and MOTE_DRIFT how far up and down, in pixels.
+	// Each is a square of one pixel, which covers exactly one wherever it
+	// stands and so does not flicker as it moves.
+	const int NUM_MOTES = 36;
+	const float MOTE_LIFE = 0.45f;
+	const float MOTE_SPEED = 133.0f;
+	const float MOTE_TURN = 0.1f;
+	const float MOTE_SPREAD = 0.6f;
+	const float MOTE_DRIFT = 7.0f;
+
+	// The share of the way back by which a target that was taken has lost the
+	// light of the sparks
+	const float SPARK_SHINE = 0.7f;
 
 	// The mesh: ROWS along the picture, enough for the coils to look round.
 	const int ROWS = 64;
@@ -77,6 +94,19 @@ namespace
 	{
 		const float h = sinf(static_cast<float>(sparkle * 7 + what) * 12.9898f) * 43758.5453f;
 		return h - floorf(h);
+	}
+
+	// How far the dust has moved up by then, in pixels, beside its drifting,
+	// when it goes the one way (1 up, -1 down, 0 neither) in the first half of
+	// the teleport and the other in the second. The change takes a while.
+	float getDustLift(float done, float leaving, float arriving)
+	{
+		if(done <= 0.5f) return MOTE_SPEED * leaving * done;
+		const float t = done - 0.5f;
+		const float change = arriving - leaving;
+		const float turn = MOTE_TURN * fabsf(change);
+		const float turned = t < turn ? 0.5f * t * t / turn : t - 0.5f * turn;
+		return MOTE_SPEED * (leaving * done + change * turned);
 	}
 
 	// A 16x16 picture of the particle sheet about its centre, added on
@@ -138,10 +168,12 @@ namespace
 	}
 }
 
-TeleportSpiral::TeleportSpiral(float teleporting)
+TeleportSpiral::TeleportSpiral(float teleporting,
+							   bool failed)
 {
 	gone = min(1.0f, fabsf(teleporting));
 	way = teleporting < 0.0f ? -1.0f : 1.0f;
+	this->failed = failed && way < 0.0f;
 	wound = ease(0.04f, 0.5f, gone);
 	length = 16.0f + (LENGTH - 16.0f) * ease(0.0f, 0.55f, gone);
 	const float rising = max(0.0f, (gone - LIFT_FROM) / (1.0f - LIFT_FROM));
@@ -258,20 +290,31 @@ void TeleportSpiral::renderSprites(const Sprites& sprites,
 	if(!front.empty() && (sprites.getCoils() & Sprites::COILS_BEFORE)) renderer.quads(state, &front[0], static_cast<uint>(front.size()));
 }
 
-void TeleportSpiral::getBeam(float* p_widthOut,
-							 float* p_lightOut) const
+// The share of the whole teleport that is over, both ways taken together
+float TeleportSpiral::getDone() const
 {
-	const float done = way > 0.0f ? 0.5f * gone : 1.0f - 0.5f * gone;
-	*p_widthOut = 1.0f + (BEAM_WIDTH - 1.0f) * ease(0.0f, BEAM_GROWN, done);
-	*p_lightOut = ease(0.0f, 0.1f, done) * (1.0f - ease(BEAM_FADES, 1.0f, done));
+	return way > 0.0f ? 0.5f * gone : 1.0f - 0.5f * gone;
 }
 
-void TeleportSpiral::renderBeam(const Vec2f& corner,
+void TeleportSpiral::getBeam(Cell cell,
+							 float* p_widthOut,
+							 float* p_lightOut) const
+{
+	// Where the target was taken, its beam starts to go as the sparks appear.
+	const float done = getDone();
+	const float end = failed && cell == TARGET ? 0.5f + BEAM_GROWN : 1.0f;
+	const float grown = min(done, end - done);
+	*p_widthOut = 1.0f + (BEAM_WIDTH - 1.0f) * ease(0.0f, BEAM_GROWN, grown);
+	*p_lightOut = ease(0.0f, BEAM_LIT, grown);
+}
+
+void TeleportSpiral::renderBeam(Cell cell,
+								const Vec2f& corner,
 								float alpha) const
 {
 	float width, light;
-	getBeam(&width, &light);
-	light *= alpha;
+	getBeam(cell, &width, &light);
+	light *= BEAM_STRENGTH * alpha;
 	if(light <= 0.0f) return;
 
 	// A violet haze, an orange beam in it and a white core. The haze covers
@@ -282,16 +325,75 @@ void TeleportSpiral::renderBeam(const Vec2f& corner,
 	renderTube(corner, 2.0f * width, Vec4f(0.42f, 0.28f, 1.0f, 0.8f * light));
 	renderer.setBlend(BM_ADDITIVE);
 	renderTube(corner, 1.4f * width, Vec4f(ORANGE.r, ORANGE.g, ORANGE.b, 0.5f * light));
-	renderTube(corner, width, Vec4f(1.0f, 1.0f, 1.0f, 0.7f * light));
+	renderTube(corner, width, Vec4f(1.0f, 1.0f, 1.0f, BEAM_CORE * light));
 	renderer.setBlend(blend);
 }
 
-void TeleportSpiral::renderBeamLight(const Vec2f& corner,
+void TeleportSpiral::renderBeamLight(Cell cell,
+									 const Vec2f& corner,
 									 float intensity) const
 {
 	float width, light;
-	getBeam(&width, &light);
-	renderTube(corner, BEAM_SHINE * width, Vec4f(1.0f, 1.0f, 1.0f, intensity * light));
+	getBeam(cell, &width, &light);
+	renderTube(corner, BEAM_SHINE * width, Vec4f(1.0f, 1.0f, 1.0f, BEAM_STRENGTH * intensity * light));
+}
+
+void TeleportSpiral::renderDust(Cell cell,
+								const Vec2f& corner,
+								float alpha) const
+{
+	float width, light;
+	getBeam(cell, &width, &light);
+	light *= alpha;
+	if(light <= 0.0f) return;
+
+	// thinned out as the sparkles are
+	const float density = 0.25f + 0.75f * Engine::inst().getParticleDensity();
+	const float done = getDone();
+
+	// Which way it moves in the two halves of the teleport, 1 being up. At the
+	// target it only drifts until the object has got in there.
+	const float leaving = cell == START ? 1.0f : 0.0f;
+	const float arriving = cell == START ? (failed ? -1.0f : 1.0f) : (failed ? 0.0f : -1.0f);
+	const float lift = getDustLift(done, leaving, arriving);
+
+	Renderer& renderer = Renderer::inst();
+	const BlendMode blend = renderer.state().blend;
+	renderer.setBlend(BM_ADDITIVE);
+	for(int i = 0; i < NUM_MOTES; i++)
+	{
+		if(scatter(i, 0) >= density) continue;
+
+		// One follows the other in the same place of the count, each with
+		// numbers of its own, and the two beams have different ones. Doubled,
+		// because scatter() keeps only seven apart from the next one's.
+		const float lives = done / MOTE_LIFE + scatter(i, 1);
+		const float life = floorf(lives);
+		const float age = lives - life;
+		const int mote = 2 * (i + NUM_MOTES * (2 * static_cast<int>(life) + (cell == START ? 1 : 0)));
+
+		// It wanders on two waves each way that never meet in the same place
+		// twice, and since the waves are bounded, it stays in the beam.
+		const float t = TWO_PI * done;
+		const float x = 0.6f * sinf((1.0f + scatter(mote, 3)) * t + TWO_PI * scatter(mote, 4)) +
+						0.4f * sinf((2.0f + scatter(mote, 5)) * t + TWO_PI * scatter(mote, 6));
+		const float y = 0.6f * sinf((1.0f + scatter(mote, 7)) * t + TWO_PI * scatter(mote, 8)) +
+						0.4f * sinf((2.0f + scatter(mote, 9)) * t + TWO_PI * scatter(mote, 10));
+
+		// Seen from its birth on, wherever the others have got by then
+		const float height = 0.9f * BEAM_HEIGHT * scatter(mote, 2) + MOTE_DRIFT * y +
+							 lift - getDustLift(done - age * MOTE_LIFE, leaving, arriving);
+		const float a = light * sinf(0.5f * TWO_PI * age) * (0.45f + 0.55f * scatter(mote, 11)) *
+						(1.0f - height / BEAM_HEIGHT) * ease(-4.0f, 8.0f, height);
+		if(a <= 0.0f) continue;
+
+		const Vec2f p = corner + Vec2f(8.0f + MOTE_SPREAD * width * x, 8.0f - height);
+		const Vec2f corners[4] = {p, p + Vec2f(1.0f, 0.0f), p + Vec2f(1.0f, 1.0f), p + Vec2f(0.0f, 1.0f)};
+		const Vec4f color(1.0f, 0.95f, 0.85f, a);
+		const Vec4f colors[4] = {color, color, color, color};
+		renderer.quad(corners, colors);
+	}
+	renderer.setBlend(blend);
 }
 
 float TeleportSpiral::getShine() const
@@ -299,14 +401,9 @@ float TeleportSpiral::getShine() const
 	return 1.0f - ease(0.0f, 1.0f, gone);
 }
 
-float TeleportSpiral::getFailedBeam() const
+float TeleportSpiral::getSparkShine() const
 {
-	return 1.0f - ease(0.0f, FAILED_BEAM, 1.0f - gone);
-}
-
-float TeleportSpiral::getFailedShine() const
-{
-	return 1.0f - ease(0.0f, FAILED_SHINE, 1.0f - gone);
+	return failed ? 1.0f - ease(0.0f, SPARK_SHINE, 1.0f - gone) : 0.0f;
 }
 
 void TeleportSpiral::renderSparkles(Texture* p_particles,

@@ -176,43 +176,43 @@ void Object::render(RenderLayer layer,
 			{
 				// The sprites draw themselves as a spiral (rebuildSprites).
 				// What is left is the beam it winds round, the other cell's
-				// beam and the sparkles, from the back to the front. The
-				// object's own light stays on the cell and fades, out on the
-				// one and in on the other.
-				const TeleportSpiral spiral(shownTeleporting);
+				// beam, the dust in both and the sparkles, from the back to
+				// the front. The object's own light stays on the cell and
+				// fades, out on the one and in on the other.
+				const TeleportSpiral spiral(shownTeleporting, teleportFailed);
 				const Vec2i corner = getDrawnPositionInPixels();
 				const Vec2f from = static_cast<Vec2f>(teleportingFrom * 16 - corner);
 				const Vec2f to = static_cast<Vec2f>(teleportingTo * 16 - corner);
 
-				// Where the target was taken the object is on its way back,
-				// and nothing comes down there any more. Only then: the flag
-				// stands through the next try as well.
-				const bool failed = teleporting < 0.0f && teleportFailed;
-				float toAlpha = realColor.a;
-				if(failed) toAlpha *= spiral.getFailedBeam();
-				if(teleportingTo == teleportingFrom) toAlpha = 0.0f;
+				// One that leads to itself needs only the one beam.
+				const float toAlpha = teleportingTo == teleportingFrom ? 0.0f : realColor.a;
 
 				if(spiralling)
 				{
 					spiral.renderSparkles(level.getParticlesTexture(), realColor.a, false);
 					sprites.setCoils(Sprites::COILS_BEHIND);
 					onRender(layer, realColor);
-					spiral.renderBeam(from, realColor.a);
-					spiral.renderBeam(to, toAlpha);
+					spiral.renderBeam(TeleportSpiral::START, from, realColor.a);
+					spiral.renderBeam(TeleportSpiral::TARGET, to, toAlpha);
+					spiral.renderDust(TeleportSpiral::START, from, realColor.a);
+					spiral.renderDust(TeleportSpiral::TARGET, to, toAlpha);
 					sprites.setCoils(Sprites::COILS_BEFORE);
 				}
 				else if(layer == RL_LIGHT)
 				{
 					const float jitter = 0.95f + 0.05f * glowJitter;
-					spiral.renderBeamLight(from, jitter * realColor.a);
-					spiral.renderBeamLight(to, jitter * toAlpha);
+					spiral.renderBeamLight(TeleportSpiral::START, from, jitter * realColor.a);
+					spiral.renderBeamLight(TeleportSpiral::TARGET, to, jitter * toAlpha);
 
-					// for the sparks that fly from the target
-					if(failed) level.renderShine(jitter * spiral.getFailedShine(), 1.0f, to);
+					// for the sparks that fly from a target that was taken
+					const float sparkShine = spiral.getSparkShine();
+					if(sparkShine > 0.0f) level.renderShine(jitter * sparkShine, 1.0f, to);
 					shineScale *= spiral.getShine();
 				}
 				else if(layer == RL_SPARKLE)
 				{
+					spiral.renderDust(TeleportSpiral::START, from, realColor.a);
+					spiral.renderDust(TeleportSpiral::TARGET, to, toAlpha);
 					spiral.renderSparkles(level.getParticlesTexture(), realColor.a, false);
 					spiral.renderSparkles(level.getParticlesTexture(), realColor.a, true);
 				}
