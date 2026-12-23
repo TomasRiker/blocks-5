@@ -267,6 +267,7 @@ protected:
 	bool moved;
 	Vec2i lastMoveDir;
 	float teleporting;
+	Vec2i teleportingFrom;
 	Vec2i teleportingTo;
 	bool teleportFailed;
 	int oldDepth;
@@ -298,6 +299,9 @@ private:
 	// Clear, enter the texture, call updateSprites(). The only way sprites is
 	// ever filled - which is why updateSprites() can rely on an empty list.
 	void rebuildSprites();
+
+	// teleporting as drawn, between ticks a share of the next tick's further on
+	float getShownTeleporting() const;
 };
 
 #endif

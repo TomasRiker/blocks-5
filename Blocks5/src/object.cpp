@@ -5,6 +5,7 @@
 #include "player.h"
 #include "tileset.h"
 #include "particlesystem.h"
+#include "teleportspiral.h"
 #include "engine.h"
 #include "gui.h"
 #include "font.h"
@@ -128,25 +129,26 @@ void Object::render(RenderLayer layer,
 					const Vec2i& offset,
 					const Vec4f& color)
 {
-	// The three counters a tick moves on by a fixed step, drawn on by the
-	// share of a tick the frame stands past the last (getTickFraction), as
-	// far as the next tick would take them if nothing else happened: the
-	// fade, the fall and the teleport's stretch.
+	// The counters a tick moves on by a fixed step, drawn on by the share of
+	// a tick the frame stands past the last (getTickFraction), as far as the
+	// next tick would take them if nothing else happened: the fade and the
+	// fall, and the teleport in getShownTeleporting().
 	const float fraction = level.getTickFraction();
 	float shownDeathCountDown = deathCountDown;
 	float shownFalling = falling;
-	float shownTeleporting = teleporting;
+	const float shownTeleporting = getShownTeleporting();
 	if(fraction != 0.0f)
 	{
 		if(newDeathTime == -1) shownDeathCountDown -= deathSpeed * 0.02f * fraction;
 		if(falling > 0.0f) shownFalling += 0.02f * fraction;
-		if(teleporting > 0.0f) shownTeleporting = min(1.0f, teleporting + 0.02f * fraction);
-		else if(teleporting < 0.0f) shownTeleporting = min(0.0f, teleporting + 0.02f * fraction);
 	}
 
 	// A block being converted fades towards CONVERSION_GHOST.
 	const float converting = 1.0f - conversionProgress * (1.0f - CONVERSION_GHOST);
 	Vec4f realColor(color.r, color.g, color.b, color.a * shownDeathCountDown * converting);
+
+	// Whether this pass draws the beams and the sparkles of a teleport too
+	const bool spiralling = shownTeleporting != 0.0f && layer == RL_MAIN && !shadowPass;
 
 	Renderer& renderer = Renderer::inst();
 	renderer.push();
@@ -168,18 +170,20 @@ void Object::render(RenderLayer layer,
 		{
 			if(shownTeleporting != 0.0f)
 			{
-				// The picture alone: a light stretched with it would be a beam
-				// across the level.
-				if(layer != RL_LIGHT)
+				// The sprites draw themselves as a spiral (rebuildSprites), and
+				// the light stays on the cell. What is left is the beam it
+				// winds round, the other cell's beam and the sparkles, from
+				// the back to the front.
+				if(spiralling)
 				{
-					float o = -16.0f;
-					if(getType() == "Enemy") o = -17.0f;
-
-					float y = 1.0f + shownTeleporting * shownTeleporting * 500.0f;
-					renderer.translate(0.0f, y * o + 16.0f);
-					renderer.scale(1.0f, y);
-					if(shownTeleporting > 0.0f) realColor *= 1.0f - shownTeleporting;
-					else realColor *= 1.0f + shownTeleporting;
+					const TeleportSpiral spiral(shownTeleporting);
+					spiral.renderSparkles(level.getParticlesTexture(), realColor.a, false);
+					sprites.setCoils(Sprites::COILS_BEHIND);
+					onRender(layer, realColor);
+					const Vec2i corner = getDrawnPositionInPixels();
+					spiral.renderBeam(static_cast<Vec2f>(teleportingFrom * 16 - corner), realColor.a);
+					if(teleportingTo != teleportingFrom) spiral.renderBeam(static_cast<Vec2f>(teleportingTo * 16 - corner), realColor.a);
+					sprites.setCoils(Sprites::COILS_BEFORE);
 				}
 			}
 			else if(shownFalling > 0.0f)
@@ -225,6 +229,7 @@ void Object::render(RenderLayer layer,
 	}
 
 	onRender(layer, realColor);
+	sprites.setCoils(Sprites::COILS_ALL);
 
 	// The flash: the sprites once more, additively. The sprite colour cannot
 	// carry it, since five of the seven switches are already white and the
@@ -238,6 +243,8 @@ void Object::render(RenderLayer layer,
 		Engine::inst().renderSprites(sprites, Vec4f(flashAmount, flashAmount, flashAmount, realColor.a));
 		renderer.setBlend(BM_NORMAL);
 	}
+
+	if(spiralling) TeleportSpiral(shownTeleporting).renderSparkles(level.getParticlesTexture(), realColor.a, true);
 
 	if(layer == RL_OVERLAY &&
 	   sayTime > 0.0f &&
@@ -495,7 +502,9 @@ void Object::update()
 			p.deltaRotation = random(-0.1f, 0.1f);
 			p.size = random(0.5f, 0.75f);
 			p.deltaSize = -p.size / p.lifetime;
-			p_particleSystem->addParticle(p);
+
+			// Round the foot of the beam, which stands in the middle of it.
+			level.getRainParticleSystem()->addParticle(p);
 		}
 
 		// Teleport: up from 0 to 1, then from -1 back to 0, in steps of 0.02.
@@ -1303,6 +1312,7 @@ void Object::teleportTo(const Vec2i& position)
 	if(teleporting != 0.0f) return;
 
 	teleporting = 0.02f;
+	teleportingFrom = this->position;
 	teleportingTo = position;
 
 	// Or a player still followed from this cell would take it from where it
@@ -1719,7 +1729,15 @@ void Object::rebuildSprites()
 {
 	sprites.clear();
 	sprites.setTexture(level.getSpritesTexture());
+	sprites.setTeleporting(getShownTeleporting());
 	updateSprites();
+}
+
+float Object::getShownTeleporting() const
+{
+	const float fraction = level.getTickFraction();
+	if(fraction == 0.0f || teleporting == 0.0f) return teleporting;
+	return min(teleporting > 0.0f ? 1.0f : 0.0f, teleporting + 0.02f * fraction);
 }
 
 uint Object::getMass() const

@@ -44,6 +44,17 @@ public:
 	void setTexture(Texture* p_texture);
 	Texture* getTexture() const;
 
+	// How far the object is on its way through a teleporter, as Object counts
+	// it. Engine::renderSprites() draws anything but 0 as a TeleportSpiral.
+	void setTeleporting(float teleporting);
+	float getTeleporting() const;
+
+	// Which halves of that spiral's coils a draw puts up, the ones behind its
+	// axis, the ones before it or both, so that a beam can stand in between.
+	enum { COILS_BEHIND = 1, COILS_BEFORE = 2, COILS_ALL = 3 };
+	void setCoils(uint coils);
+	uint getCoils() const;
+
 	// Smallest axis-aligned rectangle in object coordinates holding every
 	// sprite with its rotation and offset.
 	void getFootprint(Vec2i* p_minOut, Vec2i* p_maxOut) const;
@@ -59,6 +70,8 @@ private:
 	Sprite sprites[MAX_SPRITES];
 	int numSprites;
 	Texture* p_texture;
+	float teleporting;
+	uint coils;
 };
 
 #endif
