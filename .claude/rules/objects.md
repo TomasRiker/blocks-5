@@ -1,6 +1,6 @@
 ---
 paths:
-  - "Blocks5/src/{level,object,stdobject,presets,electronics,pin,particlesystem,player,gamestate,crossfade}.{cpp,h}"
+  - "Blocks5/src/{level,object,stdobject,presets,electronics,pin,particlesystem,player,gamestate,crossfade,walkorder}.{cpp,h}"
   - "Blocks5/src/{e_,gs_,cf_}*.{cpp,h}"
   - "Blocks5/src/{activatorblock,arrow,barrage,barrage2,barrage2panel,barrageswitch,bomb,cannon,cannonpanel,cannonswitch,conveyorbelt,damage,diamondmachine,electricitypanel,electricityswitch,elevator,enemy,exit,eye,fire,hint,hotel,laser,lava,lightbarriersender,lightning,lightpanel,lightswitch,magnet,mirror,panel,projectile,rail,teleporter,teleportspiral,toxicgas,toxicwaste}.{cpp,h}"
   - "Blocks5/data/cat*.xml"
@@ -21,10 +21,10 @@ spatial hash (`hashObject`/`getAllObjectsAt`). `Object` (`object.h`) is the base
 behaviour is driven by an `OF_*` flag bitmask (`OF_MASSIVE`, `OF_GRAVITY`, `OF_DEADLY`, `OF_ELECTRONICS`, …)
 plus virtual `onUpdate`, `onRender`, `onCollision`, `move`, `reflectLaser`, …. `StdObject` covers the plain
 sprite cases (blocks, diamonds, grass), so most simple types need no new class. `Level::update()` is the tick
-order: remove/add pending objects → sort them (depth, shown position, UID — the order `Level::render` paints
-in, sorted here again so that a tick walks the same order whether or not a frame was rendered since the
-last one) → `frameBegin()` on all → `update()` on all → `Electronics::updateAll()` → particle systems →
-AI-trace decay → exit check.
+order: sort the objects into the walk order (`walkorder.h`, the order `Level::render` paints in, sorted here
+again so that a tick walks the same order whether or not a frame was rendered since the last one) →
+remove/add pending objects, the new ones at the end → `frameBegin()` on all → `update()` on all →
+`Electronics::updateAll()` → particle systems → AI-trace decay → exit check.
 
 **The logic keeps the timing of 1.1.2, to the tick.** Levels are built on it, the campaign's and the
 players' own, and a machine that runs by itself has to go on running as it does there. What looks like
@@ -32,13 +32,17 @@ harmless rounding is part of that. The eased `shownPosition` never quite arrives
 leaves decides which of two objects in a row is walked first, so it moves a beam or a glance by a tick. A
 cannon fires once its barrel is within 0.1 of its aim, which a quarter turn reaches after exactly 30 steps
 of 0.03, give or take the rounding. So `Object::shownPosition` and its `interpolation`, and
-`Cannon::shownDir`, are `double` where everything else is `float`, and have to stay that. The fades and
-counters in `float` have been counted through and end on the tick they always did, the teleport because it
-is tested half a step early. What differs from 1.1.2 does so on purpose: an item Bob passes on a quick turn
-is his (`takeFromPasser`), the devil's four ways are equally likely, and a hotel save keeps a lit fuse, a
-cannon's aim and reload, and where everything was on its way to its cell. An insect turning right round
-stands exactly between the two ways, so there too the rounding decides, but `Enemy::shownDir` is `float`
-all the same: the insect draws every step at random, and no level can count on its turns.
+`Cannon::shownDir`, are `double` where everything else is `float`, and have to stay that. The order in which
+a tick walks the objects is the other half of it, since the first of two that want one cell gets it:
+`walkorder.cpp` writes out the sorting algorithm of 1.1.2, which decides between objects of equal rank,
+`Level::addNewObjects` gives out the batch numbers it goes by, and `Level::update` sorts before it adds the
+new objects, not after. The fades and counters in `float` have been counted through and end on the tick they
+always did, the teleport because it is tested half a step early. What differs from 1.1.2 does so on purpose:
+an item Bob passes on a quick turn is his (`takeFromPasser`), the devil's four ways are equally likely, and a
+hotel save keeps a lit fuse, a cannon's aim and reload, and where everything was on its way to its cell. An
+insect turning right round stands exactly between the two ways, so there too the rounding decides, but
+`Enemy::shownDir` is `float` all the same: the insect draws every step at random, and no level can count on
+its turns.
 
 **Drawing from an `onRender` goes through the renderer**, and `.claude/rules/rendering.md` has the whole
 of it. The short form: a sprite drawn with `Engine::renderSprite` is queued, not drawn, and so is a

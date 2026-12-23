@@ -96,6 +96,7 @@ Object::Object(Level& level,
 	falling = 0.0f;
 	mass = 0;
 	uid = 0;
+	batchNumber = 0;
 	fall = 0;
 	lastHashedAt = -1;
 	removed = false;
@@ -1793,6 +1794,16 @@ uint Object::getUID() const
 void Object::setUID(uint uid)
 {
 	this->uid = uid;
+}
+
+uint Object::getBatchNumber() const
+{
+	return batchNumber;
+}
+
+void Object::setBatchNumber(uint batchNumber)
+{
+	this->batchNumber = batchNumber;
 }
 
 std::string Object::getToolTip() const

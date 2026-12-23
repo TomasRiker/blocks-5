@@ -119,7 +119,7 @@ of 255.
 before it, so anything whose pieces can overlap each other has to be submitted back to front, and the
 sort that does it belongs in the code that owns the list rather than in the render path — a render that
 sorts is a render writing to what it draws, and it pays per frame for an order that can only change per
-tick. Three do it: `Level::sortObjects` sorts by depth, shown position and UID before `Level::render`
+tick. Three do it: `Level::sortObjects` puts the objects in the walk order (`walkorder.h`) before `Level::render`
 paints; the hint note's `ROLL_TURNS` stops at half a turn because past that the unrolling cylinder's own
 bands overlap in an order no submission can fix; and `GS_Credits::updateStars` sorts the four hundred
 stars by distance from the eye.
