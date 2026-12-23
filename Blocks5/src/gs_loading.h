@@ -23,7 +23,20 @@ public:
 	void onGetFocus();
 	void onLoseFocus();
 
+	static const int NUM_LOGO_PARTS = 8;
+
 private:
+	// How big a part of the logo is and how far on its way from the bomb,
+	// 0 to 1, once a tick.
+	struct Spring
+	{
+		float size;
+		float velocity;
+
+		Spring() : size(0.0f), velocity(0.0f) {}
+		void update();
+	};
+
 	void playIntroSounds();
 	void updateBomb();
 	void explode();
@@ -40,8 +53,7 @@ private:
 	int time;
 	int load;
 	bool soundPlayed;
-	float logoSize;
-	float logoSizeVel;
+	Spring logoSprings[NUM_LOGO_PARTS];
 	float cameraShake;
 	float flash;
 #ifdef __EMSCRIPTEN__

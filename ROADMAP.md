@@ -2060,7 +2060,7 @@ coordinates.
 | `languages.png` | 256x64 | 144x48 | `options.xml` |
 | `lava_edges.png` | 128x64 | 80x48 | `lava.cpp`, twelve pieces |
 | `lightning.png` | 256x16 | 248x16 | `lightning.cpp` (measured) |
-| `logo.png` | 512x512 | whole | the splash, and `NEVER_PACK` |
+| `logo.png` | 512x512 | 512x286 | the splash, `LOGO_PARTS` in `gs_loading.cpp`, and `NEVER_PACK` |
 | `menu.png`, `selectlevel.png` | 1024x512 | 640x480 | backdrops |
 | `misc.png` | 256x256 | 218x176 | rewind OSD, 218x64 at (0,112) |
 | `tooltip_font.png` | 512x128 | 507x105 | `tooltip_font.xml` |
