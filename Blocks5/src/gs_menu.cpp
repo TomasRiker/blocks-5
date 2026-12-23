@@ -287,9 +287,11 @@ void GS_Menu::onEnter(const ParameterBlock& context)
 
 	// Offer the CRT filter once: on the first start of a fresh installation,
 	// or of an update from before 1.2.0, which never wrote the marker. Not to
-	// somebody who has it on already.
+	// somebody who has it on already, and not where the driver will not
+	// compile it.
 	const std::string crtOfferedPath(fs.getAppHomeDirectory() + ".crt_offered");
-	const bool offerCrt = engine.getUpscaler() != &engine.getCrt() &&
+	const bool offerCrt = engine.isCrtAvailable() &&
+						  engine.getUpscaler() != &engine.getCrt() &&
 						  !fs.fileExists(crtOfferedPath);
 	if(offerCrt) gui["Menu.CrtPane.Crt"]->focus();
 

@@ -216,6 +216,10 @@ to its kind, two without the migration, one with the mute key not reaching the m
 key not written, ten with the slider not wired, and the third start's two with the menu's default not the
 game's.
 
+**`LinuxBuild/test/nocrt.sh` breaks the CRT filter's shader** (`upscalers.md`): `B5_BREAK_CRT` hands the real
+compiler a wrong source, so the failure takes the path a driver's own would, and the game has to start and
+stay on `SharpFit`. It clicks the greyed-out buttons by position, because `b5_click` refuses a disabled one.
+
 **`LinuxBuild/test/quit.sh` presses the round Quit** in the level editor's menu and in the menu of a level
 played from it. Where the editor's level holds changes not saved it has to ask the question Leave Editor
 asks, and No - and Escape, in the level's menu - leave everything standing; Yes quits, and so does Quit at

@@ -137,6 +137,7 @@ Engine::Engine()
 	upscalers.push_back(new U_Sharp());
 	upscalers.push_back(new U_Smooth());
 	upscalers.push_back(p_crt);
+	crtAvailable = true;
 	p_wantedUpscaler = p_sharpFit;
 	turningOff = false;
 	turnOffBegin = 0;
@@ -2021,12 +2022,22 @@ void Engine::createUpscalerGL()
 	}
 
 	// Four filters, each a program: SharpFit and CRT bring a fragment shader
-	// of their own, Sharp and Smooth use the base class's pass-through. A
-	// driver that resolved every GL 2.0 entry point and still will not
-	// compile one is broken rather than old, and that ends the program too.
+	// of their own, Sharp and Smooth use the base class's pass-through. The
+	// CRT filter is a matter of taste and by far the longest, so where a
+	// driver will not take it the game does without. The other three are a few
+	// lines each, and the picture reaches the screen through one of them: a
+	// driver that will not compile those is broken, and that ends the program.
 	for(std::vector<Upscaler*>::iterator i = upscalers.begin(); i != upscalers.end(); ++i)
 	{
 		if((*i)->createGL()) continue;
+
+		if(*i == p_crt)
+		{
+			printfLog("- WARNING: Going on without the CRT filter.\n");
+			crtAvailable = false;
+			if(p_wantedUpscaler == p_crt) p_wantedUpscaler = p_sharpFit;
+			continue;
+		}
 
 		fatalError("Blocks 5 - graphics error",
 				   std::string("The \"") + (*i)->getName() + "\" display filter would not compile.\n\n"
@@ -2047,9 +2058,10 @@ void Engine::destroyUpscalerGL()
 
 void Engine::setUpscaler(Upscaler* p_upscaler)
 {
-	// Never null: every filter works on every machine the game starts on, and
-	// a name config.xml does not know leaves the one standing.
-	if(p_upscaler) p_wantedUpscaler = p_upscaler;
+	// Never null: a name config.xml does not know leaves the one standing, and
+	// so does the CRT filter where the driver would not compile it. The file
+	// can still name that one when the options dialog's Cancel reads it again.
+	if(p_upscaler && (p_upscaler != p_crt || crtAvailable)) p_wantedUpscaler = p_upscaler;
 }
 
 Upscaler* Engine::findUpscaler(const char* p_name) const
@@ -5262,7 +5274,7 @@ void Engine::loadConfig()
 			// Not an error but an older config.xml: the names were different up
 			// to 1.2.0. It is reported all the same - otherwise the filter would
 			// one day simply be another one, with nothing anywhere saying so.
-			if(p_found) p_wantedUpscaler = p_found;
+			if(p_found) setUpscaler(p_found);
 			else printfLog("  Unknown <Upscaler> \"%s\" in config.xml; using %s.\n",
 						   p_upscaler->GetText() ? p_upscaler->GetText() : "",
 						   p_wantedUpscaler->getName());

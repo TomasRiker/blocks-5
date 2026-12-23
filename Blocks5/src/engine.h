@@ -212,13 +212,14 @@ public:
 
 	// The filters' GL state: the shared vertex buffer and, where one is
 	// needed, the compiled program. Ends the program where a driver cannot
-	// supply either - see fatalerror.h.
+	// supply either (see fatalerror.h), except for the CRT filter's: the game
+	// then goes on without that one.
 	void createUpscalerGL();
 	void destroyUpscalerGL();
 
-	// The filter in use, out of config.xml. Every one of the four works on
-	// every machine the game starts on at all, so there is nothing between
-	// the wish and the picture.
+	// The filter in use, out of config.xml. Three of the four work on every
+	// machine the game starts on at all. The CRT filter may be missing, and
+	// asking for it then leaves the one standing.
 	void setUpscaler(Upscaler* p_upscaler);
 	Upscaler* getUpscaler() const { return p_wantedUpscaler; }
 	// All four, in the order they appear in the options dialog.
@@ -229,6 +230,8 @@ public:
 	// any: the options dialog's sliders, the main menu's one-time offer,
 	// and the rewind transition a restart gets under it (gs_game.cpp).
 	U_Crt& getCrt() const { return *p_crt; }
+	// Did the driver compile the CRT filter's shader?
+	bool isCrtAvailable() const { return crtAvailable; }
 	// A Vec2f position, so that a sprite off the grid needs no translate of its
 	// own - see Level::renderShine.
 	void renderSprite(const Vec2f& position, const Vec2i& positionOnTexture, const Vec2i& size, const Vec4f& color, bool mirrorX = false, float rotation = 0.0f, float scaling = 1.0f);
@@ -744,6 +747,7 @@ private:
 	std::vector<Upscaler*> upscalers;
 	U_SharpFit* p_sharpFit;
 	U_Crt* p_crt;
+	bool crtAvailable;
 	Upscaler* p_wantedUpscaler;
 	bool turningOff;
 	Uint32 turnOffBegin;

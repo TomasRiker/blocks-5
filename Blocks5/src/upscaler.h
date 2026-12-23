@@ -73,8 +73,8 @@ public:
 	// both allowed more than once. The base class compiles the filter's
 	// fragment shader into program; a filter with uniforms of its own fetches
 	// their locations after that, valid exactly as long as the program is.
-	// False from createGL() ends the game: the options dialog offers all
-	// four, so every one has to work.
+	// False from createGL() ends the game, except for the CRT filter, which
+	// it does without (Engine::createUpscalerGL).
 	virtual bool createGL();
 	virtual void destroyGL();
 

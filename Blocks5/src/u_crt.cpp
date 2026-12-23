@@ -582,6 +582,10 @@ U_Crt::~U_Crt()
 
 const char* U_Crt::getFragmentSource() const
 {
+#ifdef BLOCKS5_TEST_HOOKS
+	// A driver that will not compile it, for nocrt.sh.
+	if(getenv("B5_BREAK_CRT")) return "void main() { gl_FragColor = broken; }\n";
+#endif
 	return p_crtFragmentShader;
 }
 

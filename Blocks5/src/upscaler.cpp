@@ -43,6 +43,22 @@ static const char* p_plainFragmentShader =
 
 namespace
 {
+	// How much room a compiler's log gets. Not every driver reports a length
+	// that can be trusted, so never less than a page.
+	uint infoLogSize(GLint length)
+	{
+		return static_cast<uint>(max(length, 4096));
+	}
+
+	// Line by line, because printfLog() cuts at 1024 characters and a driver
+	// can put a dozen warnings in front of the error.
+	void logCompilerOutput(const std::vector<char>& log)
+	{
+		std::istringstream stream(&log[0]);
+		std::string line;
+		while(std::getline(stream, line)) printfLog("  %s\n", line.c_str());
+	}
+
 	// Compiles one stage and prints the log on an error.
 	uint compileShaderStage(GLenum type, const char* p_source, const char* p_what)
 	{
@@ -56,9 +72,12 @@ namespace
 		glExtGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
 		if(!ok)
 		{
-			char log[1024] = "";
-			glExtGetShaderInfoLog(shader, sizeof(log) - 1, 0, log);
-			printfLog("- WARNING: Could not compile the %s shader: %s\n", p_what, log);
+			GLint length = 0;
+			glExtGetShaderiv(shader, GL_INFO_LOG_LENGTH, &length);
+			std::vector<char> log(infoLogSize(length) + 1, '\0');
+			glExtGetShaderInfoLog(shader, static_cast<GLsizei>(log.size() - 1), 0, &log[0]);
+			printfLog("- WARNING: Could not compile the %s shader:\n", p_what);
+			logCompilerOutput(log);
 			glExtDeleteShader(shader);
 			return 0;
 		}
@@ -99,9 +118,12 @@ bool PresentProgram::create(const char* p_fragmentSource,
 	glExtGetProgramiv(id, GL_LINK_STATUS, &ok);
 	if(!ok)
 	{
-		char log[1024] = "";
-		glExtGetProgramInfoLog(id, sizeof(log) - 1, 0, log);
-		printfLog("- WARNING: Could not link the %s program: %s\n", p_name, log);
+		GLint length = 0;
+		glExtGetProgramiv(id, GL_INFO_LOG_LENGTH, &length);
+		std::vector<char> log(infoLogSize(length) + 1, '\0');
+		glExtGetProgramInfoLog(id, static_cast<GLsizei>(log.size() - 1), 0, &log[0]);
+		printfLog("- WARNING: Could not link the %s program:\n", p_name);
+		logCompilerOutput(log);
 		destroy();
 		return false;
 	}
