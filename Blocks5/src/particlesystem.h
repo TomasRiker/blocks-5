@@ -90,14 +90,14 @@ private:
 	// chapter sit near 2900, and 24 of the 42 stay under 400). Above it
 	// render() hands the particles to the renderer in several pieces, which
 	// changes only the number of calls: nine bombs going off together
-	// (LinuxBuild/test/particle_stress.xml) reach 8264.
+	// (LinuxBuild/test/particle_stress.xml) reach about 12000.
 	static const uint VERTEX_BUFFER_SIZE = 32768;
 
 	// One buffer for every particle system, which is what makes the size
 	// above affordable: it is scratch, filled and handed on within a single
 	// render() call, and rendering is single-threaded. The level editor holds
-	// six Levels of three systems each - the one being edited and the five
-	// palettes - so a buffer per system would be eighteen megabytes, most of
+	// six Levels of four systems each - the one being edited and the five
+	// palettes - so a buffer per system would be twenty-four megabytes, most of
 	// it in palettes that never spawn a particle.
 	static Vertex* vertexBuffer();
 };

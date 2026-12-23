@@ -52,6 +52,7 @@ void Bomb::onUpdate()
 			float c = static_cast<float>(countDown) / 150.0f;
 			ParticleSystem* p_particleSystem = level.getParticleSystem();
 			ParticleSystem* p_fireParticleSystem = level.getFireParticleSystem();
+			ParticleSystem* p_glowParticleSystem = level.getGlowParticleSystem();
 			ParticleSystem::Particle p;
 			p.lifetime = 100;
 			p.damping = 0.99f;
@@ -206,46 +207,126 @@ void Bomb::onUpdate()
 					p_particleSystem->addParticle(p);
 				}
 
-				// fireball
-				for(int i = 0; i < 500; i++)
+				// Smoke, which goes in first so that the fire hides it until it
+				// burns down.
+				const Vec2f center = getDrawnPositionInPixels() + Vec2i(8, 8);
+				for(int i = 0; i < 70; i++)
 				{
-					p.lifetime = static_cast<ushort>(random(100, 200));
-					p.damping = 0.8f;
-					p.gravity = 0.0f;
+					p.lifetime = static_cast<ushort>(random(90, 190));
+					p.damping = 0.85f;
+					p.gravity = random(-0.06f, -0.02f);
+					p.positionOnTexture = Vec2b(0, 0);
+					p.sizeOnTexture = Vec2b(16, 16);
+					p.position = center;
+					const float r = random(0.0f, 6.283f);
+					p.velocity = random(0.0f, 5.0f) * Vec2f(sinf(r), cosf(r));
+					p.color = Vec4f(0.35f, 0.3f, 0.3f, random(0.15f, 0.3f));
+					p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
+					p.rotation = random(0.0f, 10.0f);
+					p.deltaRotation = random(-0.03f, 0.03f);
+					p.size = random(0.8f, 1.4f);
+					p.deltaSize = random(0.005f, 0.015f);
+					p_particleSystem->addParticle(p);
+				}
+
+				// The fire shoots out in tongues, each with a direction and a
+				// reach of its own, so the ball has a ragged edge.
+				const int NUM_TONGUES = 13;
+				Vec2f tongues[NUM_TONGUES];
+				for(int i = 0; i < NUM_TONGUES; i++)
+				{
+					const float r = 6.283f * (i + random(-0.5f, 0.5f)) / NUM_TONGUES;
+					tongues[i] = random(3.0f, 7.0f) * Vec2f(sinf(r), cosf(r));
+				}
+
+				// fireball
+				for(int i = 0; i < 450; i++)
+				{
+					// Every other one is a flame, which licks upwards and
+					// shrinks to a tip. The rest billows and turns to soot.
+					const bool flame = i % 2 == 0;
+					const float reach = random(0.0f, 1.0f);
+					const float r = random(0.0f, 6.283f);
+					p.lifetime = static_cast<ushort>(flame ? random(35, 85) : random(50, 120));
+					p.damping = 0.85f;
+					p.gravity = flame ? random(-0.12f, -0.03f) : random(-0.05f, -0.01f);
 					p.positionOnTexture = Vec2b(32, 0);
 					p.sizeOnTexture = Vec2b(16, 16);
-					p.position = getDrawnPositionInPixels() + Vec2i(8, 8);
-					const float r = random(0.0f, 6.283f);
-					p.velocity = random(1.0f, 8.0f) * Vec2f(sinf(r), cosf(r));
-					p.color = Vec4f(random(0.5f, 1.0f), random(0.5f, 1.0f), 1.0f, random(0.05f, 0.15f));
-					const float dc = -1.0f / (p.lifetime + random(-25, 25));
-					p.deltaColor = Vec4f(dc, dc, dc, -p.color.a / p.lifetime);
+					p.position = center;
+					p.velocity = reach * tongues[i % NUM_TONGUES] + random(0.0f, 2.2f - 1.2f * reach) * Vec2f(sinf(r), cosf(r));
+
+					// It cools from yellow through orange and red to black: the
+					// blue goes first, then the green, the red last. What starts
+					// above 1 stays at its brightest for a while.
+					const float heat = random(1.2f, 1.9f);
+					p.color = Vec4f(heat, heat * random(0.7f, 0.9f), 0.8f, flame ? random(0.25f, 0.45f) : random(0.12f, 0.28f));
+					p.deltaColor = Vec4f(-1.4f * heat, -1.8f * p.color.g, -2.0f, -p.color.a) / p.lifetime;
 					p.rotation = random(0.0f, 10.0f);
-					p.deltaRotation = random(-0.025f, 0.025f);
-					p.size = random(0.3f, 0.7f);
-					p.deltaSize = random(0.01f, 0.02f);
-					if(randomInt() % 3) p_particleSystem->addParticle(p);
+					p.deltaRotation = random(-0.05f, 0.05f);
+					p.size = random(0.8f, 1.3f) - 0.4f * reach;
+					p.deltaSize = flame ? -0.8f * p.size / p.lifetime : random(0.004f, 0.012f);
+					if(i % 3) p_particleSystem->addParticle(p);
 					else p_fireParticleSystem->addParticle(p);
 				}
 
-				// core
+				// The flash: white-hot fire that glows over all of the above and
+				// is gone within a second, and a wide glow around it that lights
+				// up the surroundings.
 				for(int i = 0; i < 100; i++)
 				{
-					p.lifetime = static_cast<ushort>(random(100, 150));
-					p.damping = 0.7f;
-					p.gravity = 0.0f;
-					p.positionOnTexture = Vec2b(64, 0);
+					p.lifetime = static_cast<ushort>(random(12, 50));
+					p.damping = 0.75f;
+					p.gravity = -0.05f;
+					p.positionOnTexture = i % 2 ? Vec2b(64, 0) : Vec2b(32, 0);
 					p.sizeOnTexture = Vec2b(16, 16);
-					p.position = getDrawnPositionInPixels() + Vec2i(8, 8);
+					p.position = center;
 					const float r = random(0.0f, 6.283f);
-					p.velocity = random(0.0f, 5.0f) * Vec2f(sinf(r), cosf(r));
-					p.color = Vec4f(random(0.75f, 1.0f), random(0.4f, 0.75f), random(0.0f, 0.25f), 0.2f);
-					p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -0.25f / p.lifetime);
+					p.velocity = random(0.0f, 8.0f) * Vec2f(sinf(r), cosf(r));
+					p.color = Vec4f(1.0f, random(0.45f, 0.7f), random(0.15f, 0.4f), random(0.2f, 0.35f));
+					p.deltaColor = Vec4f(0.0f, -0.8f * p.color.g, -p.color.b, -p.color.a) / p.lifetime;
 					p.rotation = random(0.0f, 10.0f);
 					p.deltaRotation = random(-0.05f, 0.05f);
-					p.size = random(0.5f, 0.8f);
-					p.deltaSize = random(0.01f, 0.02f);
-					p_fireParticleSystem->addParticle(p);
+					p.size = random(1.0f, 1.8f);
+					p.deltaSize = -0.3f * p.size / p.lifetime;
+					p_glowParticleSystem->addParticle(p);
+				}
+				for(int i = 0; i < 10; i++)
+				{
+					p.lifetime = static_cast<ushort>(10 + 4 * i);
+					p.damping = 1.0f;
+					p.gravity = 0.0f;
+					p.positionOnTexture = Vec2b(32, 32);
+					p.sizeOnTexture = Vec2b(16, 16);
+					p.position = center;
+					p.velocity = Vec2f(0.0f, 0.0f);
+					p.color = Vec4f(1.0f, 0.5f, 0.15f, 0.07f);
+					p.deltaColor = Vec4f(0.0f, -0.3f, -0.15f, -p.color.a) / p.lifetime;
+					p.rotation = 0.0f;
+					p.deltaRotation = 0.0f;
+					p.size = 3.0f + 1.3f * i;
+					p.deltaSize = 0.05f;
+					p_glowParticleSystem->addParticle(p);
+				}
+
+				// embers
+				for(int i = 0; i < 60; i++)
+				{
+					p.lifetime = static_cast<ushort>(random(40, 120));
+					p.damping = 0.94f;
+					p.gravity = random(-0.02f, 0.04f);
+					p.positionOnTexture = Vec2b(32, 32);
+					p.sizeOnTexture = Vec2b(16, 16);
+					p.position = center;
+					const float r = random(0.0f, 6.283f);
+					p.velocity = random(1.5f, 6.0f) * Vec2f(sinf(r), cosf(r));
+					p.color = Vec4f(2.0f, 1.1f, 0.3f, 1.0f);
+					p.deltaColor = Vec4f(-1.0f, -1.0f, -0.4f, -0.6f) / p.lifetime;
+					p.rotation = 0.0f;
+					p.deltaRotation = 0.0f;
+					p.size = random(0.12f, 0.28f);
+					p.deltaSize = -0.8f * p.size / p.lifetime;
+					if(i % 2) p_particleSystem->addParticle(p);
+					else p_fireParticleSystem->addParticle(p);
 				}
 			}
 		}

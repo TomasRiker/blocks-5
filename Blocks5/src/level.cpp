@@ -113,6 +113,7 @@ Level::Level()
 	p_presets = 0;
 	p_particleSystem = 0;
 	p_fireParticleSystem = 0;
+	p_glowParticleSystem = 0;
 	p_rainParticleSystem = 0;
 	p_particleSprites = 0;
 	renderLayersPresent = 0;
@@ -199,6 +200,8 @@ void Level::clear()
 	p_particleSystem = 0;
 	if(p_fireParticleSystem) delete p_fireParticleSystem;
 	p_fireParticleSystem = 0;
+	if(p_glowParticleSystem) delete p_glowParticleSystem;
+	p_glowParticleSystem = 0;
 	if(p_rainParticleSystem) delete p_rainParticleSystem;
 	p_rainParticleSystem = 0;
 	if(p_particleSprites) p_particleSprites->release();
@@ -777,6 +780,9 @@ void Level::render()
 	p_fireParticleSystem->render(fraction);
 	renderer.setBlend(BM_NORMAL);
 	p_particleSystem->render(fraction);
+	renderer.setBlend(BM_ADDITIVE);
+	p_glowParticleSystem->render(fraction);
+	renderer.setBlend(BM_NORMAL);
 
 	// render the special effect layer
 	renderObjects(RL_EFFECT, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
@@ -1044,6 +1050,7 @@ void Level::update()
 	// update the particle systems
 	p_particleSystem->update();
 	p_fireParticleSystem->update();
+	p_glowParticleSystem->update();
 	p_rainParticleSystem->update();
 
 	// Let the AI traces fade, one step per tick off every cell that still
@@ -2106,6 +2113,11 @@ ParticleSystem* Level::getFireParticleSystem()
 	return p_fireParticleSystem;
 }
 
+ParticleSystem* Level::getGlowParticleSystem()
+{
+	return p_glowParticleSystem;
+}
+
 Texture* Level::getParticlesTexture()
 {
 	return p_particleSprites;
@@ -2927,6 +2939,9 @@ void Level::loadSkin(bool forceReload)
 	ParticleSystem* p_oldFireParticleSystem = p_fireParticleSystem;
 	p_fireParticleSystem = new ParticleSystem(p_particleSprites);
 	if(p_oldFireParticleSystem) delete p_oldFireParticleSystem;
+	ParticleSystem* p_oldGlowParticleSystem = p_glowParticleSystem;
+	p_glowParticleSystem = new ParticleSystem(p_particleSprites);
+	if(p_oldGlowParticleSystem) delete p_oldGlowParticleSystem;
 	ParticleSystem* p_oldRainParticleSystem = p_rainParticleSystem;
 	p_rainParticleSystem = new ParticleSystem(p_particleSprites);
 	if(p_oldRainParticleSystem) delete p_oldRainParticleSystem;
