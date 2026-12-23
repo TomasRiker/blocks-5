@@ -113,7 +113,7 @@ void ParticleSystem::render(float fraction)
 			p_vertex = p_vertexBuffer;
 		}
 
-		// A colour past 1 is deliberate - the teleport swirl's red reaches 2.1,
+		// A colour past 1 is deliberate - a bomb's embers reach a red of 2.0,
 		// the three spark bursts' 5.5 to 25.5 - and the renderer's program
 		// clamps it.
 		p_vertex[0].color = p_vertex[1].color = p_vertex[2].color = p_vertex[3].color = color;

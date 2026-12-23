@@ -143,6 +143,7 @@ public:
 	void setTileSet(TileSet* p_tileSet);
 	ParticleSystem* getParticleSystem();
 	ParticleSystem* getFireParticleSystem();
+	ParticleSystem* getGlowParticleSystem();
 
 	// drawn right on the floor, under whatever stands there
 
@@ -329,6 +330,7 @@ private:
 	Exit* p_exit;
 	ParticleSystem* p_particleSystem;
 	ParticleSystem* p_fireParticleSystem;
+	ParticleSystem* p_glowParticleSystem;	// additive like the fire, but drawn over the others
 	ParticleSystem* p_rainParticleSystem;
 	Texture* p_particleSprites;
 	uint numDiamondsNeeded;
