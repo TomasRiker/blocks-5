@@ -79,7 +79,7 @@
 		     nothing. The rectangle is what the text actually covers, its soft
 		     shadow included, measured with Tools/measure_text_box.py against
 		     a copy of the picture without the address. -->
-		<Button name="Website" x="485" y="7" w="154" h="15">
+		<Button name="Website" x="509" y="0" w="130" h="15">
 			<ExtendedStyle />
 			<Title></Title>
 		</Button>
@@ -90,11 +90,13 @@
 		     right: GS_Credits::onEnter then asks
 		     Campaign::isBuiltInCompleted() and gives the player the version
 		     they have earned. -->
-		<Button name="Credits" x="296" y="459" w="49" h="18">
+		<Button name="Credits" x="299" y="466" w="43" h="14">
 			<ExtendedStyle />
 			<Title></Title>
 		</Button>
-		<Button name="Donate" x="330" y="5" w="100" h="43">
+		<!-- Centred over the roof of the title level, x 369 to 464, and level
+		     with the logo's blocks. -->
+		<Button name="Donate" x="367" y="22" w="100" h="43">
 			<ExtendedStyle />
 			<Title></Title>
 			<Image>$MM_DONATE_BUTTON_FILENAME</Image>
