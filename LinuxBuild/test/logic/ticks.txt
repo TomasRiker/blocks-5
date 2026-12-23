@@ -1,0 +1,75 @@
+0: ActivatorBlock 18,19>18,20; ActivatorBlock 8,16>8,17; Amboss 34,18>34,19; Block 15,12>15,13; Block 17,12>17,13; Block 22,4>22,5; Block 3,17>3,18; Block 3,3>3,4; Block2 3,16>3,17; BlockOne 14,18 teleporting=1; Bomb 35,10 lit=1; ShieldedBlock 15,11>15,12; ShieldedBlock 3,15>3,16
+1: -Player 32,21
+4: -Bomb 35,10; -Box 36,9; -Player 34,21; ActivatorBlock 18,20>18,21; ActivatorBlock 8,17>8,18; Block 15,13>15,14; Block 17,13>17,14; Block 3,18>3,19; Block 3,4>3,5; Block 34,20>34,21; Block2 3,17>3,18; ShieldedBlock 15,12>15,13; ShieldedBlock 3,16>3,17; Spike 32,20>32,21; tile 35,11=0
+5: +Damage 35,10
+6: E_LightBarrierReceiver 5,5 out=0
+8: ActivatorBlock 8,18>8,19; Amboss 34,19>34,20; Block 3,5>3,6
+9: Barrage 20,22 up=0
+11: E_LightBarrierReceiver 5,5 out=1
+12: Block 3,6>3,7
+15: Block3 6,19>7,19; Box 10,4>11,4; Box 18,4>18,5; Elevator 10,4>11,4; Elevator 18,4>18,5
+16: Block 22,5>23,5; Block 3,7>3,8
+20: E_LightBarrierReceiver 20,5 out=0
+21: E_LightBarrierReceiver 11,7 out=0
+24: ActivatorBlock 8,19>9,19
+31: Block3 7,19>8,19; Box 11,4>12,4; Box 18,5>18,6; Elevator 11,4>12,4; Elevator 18,5>18,6
+32: Block 23,5>24,5
+38: -Fire 19,14; -IceBox 19,14; E_LightBarrierReceiver 11,7 out=1; E_LightBarrierReceiver 20,5 out=1
+40: ActivatorBlock 9,19>10,19
+47: Block3 8,19>9,19; Box 12,4>13,4; Box 18,6>18,7; Elevator 12,4>13,4; Elevator 18,6>18,7
+48: Block 24,5>25,5; BlockOne 14,18>14,21
+49: -Box 26,19; -Box 3,11
+63: ActivatorBlock 10,19>11,19; Block3 9,19>10,19; Box 13,4>14,4; Box 18,7>18,8; Elevator 13,4>14,4; Elevator 18,7>18,8
+64: ActivatorBlock 11,19>11,20; Block 25,5>26,5
+68: ActivatorBlock 11,20>11,21
+72: ActivatorBlock 11,21>11,22
+74: -Grass 4,11
+76: ActivatorBlock 11,22>11,23
+80: Block 26,5>27,5
+96: Block 27,5>28,5
+98: BlockOne 14,21 teleporting=0
+99: tile 25,14=0
+104: -Block 15,14; -Block 17,14; ShieldedBlock 15,13>15,14
+106: +Diamond 3,19; -Block 3,19
+112: Block 28,5>29,5
+122: -Laser 27,10; -Laser 31,10
+128: Block 29,5>30,5
+140: Box 14,4>13,4; Box 18,8>18,7; Elevator 13,4 dir=3; Elevator 14,4>13,4; Elevator 18,7 dir=0; Elevator 18,8>18,7
+144: Block 30,5>31,5
+156: Box 13,4>12,4; Box 18,7>18,6; Elevator 13,4>12,4; Elevator 18,7>18,6
+160: Block 31,5>32,5
+165: +Diamond 10,19; -Block3 10,19
+172: Box 12,4>11,4; Box 18,6>18,5; Elevator 12,4>11,4; Elevator 18,6>18,5
+174: -Block 5,11
+176: Block 32,5>33,5
+179: E_LightBarrierReceiver 11,7 out=0; E_LightBarrierReceiver 20,5 out=0
+188: Box 11,4>10,4; Box 18,5>18,4; Elevator 11,4>10,4; Elevator 18,5>18,4
+192: Block 33,5>34,5
+196: E_LightBarrierReceiver 20,5 out=1
+197: E_LightBarrierReceiver 11,7 out=1
+199: tile 26,14=0
+201: +Diamond 14,21; -BlockOne 14,21
+204: Box 10,4>9,4; Box 18,4>18,3; Elevator 10,4>9,4; Elevator 18,4>18,3
+207: -Block 34,5
+220: Box 18,3>18,2; Box 9,4>8,4; Elevator 18,3>18,2; Elevator 9,4>8,4
+294: -Amboss 6,11
+297: Box 18,2>18,3; Box 8,4>9,4; Elevator 18,2>18,3; Elevator 18,3 dir=2; Elevator 8,4>9,4; Elevator 9,4 dir=1
+299: tile 27,14=0
+313: Box 18,3>18,4; Box 9,4>10,4; Elevator 18,3>18,4; Elevator 9,4>10,4
+329: Box 10,4>11,4; Box 18,4>18,5; Elevator 10,4>11,4; Elevator 18,4>18,5
+334: -IceBox 7,11; E_LightBarrierReceiver 20,5 out=0
+335: E_LightBarrierReceiver 11,7 out=0
+345: Box 11,4>12,4; Box 18,5>18,6; Elevator 11,4>12,4; Elevator 18,5>18,6
+353: E_LightBarrierReceiver 11,7 out=1; E_LightBarrierReceiver 20,5 out=1
+361: Box 12,4>13,4; Box 18,6>18,7; Elevator 12,4>13,4; Elevator 18,6>18,7
+377: Box 13,4>14,4; Box 18,7>18,8; Elevator 13,4>14,4; Elevator 18,7>18,8
+454: Box 14,4>13,4; Box 18,8>18,7; Elevator 13,4 dir=3; Elevator 14,4>13,4; Elevator 18,7 dir=0; Elevator 18,8>18,7
+470: Box 13,4>12,4; Box 18,7>18,6; Elevator 13,4>12,4; Elevator 18,7>18,6
+486: Box 12,4>11,4; Box 18,6>18,5; Elevator 12,4>11,4; Elevator 18,6>18,5
+493: E_LightBarrierReceiver 11,7 out=0; E_LightBarrierReceiver 20,5 out=0
+502: Box 11,4>10,4; Box 18,5>18,4; Elevator 11,4>10,4; Elevator 18,5>18,4
+510: E_LightBarrierReceiver 20,5 out=1
+511: E_LightBarrierReceiver 11,7 out=1
+518: Box 10,4>9,4; Box 18,4>18,3; Elevator 10,4>9,4; Elevator 18,4>18,3
+534: -Diamond 8,11; Box 18,3>18,2; Box 9,4>8,4; Elevator 18,3>18,2; Elevator 9,4>8,4
+560: end, 49 sparks

@@ -161,7 +161,8 @@ browser they are core and the header `#define`s them through.
   (`rendering.md`, `web.md`).
 - **The logic keeps the timing of 1.1.2, to the tick**, because levels and the machines in them are built
   on it: a cleanup must not change what a tick does, not even by a rounding or by the order it walks the
-  objects in, so what is `double` there stays `double`, and `walkorder.cpp` stays as it is (`objects.md`).
+  objects in, so what is `double` there stays `double`, and `walkorder.cpp` stays as it is. After any change
+  to what a tick does, `LinuxBuild/test/logic.sh` compares it with recordings of the real 1.1.2 (`objects.md`).
 - **Nothing in a render path draws a random number**; per-tick jitter comes from `frameBegin()` and
   `Level::update()`, so a frame stays reproducible from a seed (`objects.md`).
 - **Anything that reads the rendered frame binds the FBO itself** (`rendering.md`).

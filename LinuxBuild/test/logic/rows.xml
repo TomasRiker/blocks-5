@@ -1,0 +1,74 @@
+<?xml version="1.0" ?>
+<Level title="1.1.2 rows" skin0="blocks_03" skin1="blocks_03" skin2="" skin3="" skin4="" skin5="" skin6="" skin7="" skin8="" skin9="" skin10="" width="40" height="25" numLayers="2" numDiamondsNeeded="99" electricityOn="1" nightVision="0" raining="0" clouds="0" snowing="0" thunderstorm="0" lightColorR="255" lightColorG="255" lightColorB="255" musicFilename="">
+  <Layer>
+    <Row>........................................</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11xxxxxxxxxx11111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11xxxxxxxxxx11111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11xxxxxxxxxx11111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>........................................</Row>
+  </Layer>
+  <Layer>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M MM                                   M</Row>
+    <Row>M   MMMMMMMMMM                         M</Row>
+    <Row>M                                      M</Row>
+    <Row>M MM                                   M</Row>
+    <Row>M   MMMMMMMMMM                         M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M MM                                   M</Row>
+    <Row>M   MMMMMMMMMM                         M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+  </Layer>
+  <Object type="ActivatorBlock" x="4" y="3" shielded="0" />
+  <Object type="Mirror" x="2" y="3" subType="0" dir="0" />
+  <Object type="Box" x="4" y="4" />
+  <Object type="Laser" x="14" y="4" dir="3" />
+  <Object type="Mirror" x="2" y="6" subType="0" dir="0" />
+  <Object type="ActivatorBlock" x="4" y="6" shielded="0" />
+  <Object type="Box" x="4" y="7" />
+  <Object type="Box" x="5" y="7" />
+  <Object type="Laser" x="14" y="7" dir="3" />
+  <Object type="Block" x="4" y="12" />
+  <Object type="Mirror" x="2" y="12" subType="0" dir="0" />
+  <Object type="Box" x="4" y="13" />
+  <Object type="Box" x="5" y="13" />
+  <Object type="Box" x="6" y="13" />
+  <Object type="Box" x="7" y="13" />
+  <Object type="Laser" x="14" y="13" dir="3" />
+  <Object type="Player" x="1" y="3" character="0" active="1" />
+</Level>

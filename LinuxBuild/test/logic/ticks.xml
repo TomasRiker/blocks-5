@@ -1,0 +1,158 @@
+<?xml version="1.0" ?>
+<Level title="Ticks" skin0="" skin1="" skin2="" skin3="" skin4="" skin5="" skin6="" skin7="" skin8="" skin9="" skin10="" width="40" height="25" numLayers="2" numDiamondsNeeded="99" electricityOn="1" nightVision="0" raining="0" clouds="0" snowing="0" thunderstorm="0" lightColorR="255" lightColorG="255" lightColorB="255" musicFilename="">
+  <Layer>
+    <Row>........................................</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>........................................</Row>
+  </Layer>
+  <Layer>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>MMMMMM      M                          M</Row>
+    <Row>M           M                          M</Row>
+    <Row>M           M                      C   M</Row>
+    <Row>MMMMMMMMMMMMM                          M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                        nCG  M        M</Row>
+    <Row>M             MMMMMMM                  M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                            MMMMMMMMMMM</Row>
+    <Row>M                                   M  M</Row>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+  </Layer>
+  <Object type="LightBarrierSender" x="1" y="5" dir="1" />
+  <Object type="E_LightBarrierReceiver" x="5" y="5" dir="3" />
+  <Object type="Block" x="3" y="2" />
+  <Object type="LightBarrierSender" x="11" y="1" dir="2" />
+  <Object type="E_LightBarrierReceiver" x="11" y="7" dir="0" />
+  <Object type="Rail" x="8" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="12" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="13" y="4" subType="0" dir="1" />
+  <Object type="Rail" x="14" y="4" subType="0" dir="1" />
+  <Object type="Elevator" x="9" y="4" dir="1" />
+  <Object type="Box" x="9" y="4" />
+  <Object type="LightBarrierSender" x="16" y="5" dir="1" />
+  <Object type="E_LightBarrierReceiver" x="20" y="5" dir="3" />
+  <Object type="Rail" x="18" y="2" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="3" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="4" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="5" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="6" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="7" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="8" subType="0" dir="0" />
+  <Object type="Elevator" x="18" y="3" dir="2" />
+  <Object type="Box" x="18" y="3" />
+  <Object type="Box" x="3" y="11" />
+  <Object type="Grass" x="4" y="11" />
+  <Object type="Block" x="5" y="11" />
+  <Object type="Amboss" x="6" y="11" />
+  <Object type="IceBox" x="7" y="11" />
+  <Object type="Diamond" x="8" y="11" />
+  <Object type="Laser" x="1" y="11" dir="1" />
+  <Object type="ConveyorBelt" x="22" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="23" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="24" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="25" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="26" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="27" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="28" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="29" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="30" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="31" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="32" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="33" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="34" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="35" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="36" y="6" dir="1" />
+  <Object type="ConveyorBelt" x="37" y="6" dir="1" />
+  <Object type="Block" x="22" y="3" />
+  <Object type="Laser" x="24" y="1" dir="2" />
+  <Object type="Laser" x="26" y="1" dir="2" />
+  <Object type="Laser" x="28" y="1" dir="2" />
+  <Object type="Laser" x="30" y="1" dir="2" />
+  <Object type="Laser" x="32" y="1" dir="2" />
+  <Object type="Laser" x="34" y="1" dir="2" />
+  <Object type="Fire" x="15" y="14" />
+  <Object type="Lava" x="17" y="14" />
+  <Object type="Fire" x="19" y="14" />
+  <Object type="Block" x="15" y="11" />
+  <Object type="ShieldedBlock" x="15" y="10" />
+  <Object type="Block" x="17" y="11" />
+  <Object type="Box" x="17" y="10" />
+  <Object type="IceBox" x="19" y="14" />
+  <Object type="DiamondMachine" x="3" y="20" />
+  <Object type="Block" x="3" y="16" />
+  <Object type="Block2" x="3" y="15" />
+  <Object type="ShieldedBlock" x="3" y="14" />
+  <Object type="ConveyorBelt" x="6" y="20" dir="1" />
+  <Object type="ConveyorBelt" x="7" y="20" dir="1" />
+  <Object type="ConveyorBelt" x="8" y="20" dir="1" />
+  <Object type="ConveyorBelt" x="9" y="20" dir="1" />
+  <Object type="DiamondMachine" x="10" y="20" />
+  <Object type="Block3" x="6" y="18" />
+  <Object type="ActivatorBlock" x="8" y="15" shielded="0" />
+  <Object type="DiamondMachine" x="14" y="22" />
+  <Object type="Teleporter" x="14" y="18" subType="0" targetX="14" targetY="21" />
+  <Object type="BlockOne" x="14" y="17" />
+  <Object type="BarrageSwitch" x="18" y="22" color="0" />
+  <Object type="Barrage" x="20" y="22" color="0" up="1" />
+  <Object type="ActivatorBlock" x="18" y="18" shielded="0" />
+  <Object type="Laser" x="22" y="14" dir="1" />
+  <Object type="Player" x="30" y="21" character="1" active="0" />
+  <Object type="Player" x="32" y="21" character="2" active="0" />
+  <Object type="Player" x="34" y="21" character="1" active="0" />
+  <Object type="Block" x="30" y="20" />
+  <Object type="Spike" x="32" y="19" />
+  <Object type="Block" x="34" y="18" />
+  <Object type="Amboss" x="34" y="17" />
+  <Object type="Laser" x="22" y="17" dir="1" />
+  <Object type="Mirror" x="28" y="17" subType="0" dir="3" />
+  <Object type="Mirror" x="28" y="20" subType="0" dir="0" />
+  <Object type="Mirror" x="24" y="20" subType="0" dir="1" />
+  <Object type="Mirror" x="24" y="19" subType="0" dir="2" />
+  <Object type="Box" x="26" y="19" />
+  <Object type="Laser" x="22" y="10" dir="1" />
+  <Object type="Laser" x="27" y="10" dir="1" />
+  <Object type="Laser" x="31" y="10" dir="1" />
+  <Object type="Bomb" x="35" y="10" />
+  <Object type="Box" x="36" y="9" />
+  <Object type="ShieldedBox" x="34" y="9" />
+  <Object type="Player" x="37" y="23" character="0" active="1" />
+</Level>

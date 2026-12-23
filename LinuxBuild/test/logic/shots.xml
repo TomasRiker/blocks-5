@@ -1,0 +1,106 @@
+<?xml version="1.0" ?>
+<Level title="Shots" skin0="" skin1="" skin2="" skin3="" skin4="" skin5="" skin6="" skin7="" skin8="" skin9="" skin10="" width="40" height="25" numLayers="2" numDiamondsNeeded="99" electricityOn="1" nightVision="0" raining="0" clouds="0" snowing="0" thunderstorm="0" lightColorR="255" lightColorG="255" lightColorB="255" musicFilename="">
+  <Layer>
+    <Row>........................................</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>........................................</Row>
+  </Layer>
+  <Layer>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                       </Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M       Cn                             M</Row>
+    <Row>M                                      M</Row>
+    <Row>M       C                              M</Row>
+    <Row>M       C                              M</Row>
+    <Row>M       C                              M</Row>
+    <Row>M       C                              M</Row>
+    <Row>M       C                              M</Row>
+    <Row>M       C                              M</Row>
+    <Row>M       C                              M</Row>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+  </Layer>
+  <Object type="CannonSwitch" x="20" y="20" subType="0" color="0" />
+  <Object type="CannonSwitch" x="19" y="21" subType="0" color="1" />
+  <Object type="CannonSwitch" x="21" y="21" subType="0" color="2" />
+  <Object type="Cannon" x="2" y="2" dir="1" color="0" />
+  <Object type="Mirror" x="7" y="2" subType="1" dir="3" />
+  <Object type="Mirror" x="7" y="6" subType="1" dir="1" />
+  <Object type="Mirror" x="12" y="6" subType="1" dir="3" />
+  <Object type="Box" x="12" y="9" />
+  <Object type="ShieldedBox" x="12" y="11" />
+  <Object type="Cannon" x="2" y="13" dir="1" color="0" />
+  <Object type="Bomb" x="8" y="13" />
+  <Object type="Player" x="13" y="13" character="1" active="0" />
+  <Object type="Cannon" x="2" y="15" dir="1" color="0" />
+  <Object type="Cannon" x="34" y="2" dir="1" color="0" />
+  <Object type="Cannon" x="15" y="2" dir="1" color="1" />
+  <Object type="Mirror" x="20" y="2" subType="1" dir="3" />
+  <Object type="Mirror" x="20" y="6" subType="1" dir="1" />
+  <Object type="Mirror" x="25" y="6" subType="1" dir="3" />
+  <Object type="Mirror" x="25" y="10" subType="1" dir="1" />
+  <Object type="Box" x="30" y="10" />
+  <Object type="Cannon" x="36" y="11" dir="0" color="1" />
+  <Object type="Mirror" x="36" y="7" subType="1" dir="3" />
+  <Object type="Mirror" x="32" y="7" subType="1" dir="1" />
+  <Object type="Mirror" x="32" y="4" subType="1" dir="2" />
+  <Object type="Box" x="37" y="4" />
+  <Object type="Rail" x="2" y="17" subType="0" dir="0" />
+  <Object type="Rail" x="2" y="18" subType="0" dir="0" />
+  <Object type="Rail" x="2" y="19" subType="0" dir="0" />
+  <Object type="Rail" x="2" y="20" subType="0" dir="0" />
+  <Object type="Rail" x="2" y="21" subType="0" dir="0" />
+  <Object type="Rail" x="2" y="22" subType="0" dir="0" />
+  <Object type="Elevator" x="2" y="18" dir="2" />
+  <Object type="Cannon" x="2" y="18" dir="1" color="2" />
+  <Object type="Rail" x="30" y="13" subType="0" dir="0" />
+  <Object type="Rail" x="30" y="14" subType="0" dir="0" />
+  <Object type="Rail" x="30" y="15" subType="0" dir="0" />
+  <Object type="Rail" x="30" y="16" subType="0" dir="0" />
+  <Object type="Rail" x="30" y="17" subType="0" dir="0" />
+  <Object type="Rail" x="30" y="18" subType="0" dir="0" />
+  <Object type="Rail" x="30" y="19" subType="0" dir="0" />
+  <Object type="Rail" x="30" y="20" subType="0" dir="0" />
+  <Object type="Rail" x="30" y="21" subType="0" dir="0" />
+  <Object type="Rail" x="30" y="22" subType="0" dir="0" />
+  <Object type="Elevator" x="30" y="14" dir="2" />
+  <Object type="Box" x="30" y="14" />
+  <Object type="Elevator" x="30" y="17" dir="2" />
+  <Object type="Box" x="30" y="17" />
+  <Object type="Cannon" x="37" y="18" dir="3" color="2" />
+  <Object type="Player" x="20" y="21" character="0" active="1" />
+</Level>

@@ -1,0 +1,89 @@
+0: Block 18,14>18,15; Block 27,14>27,15; Block 30,14>30,15; Block 32,14>32,15; Box 18,15>18,16
+4: Block 18,15>18,16; Block 27,15>27,16; Block 30,15>30,16; Block 32,15>32,16; Box 18,16>18,17
+8: Block 18,16>18,17; Block 27,16>27,17; Block 30,16>30,17; Block 32,16>32,17; Box 18,17>18,18
+12: Block 18,17>18,18; Block 27,17>27,18; Block 30,17>30,18; Block 32,17>32,18; Box 18,18>18,19; Box 18,19>18,20
+15: Bomb 14,5>14,4; Box 17,2>17,3; Box 26,21>27,21; Box 4,11>5,11; Box 4,13>5,13; Box 4,2>5,2; Box 5,16>6,16; Box 5,20>6,20; Box 9,16>8,16; Box 9,20>10,20; Diamond 4,16>5,16; Diamond 8,5>8,6; Elevator 14,5>14,4; Elevator 17,2>17,3; Elevator 17,3 dir=2; Elevator 18,19>18,18; Elevator 25,8>26,8; Elevator 26,21>27,21; Elevator 27,5>26,5; Elevator 3,16>4,16; Elevator 30,21>29,21; Elevator 4,11>5,11; Elevator 4,13>5,13; Elevator 4,16>5,16; Elevator 4,2>5,2; Elevator 5,16>6,16; Elevator 5,20>6,20; Elevator 6,5>7,5; Elevator 8,5>8,6; Elevator 9,16>8,16; Elevator 9,20>10,20; Mirror 6,5>7,5; ShieldedBox 27,5>26,5
+16: Block 18,18>18,19; Block 27,18>27,19; Block 30,18>30,19; Block 32,18>32,19; Box 18,19>18,20; Box 18,20>18,21
+20: Block 18,19>18,20; Block 27,19>27,20; Block 30,19>30,20; Block 32,19>32,20; Box 18,20>18,21; Box 18,21>18,22
+24: Block 18,20>18,21; Block 27,20>27,21; Block 30,20>30,21; Block 32,20>32,21; Box 18,21>18,22; Box 18,22>18,23; Box 27,21>27,22
+28: Block 27,21>27,22; Block 30,21>30,22; Block 32,21>32,22; Box 27,22>27,23
+31: Bomb 14,4>14,3; Box 10,20>11,20; Box 11,20>12,20; Box 17,3>17,4; Box 5,11>6,11; Box 5,13>6,13; Box 5,2>6,2; Box 6,16>7,16; Box 6,20>7,20; Diamond 5,16>6,16; Diamond 8,6>8,7; Elevator 10,20>11,20; Elevator 14,4>14,3; Elevator 17,3>17,4; Elevator 18,18>18,17; Elevator 26,5>25,5; Elevator 26,8>27,8; Elevator 27,21>28,21; Elevator 4,16>5,16; Elevator 5,11>6,11; Elevator 5,13>6,13; Elevator 5,16>6,16; Elevator 5,2>6,2; Elevator 6,16>7,16; Elevator 6,20>7,20; Elevator 7,5>8,5; Elevator 8,6>8,7; Mirror 7,5>8,5; ShieldedBox 26,5>25,5
+32: Block 30,22>30,23; Block 32,22>32,23
+47: Bomb 14,3>14,2; Box 11,20>12,20; Box 12,20>13,20; Box 17,4>17,5; Box 6,11>7,11; Box 6,13>7,13; Box 6,2>7,2; Box 7,20>8,20; Diamond 8,7>8,8; Elevator 11,20>12,20; Elevator 14,3>14,2; Elevator 17,4>17,5; Elevator 18,17>18,16; Elevator 25,5>24,5; Elevator 27,8>28,8; Elevator 6,11>7,11; Elevator 6,13>7,13; Elevator 6,2>7,2; Elevator 7,20>8,20; Elevator 8,5>9,5; Elevator 8,7>8,8; Mirror 8,5>9,5; ShieldedBox 25,5>24,5
+63: Bomb 14,2>13,2; Box 17,5>17,6; Box 7,11>8,11; Box 7,2>8,2; Box 8,20>9,20; Diamond 8,8>7,8; Elevator 13,2 dir=3; Elevator 14,2>13,2; Elevator 17,5>17,6; Elevator 18,16>18,15; Elevator 24,5>23,5; Elevator 28,8>29,8; Elevator 7,11>8,11; Elevator 7,2>8,2; Elevator 7,8 dir=3; Elevator 8,20>9,20; Elevator 8,8>7,8; Elevator 9,5>10,5; Mirror 9,5>10,5; ShieldedBox 24,5>23,5
+76: Elevator 23,2>23,3; Elevator 23,3 dir=2; IceBox 23,2>23,3
+79: Bomb 13,2>12,2; Box 17,6>17,7; Box 8,11>9,11; Box 8,2>9,2; Box 9,11 falling=1; Box 9,20>10,20; Diamond 7,8>6,8; Elevator 10,5>11,5; Elevator 13,2>12,2; Elevator 17,6>17,7; Elevator 18,15>18,14; Elevator 23,5>22,5; Elevator 29,7 dir=0; Elevator 29,8>29,7; Elevator 7,8>6,8; Elevator 8,11>9,11; Elevator 8,2>9,2; Elevator 9,11 falling=1; Elevator 9,20>10,20; Mirror 10,5>11,5; ShieldedBox 23,5>22,5
+92: Box 8,16>9,16; Elevator 23,3>23,4; Elevator 29,21>30,21; Elevator 30,21 dir=1; Elevator 8,16>9,16; Elevator 9,16 dir=1; IceBox 23,3>23,4
+95: Bomb 12,2>11,2; Box 10,20>11,20; Box 17,7>17,8; Box 9,2>10,2; Diamond 6,8>5,8; Elevator 10,20>11,20; Elevator 11,5>12,5; Elevator 12,2>11,2; Elevator 17,7>17,8; Elevator 18,14>18,13; Elevator 22,5>21,5; Elevator 29,7>29,6; Elevator 6,8>5,8; Elevator 9,2>10,2; Mirror 11,5>12,5; ShieldedBox 22,5>21,5
+108: Box 7,16>6,16; Box 9,16>10,16; Diamond 6,16>5,16; Elevator 23,4>23,5; Elevator 27,21 dir=3; Elevator 28,21>27,21; Elevator 30,21>31,21; Elevator 4,16 dir=3; Elevator 5,16 dir=3; Elevator 5,16>4,16; Elevator 6,16 dir=3; Elevator 6,16>5,16; Elevator 7,16>6,16; Elevator 9,16>10,16; IceBox 23,4>23,5
+111: Box 17,8>18,8; Diamond 5,8>4,8; Elevator 12,5>13,5; Elevator 17,8>18,8; Elevator 18,13>18,12; Elevator 18,8 dir=1; Elevator 21,5>20,5; Elevator 29,6>29,5; Elevator 5,8>4,8; Mirror 12,5>13,5; ShieldedBox 21,5>20,5
+124: Box 10,16>11,16; Box 6,16>5,16; Diamond 5,16>4,16; Elevator 10,16>11,16; Elevator 12,20 dir=3; Elevator 23,5>23,6; Elevator 27,21>26,21; Elevator 31,21>32,21; Elevator 4,16>3,16; Elevator 5,16>4,16; Elevator 6,16>5,16; IceBox 23,5>23,6
+127: Box 18,8>19,8; Diamond 4,8>3,8; Elevator 18,8>19,8; Elevator 20,5>19,5; Elevator 29,5>29,4; Elevator 4,8>3,8; ShieldedBox 20,5>19,5
+129: -Box 9,11; -Elevator 9,11
+140: Box 11,16>12,16; Box 5,16>4,16; Diamond 4,16>3,16; Elevator 11,16>12,16; Elevator 23,6>23,7; Elevator 26,21>25,21; Elevator 3,16>2,16; Elevator 32,21>33,21; Elevator 4,16>3,16; Elevator 5,16>4,16; IceBox 23,6>23,7
+143: Box 19,8>20,8; Diamond 3,8>2,8; Elevator 19,5>18,5; Elevator 19,8>20,8; Elevator 29,4>29,3; Elevator 3,8>2,8; ShieldedBox 19,5>18,5
+156: Elevator 23,7>23,8; Elevator 25,21>24,21; IceBox 23,7>23,8
+159: Box 20,8>21,8; Diamond 2,8>2,7; Elevator 2,7 dir=0; Elevator 2,8>2,7; Elevator 20,8>21,8; Elevator 29,3>29,2
+172: Bomb 11,2>12,2; Box 10,2>9,2; Box 11,20>10,20; Elevator 10,20 dir=3; Elevator 10,2>9,2; Elevator 11,20>10,20; Elevator 11,2>12,2; Elevator 12,2 dir=1; Elevator 23,8>24,8; Elevator 24,8 dir=1; Elevator 9,2 dir=3; IceBox 23,8>24,8
+175: Box 21,8>22,8; Diamond 2,7>2,6; Elevator 2,7>2,6; Elevator 21,8>22,8; Elevator 28,2 dir=3; Elevator 29,2>28,2
+185: Box 12,20>11,20; Elevator 12,20>11,20
+188: Bomb 12,2>13,2; Box 10,20>9,20; Box 9,2>8,2; Elevator 10,20>9,20; Elevator 12,2>13,2; Elevator 12,5 dir=3; Elevator 13,5>12,5; Elevator 18,12>18,13; Elevator 18,13 dir=2; Elevator 24,8>25,8; Elevator 9,2>8,2; IceBox 24,8>25,8; Mirror 13,5>12,5
+191: Box 22,8>23,8; Diamond 2,6>2,5; Elevator 2,6>2,5; Elevator 22,8>23,8; Elevator 28,2>27,2
+201: Box 11,20>10,20; Elevator 11,20>10,20
+204: Bomb 13,2>14,2; Box 8,2>7,2; Box 9,20>8,20; Elevator 12,5>11,5; Elevator 13,2>14,2; Elevator 18,13>18,14; Elevator 25,8>26,8; Elevator 8,2>7,2; Elevator 9,20>8,20; IceBox 25,8>26,8; Mirror 12,5>11,5
+207: Box 23,8>24,8; Diamond 2,5>2,4; Elevator 2,5>2,4; Elevator 23,8>24,8; Elevator 27,2>26,2
+217: Box 10,20>9,20; Box 12,16>11,16; Box 4,16>5,16; Diamond 3,16>4,16; Elevator 10,20>9,20; Elevator 11,16 dir=3; Elevator 12,16>11,16; Elevator 2,16>3,16; Elevator 3,16 dir=1; Elevator 3,16>4,16; Elevator 32,21 dir=3; Elevator 33,21>32,21; Elevator 4,16 dir=1; Elevator 4,16>5,16; Elevator 5,16 dir=1
+220: Bomb 14,2>14,3; Box 7,2>6,2; Box 8,20>7,20; Elevator 11,5>10,5; Elevator 14,2>14,3; Elevator 14,3 dir=2; Elevator 18,14>18,15; Elevator 18,5>19,5; Elevator 19,5 dir=1; Elevator 26,8>27,8; Elevator 7,2>6,2; Elevator 8,20>7,20; IceBox 26,8>27,8; Mirror 11,5>10,5; ShieldedBox 18,5>19,5
+223: Box 24,8>25,8; Diamond 2,4>2,3; Elevator 2,4>2,3; Elevator 24,8>25,8; Elevator 26,2>25,2
+233: Box 11,16>10,16; Box 5,16>6,16; Box 9,20>8,20; Diamond 4,16>5,16; Elevator 11,16>10,16; Elevator 24,21>25,21; Elevator 25,21 dir=1; Elevator 3,16>4,16; Elevator 32,21>31,21; Elevator 4,16>5,16; Elevator 5,16>6,16; Elevator 9,20>8,20
+236: Bomb 14,3>14,4; Box 6,2>5,2; Box 7,20>6,20; Elevator 10,5>9,5; Elevator 14,3>14,4; Elevator 18,15>18,16; Elevator 19,5>20,5; Elevator 27,8>28,8; Elevator 6,2>5,2; Elevator 7,20>6,20; IceBox 27,8>28,8; Mirror 10,5>9,5; ShieldedBox 19,5>20,5
+239: Box 25,8>26,8; Diamond 2,3>2,2; Elevator 2,3>2,2; Elevator 25,2>24,2; Elevator 25,8>26,8
+249: Box 10,16>9,16; Box 6,16>7,16; Box 8,20>7,20; Diamond 5,16>6,16; Elevator 10,16>9,16; Elevator 25,21>26,21; Elevator 31,21>30,21; Elevator 4,16>5,16; Elevator 5,16>6,16; Elevator 6,16>7,16; Elevator 8,20>7,20
+252: Bomb 14,4>14,5; Box 5,2>4,2; Box 6,20>5,20; Elevator 14,4>14,5; Elevator 18,16>18,17; Elevator 20,5>21,5; Elevator 28,8>29,8; Elevator 5,2>4,2; Elevator 6,20>5,20; Elevator 9,5>8,5; IceBox 28,8>29,8; Mirror 9,5>8,5; ShieldedBox 20,5>21,5
+255: Box 26,8>27,8; Diamond 2,2>3,2; Elevator 2,2>3,2; Elevator 24,2>23,2; Elevator 26,8>27,8; Elevator 3,2 dir=1
+265: Box 7,16>8,16; Box 7,20>6,20; Diamond 6,16>7,16; Elevator 26,21>27,21; Elevator 30,21>29,21; Elevator 5,16>6,16; Elevator 6,16>7,16; Elevator 7,16>8,16; Elevator 7,20>6,20
+268: Bomb 14,5>14,6; Box 5,20>4,20; Elevator 14,5>14,6; Elevator 18,17>18,18; Elevator 21,5>22,5; Elevator 29,7 dir=0; Elevator 29,8>29,7; Elevator 5,20>4,20; Elevator 8,5>7,5; IceBox 29,8>29,7; Mirror 8,5>7,5; ShieldedBox 21,5>22,5
+271: Box 27,8>28,8; Elevator 23,2>22,2; Elevator 27,8>28,8
+281: Box 6,20>5,20; Elevator 27,21>28,21; Elevator 6,20>5,20
+284: Bomb 14,6>14,7; Box 4,20>3,20; Elevator 14,6>14,7; Elevator 18,18>18,19; Elevator 22,5>23,5; Elevator 29,7>29,6; Elevator 4,20>3,20; Elevator 7,5>6,5; IceBox 29,7>29,6; Mirror 7,5>6,5; ShieldedBox 22,5>23,5
+287: Box 28,8>29,8; Elevator 22,2>21,2; Elevator 28,8>29,8
+297: Box 5,20>4,20; Elevator 5,20>4,20
+300: Bomb 14,7>14,8; Box 3,20>2,20; Elevator 14,7>14,8; Elevator 18,19>18,20; Elevator 23,5>24,5; Elevator 29,6>29,5; Elevator 3,20>2,20; Elevator 6,5>5,5; IceBox 29,6>29,5; Mirror 6,5>5,5; ShieldedBox 23,5>24,5
+303: Box 29,8>29,7; Elevator 21,2>20,2; Elevator 29,7 dir=0; Elevator 29,8>29,7
+313: Box 4,20>3,20; Elevator 4,20>3,20
+316: Bomb 14,8>13,8; Elevator 13,8 dir=3; Elevator 14,8>13,8; Elevator 18,20>18,21; Elevator 24,5>25,5; Elevator 29,5>29,4; Elevator 5,5>4,5; IceBox 29,5>29,4; Mirror 5,5>4,5; ShieldedBox 24,5>25,5
+319: Box 29,7>29,6; Elevator 20,2>19,2; Elevator 29,7>29,6
+326: Box 9,16>10,16; Elevator 10,16 dir=1; Elevator 9,16>10,16
+329: Box 4,2>5,2; Elevator 4,2>5,2; Elevator 5,2 dir=1
+332: Bomb 13,8>12,8; Diamond 3,2>2,2; Elevator 13,8>12,8; Elevator 2,2 dir=3; Elevator 25,5>26,5; Elevator 29,4>29,3; Elevator 3,2>2,2; Elevator 4,5>3,5; IceBox 29,4>29,3; Mirror 4,5>3,5; ShieldedBox 25,5>26,5
+335: Box 29,6>29,5; Elevator 19,2>18,2; Elevator 29,6>29,5
+342: Box 10,16>11,16; Box 8,16>7,16; Diamond 7,16>6,16; Elevator 10,16>11,16; Elevator 29,21>30,21; Elevator 30,21 dir=1; Elevator 5,16 dir=3; Elevator 6,16 dir=3; Elevator 6,16>5,16; Elevator 7,16 dir=3; Elevator 7,16>6,16; Elevator 8,16>7,16
+345: Box 5,2>6,2; Elevator 5,2>6,2
+348: Bomb 12,8>11,8; Diamond 2,2>2,3; Elevator 12,8>11,8; Elevator 2,2>2,3; Elevator 2,3 dir=2; Elevator 26,5>27,5; Elevator 29,3>29,2; IceBox 29,3>29,2; ShieldedBox 26,5>27,5
+351: Box 29,5>29,4; Elevator 18,2>17,2; Elevator 29,5>29,4
+358: Box 11,16>12,16; Box 7,16>6,16; Diamond 6,16>5,16; Elevator 11,16>12,16; Elevator 27,21 dir=3; Elevator 28,21>27,21; Elevator 30,21>31,21; Elevator 5,16>4,16; Elevator 6,16>5,16; Elevator 7,16>6,16
+361: Box 6,2>7,2; Elevator 6,2>7,2
+364: Bomb 11,8>10,8; Diamond 2,3>2,4; Elevator 11,8>10,8; Elevator 2,3>2,4; Elevator 27,5>28,5; Elevator 28,2 dir=3; Elevator 29,2>28,2; IceBox 29,2>28,2; ShieldedBox 27,5>28,5
+367: Box 29,4>29,3; Elevator 17,2>17,3; Elevator 17,3 dir=2; Elevator 29,4>29,3
+374: Box 6,16>5,16; Diamond 5,16>4,16; Elevator 27,21>26,21; Elevator 31,21>32,21; Elevator 4,16>3,16; Elevator 5,16>4,16; Elevator 6,16>5,16
+377: Box 7,2>8,2; Elevator 2,20 dir=1; Elevator 7,2>8,2
+380: Bomb 10,8>9,8; Diamond 2,4>2,5; Elevator 10,8>9,8; Elevator 2,4>2,5; Elevator 28,2>27,2; IceBox 28,2>27,2
+383: Box 29,3>29,2; Elevator 17,3>17,4; Elevator 29,3>29,2
+390: Box 3,20>4,20; Box 5,16>4,16; Diamond 4,16>3,16; Elevator 26,21>25,21; Elevator 3,16>2,16; Elevator 3,20>4,20; Elevator 32,21>33,21; Elevator 4,16>3,16; Elevator 4,20 dir=1; Elevator 5,16>4,16
+393: Block 18,21>18,20; Box 8,2>9,2; Elevator 18,20 dir=0; Elevator 18,21>18,20; Elevator 8,2>9,2
+396: Block 18,20>18,21; Bomb 9,8>8,8; Diamond 2,5>2,6; Elevator 2,5>2,6; Elevator 27,2>26,2; Elevator 9,8>8,8; IceBox 27,2>26,2
+399: Box 29,2>28,2; Elevator 17,4>17,5; Elevator 28,2 dir=3; Elevator 29,2>28,2
+406: Box 4,20>5,20; Elevator 25,21>24,21; Elevator 4,20>5,20
+409: Box 9,2>10,2; Elevator 18,20>18,19; Elevator 3,5>4,5; Elevator 4,5 dir=1; Elevator 9,2>10,2; Mirror 3,5>4,5
+412: Bomb 8,8>7,8; Diamond 2,6>2,7; Elevator 2,6>2,7; Elevator 26,2>25,2; Elevator 8,8>7,8; IceBox 26,2>25,2
+415: Box 28,2>27,2; Elevator 17,5>17,6; Elevator 28,2>27,2
+422: Box 5,20>6,20; Elevator 5,20>6,20
+425: Box 10,2>11,2; Elevator 10,2>11,2; Elevator 18,19>18,18; Elevator 4,5>5,5; Mirror 4,5>5,5
+428: Bomb 7,8>6,8; Diamond 2,7>2,8; Elevator 2,7>2,8; Elevator 25,2>24,2; Elevator 7,8>6,8; IceBox 25,2>24,2
+431: Box 27,2>26,2; Elevator 17,6>17,7; Elevator 27,2>26,2
+435: Box 12,16>11,16; Elevator 11,16 dir=3; Elevator 12,16>11,16
+438: Box 2,20>3,20; Box 6,20>7,20; Elevator 2,20>3,20; Elevator 6,20>7,20
+441: Box 11,2>12,2; Elevator 11,2>12,2; Elevator 18,18>18,17; Elevator 27,5 dir=3; Elevator 28,5>27,5; Elevator 5,5>6,5; Mirror 5,5>6,5; ShieldedBox 28,5>27,5
+444: Bomb 6,8>5,8; Diamond 2,8>3,8; Elevator 2,8>3,8; Elevator 24,2>23,2; Elevator 3,8 dir=1; Elevator 6,8>5,8; IceBox 24,2>23,2
+447: Box 26,2>25,2; Elevator 17,7>17,8; Elevator 26,2>25,2
+450: end, 0 sparks

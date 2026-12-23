@@ -1,0 +1,256 @@
+<?xml version="1.0" ?>
+<Level title="Rails" skin0="" skin1="" skin2="" skin3="" skin4="" skin5="" skin6="" skin7="" skin8="" skin9="" skin10="" width="40" height="25" numLayers="2" numDiamondsNeeded="99" electricityOn="1" nightVision="0" raining="0" clouds="0" snowing="0" thunderstorm="0" lightColorR="255" lightColorG="255" lightColorB="255" musicFilename="">
+  <Layer>
+    <Row>........................................</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111h11111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>........................................</Row>
+  </Layer>
+  <Layer>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                   M                  M</Row>
+    <Row>M                   M                  M</Row>
+    <Row>M                   M                  M</Row>
+    <Row>M                   M                  M</Row>
+    <Row>M                   M                  M</Row>
+    <Row>M                   M                  M</Row>
+    <Row>M                   M                  M</Row>
+    <Row>M                   M                  M</Row>
+    <Row>M                   M                  M</Row>
+    <Row>M                   M                  M</Row>
+    <Row>M                                   MMMM</Row>
+    <Row>M                                   M  M</Row>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+  </Layer>
+  <Object type="Rail" x="2" y="2" subType="1" dir="0" />
+  <Object type="Rail" x="14" y="2" subType="1" dir="1" />
+  <Object type="Rail" x="14" y="8" subType="1" dir="2" />
+  <Object type="Rail" x="2" y="8" subType="1" dir="3" />
+  <Object type="Rail" x="8" y="2" subType="3" dir="0" />
+  <Object type="Rail" x="8" y="8" subType="5" dir="1" />
+  <Object type="Rail" x="8" y="5" subType="2" dir="0" />
+  <Object type="Rail" x="3" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="4" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="12" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="13" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="3" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="4" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="12" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="13" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="2" y="3" subType="0" dir="0" />
+  <Object type="Rail" x="2" y="4" subType="0" dir="0" />
+  <Object type="Rail" x="2" y="5" subType="0" dir="0" />
+  <Object type="Rail" x="2" y="6" subType="0" dir="0" />
+  <Object type="Rail" x="2" y="7" subType="0" dir="0" />
+  <Object type="Rail" x="14" y="3" subType="0" dir="0" />
+  <Object type="Rail" x="14" y="4" subType="0" dir="0" />
+  <Object type="Rail" x="14" y="5" subType="0" dir="0" />
+  <Object type="Rail" x="14" y="6" subType="0" dir="0" />
+  <Object type="Rail" x="14" y="7" subType="0" dir="0" />
+  <Object type="Rail" x="3" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="4" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="12" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="13" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="8" y="3" subType="0" dir="0" />
+  <Object type="Rail" x="8" y="4" subType="0" dir="0" />
+  <Object type="Rail" x="8" y="6" subType="0" dir="0" />
+  <Object type="Rail" x="8" y="7" subType="0" dir="0" />
+  <Object type="Elevator" x="3" y="2" dir="1" />
+  <Object type="Box" x="3" y="2" />
+  <Object type="Elevator" x="8" y="4" dir="2" />
+  <Object type="Diamond" x="8" y="4" />
+  <Object type="Elevator" x="5" y="5" dir="1" />
+  <Object type="Mirror" x="5" y="5" subType="0" dir="1" />
+  <Object type="Elevator" x="14" y="6" dir="0" />
+  <Object type="Bomb" x="14" y="6" />
+  <Object type="Rail" x="17" y="2" subType="1" dir="0" />
+  <Object type="Rail" x="29" y="2" subType="1" dir="1" />
+  <Object type="Rail" x="29" y="8" subType="1" dir="2" />
+  <Object type="Rail" x="17" y="8" subType="1" dir="3" />
+  <Object type="Rail" x="23" y="2" subType="3" dir="0" />
+  <Object type="Rail" x="23" y="8" subType="6" dir="3" />
+  <Object type="Rail" x="23" y="5" subType="2" dir="0" />
+  <Object type="Rail" x="18" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="19" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="20" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="21" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="22" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="24" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="25" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="26" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="27" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="28" y="2" subType="0" dir="1" />
+  <Object type="Rail" x="18" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="19" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="20" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="21" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="22" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="24" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="25" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="26" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="27" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="28" y="8" subType="0" dir="1" />
+  <Object type="Rail" x="17" y="3" subType="0" dir="0" />
+  <Object type="Rail" x="17" y="4" subType="0" dir="0" />
+  <Object type="Rail" x="17" y="5" subType="0" dir="0" />
+  <Object type="Rail" x="17" y="6" subType="0" dir="0" />
+  <Object type="Rail" x="17" y="7" subType="0" dir="0" />
+  <Object type="Rail" x="29" y="3" subType="0" dir="0" />
+  <Object type="Rail" x="29" y="4" subType="0" dir="0" />
+  <Object type="Rail" x="29" y="5" subType="0" dir="0" />
+  <Object type="Rail" x="29" y="6" subType="0" dir="0" />
+  <Object type="Rail" x="29" y="7" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="19" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="20" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="21" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="22" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="24" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="25" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="26" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="27" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="28" y="5" subType="0" dir="1" />
+  <Object type="Rail" x="23" y="3" subType="0" dir="0" />
+  <Object type="Rail" x="23" y="4" subType="0" dir="0" />
+  <Object type="Rail" x="23" y="6" subType="0" dir="0" />
+  <Object type="Rail" x="23" y="7" subType="0" dir="0" />
+  <Object type="Elevator" x="18" y="2" dir="3" />
+  <Object type="Box" x="18" y="2" />
+  <Object type="Elevator" x="23" y="3" dir="0" />
+  <Object type="IceBox" x="23" y="3" />
+  <Object type="Elevator" x="28" y="5" dir="3" />
+  <Object type="ShieldedBox" x="28" y="5" />
+  <Object type="Elevator" x="24" y="8" dir="1" />
+  <Object type="Rail" x="2" y="11" subType="0" dir="1" />
+  <Object type="Rail" x="3" y="11" subType="0" dir="1" />
+  <Object type="Rail" x="4" y="11" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="11" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="11" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="11" subType="0" dir="1" />
+  <Object type="Rail" x="8" y="11" subType="4" dir="1" />
+  <Object type="Elevator" x="3" y="11" dir="1" />
+  <Object type="Box" x="3" y="11" />
+  <Object type="Rail" x="2" y="13" subType="0" dir="1" />
+  <Object type="Rail" x="3" y="13" subType="0" dir="1" />
+  <Object type="Rail" x="4" y="13" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="13" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="13" subType="4" dir="1" />
+  <Object type="Elevator" x="3" y="13" dir="1" />
+  <Object type="Box" x="3" y="13" />
+  <Object type="Rail" x="2" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="3" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="4" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="8" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="16" subType="0" dir="1" />
+  <Object type="Rail" x="12" y="16" subType="0" dir="1" />
+  <Object type="Elevator" x="4" y="16" dir="1" />
+  <Object type="Box" x="4" y="16" />
+  <Object type="Elevator" x="3" y="16" dir="1" />
+  <Object type="Diamond" x="3" y="16" />
+  <Object type="Elevator" x="2" y="16" dir="1" />
+  <Object type="Elevator" x="10" y="16" dir="3" />
+  <Object type="Box" x="10" y="16" />
+  <Object type="Rail" x="2" y="20" subType="0" dir="1" />
+  <Object type="Rail" x="3" y="20" subType="0" dir="1" />
+  <Object type="Rail" x="4" y="20" subType="0" dir="1" />
+  <Object type="Rail" x="5" y="20" subType="0" dir="1" />
+  <Object type="Rail" x="6" y="20" subType="0" dir="1" />
+  <Object type="Rail" x="7" y="20" subType="0" dir="1" />
+  <Object type="Rail" x="8" y="20" subType="0" dir="1" />
+  <Object type="Rail" x="9" y="20" subType="0" dir="1" />
+  <Object type="Rail" x="10" y="20" subType="0" dir="1" />
+  <Object type="Rail" x="11" y="20" subType="0" dir="1" />
+  <Object type="Rail" x="12" y="20" subType="0" dir="1" />
+  <Object type="Elevator" x="4" y="20" dir="1" />
+  <Object type="Box" x="4" y="20" />
+  <Object type="Elevator" x="8" y="20" dir="1" />
+  <Object type="Box" x="8" y="20" />
+  <Object type="Box" x="11" y="20" />
+  <Object type="Amboss" x="12" y="23" />
+  <Object type="Rail" x="18" y="12" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="13" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="14" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="15" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="16" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="17" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="18" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="19" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="20" subType="0" dir="0" />
+  <Object type="Rail" x="18" y="21" subType="0" dir="0" />
+  <Object type="Elevator" x="18" y="20" dir="0" />
+  <Object type="Box" x="18" y="20" />
+  <Object type="Box" x="18" y="15" />
+  <Object type="Block" x="18" y="13" />
+  <Object type="Rail" x="24" y="21" subType="0" dir="1" />
+  <Object type="Rail" x="25" y="21" subType="0" dir="1" />
+  <Object type="Rail" x="26" y="21" subType="0" dir="1" />
+  <Object type="Rail" x="27" y="21" subType="0" dir="1" />
+  <Object type="Rail" x="28" y="21" subType="0" dir="1" />
+  <Object type="Rail" x="29" y="21" subType="0" dir="1" />
+  <Object type="Rail" x="30" y="21" subType="0" dir="1" />
+  <Object type="Rail" x="31" y="21" subType="0" dir="1" />
+  <Object type="Rail" x="32" y="21" subType="0" dir="1" />
+  <Object type="Rail" x="33" y="21" subType="0" dir="1" />
+  <Object type="Elevator" x="25" y="21" dir="1" />
+  <Object type="Box" x="25" y="21" />
+  <Object type="Elevator" x="31" y="21" dir="3" />
+  <Object type="Block" x="27" y="13" />
+  <Object type="Block" x="30" y="13" />
+  <Object type="Block" x="32" y="13" />
+  <Object type="Player" x="37" y="23" character="0" active="1" />
+</Level>

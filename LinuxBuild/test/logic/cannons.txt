@@ -1,0 +1,33 @@
+60: Cannon 14,5 dir=2; Cannon 23,5 dir=3; Cannon 32,5 dir=0; Cannon 5,5 dir=1
+91: +Projectile 0,0; +Projectile 0,0; +Projectile 0,0
+92: -Box 14,8; -Box 32,2; -Box 8,5
+105: Cannon 14,14 dir=2; Cannon 23,14 dir=3; Cannon 32,14 dir=0; Cannon 5,14 dir=1
+112: -Projectile 0,0; -Projectile 0,0; -Projectile 0,0
+137: +Projectile 0,0; +Projectile 0,0; +Projectile 0,0; +Projectile 0,0
+138: -Box 14,17; -Box 20,14; -Box 32,11; -Box 8,14
+158: -Projectile 0,0; -Projectile 0,0; -Projectile 0,0; -Projectile 0,0
+195: Cannon 14,5 dir=3; Cannon 23,5 dir=0; Cannon 32,5 dir=1; Cannon 5,5 dir=2
+226: +Projectile 0,0; +Projectile 0,0; +Projectile 0,0
+227: -Box 23,2; -Box 35,5; -Box 5,8
+240: Cannon 14,14 dir=3; Cannon 23,14 dir=0; Cannon 32,14 dir=1; Cannon 5,14 dir=2
+247: -Projectile 0,0; -Projectile 0,0; -Projectile 0,0
+272: +Projectile 0,0; +Projectile 0,0; +Projectile 0,0; +Projectile 0,0
+273: -Box 11,14; -Box 23,11; -Box 35,14; -Box 5,17
+293: -Projectile 0,0; -Projectile 0,0; -Projectile 0,0; -Projectile 0,0
+330: Cannon 14,5 dir=0; Cannon 23,5 dir=1; Cannon 32,5 dir=2; Cannon 5,5 dir=3
+361: +Projectile 0,0; +Projectile 0,0; +Projectile 0,0
+362: -Box 14,2; -Box 26,5; -Box 32,8
+375: Cannon 14,14 dir=0; Cannon 23,14 dir=1; Cannon 32,14 dir=2; Cannon 5,14 dir=3
+382: -Projectile 0,0; -Projectile 0,0; -Projectile 0,0
+407: +Projectile 0,0; +Projectile 0,0; +Projectile 0,0; +Projectile 0,0
+408: -Box 14,11; -Box 2,14; -Box 26,14; -Box 32,17
+428: -Projectile 0,0; -Projectile 0,0; -Projectile 0,0; -Projectile 0,0
+465: Cannon 14,5 dir=1; Cannon 23,5 dir=2; Cannon 32,5 dir=3; Cannon 5,5 dir=0
+496: +Projectile 0,0; +Projectile 0,0; +Projectile 0,0
+497: -Box 17,5; -Box 23,8; -Box 5,2
+510: Cannon 14,14 dir=1; Cannon 23,14 dir=2; Cannon 32,14 dir=3; Cannon 5,14 dir=0
+517: -Projectile 0,0; -Projectile 0,0; -Projectile 0,0
+542: +Projectile 0,0; +Projectile 0,0; +Projectile 0,0; +Projectile 0,0
+543: -Box 17,14; -Box 23,17; -Box 29,14; -Box 5,11
+563: -Projectile 0,0; -Projectile 0,0; -Projectile 0,0; -Projectile 0,0
+700: end, 0 sparks

@@ -105,6 +105,15 @@ asked of a browser that keeps Escape to itself and of one that refuses the
 fullscreen when asked for the key, both made by an init script. And that the
 game names the way back once the fullscreen is gone, by whatever way it went.
 
+## The logic, to the tick
+
+    node logic.js
+
+Runs the levels of `LinuxBuild/test/logic` in the page and compares every tick
+with what the released 1.1.2 did, as `logic.sh` does natively. The page hands a
+level in through `Module.b5_level` and `Module.b5_keys`, `blocks5_testLogic`
+steps it, and the log comes back in `Module.b5_logic`.
+
 ## A test
 
 ```js

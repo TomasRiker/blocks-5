@@ -233,6 +233,26 @@ Against three builds that each get one part wrong, each fails: with the editor's
 the level played not told its editor's level is unsaved, the game quit where it should have asked; with
 Escape under the question left to the menu, the menu closed and the question stood on over the level.
 
+**`LinuxBuild/test/logic.sh` compares the game's logic with the released 1.1.2**, to the tick (`objects.md`).
+The request `logic <ticks> <level>` steps a level of its own beside whatever screen is up
+(`TestHooks::logicLog`), with Bob's keys from a file beside the level, and answers with a line for each tick
+in which something changed. `LinuxBuild/test/logic/` holds the levels and what the real `blocks5.exe` did in
+them: `record.sh` runs it in Wine with `record.cpp` inside, which knows the program by its addresses, steps
+the same level and writes the same lines. A line says what became of each object and not who was walked first,
+so a rewrite that plays the same stays silent. No enemy, eye or toxic waste is in the levels, because those
+draw random numbers and the effects of 1.1.2 drew others in between. `WebBuild/test/logic.js` asks the same of
+the browser build, whose compiler and standard library are others.
+
+**Each part of what keeps 1.1.2's timing has been taken out on its own, and each time the test fails**, in the
+level named here: a teleport's ends tested against 1 and 0, or a spark more for each (`teleport`),
+`Object::shownPosition`, `interpolation` or the comparison in `walkorder.cpp` in `float` (`mirrors`), one
+class alone with `0.3f` (`rows`), `Cannon::shownDir` in `float` (`cannons`), the UID for the batch number
+(`bombs`), new objects added before the sort (`beside`), `std::sort` or `std::stable_sort` for
+`sortIntoWalkOrder` (`pairs`), and a pin that goes undefined with its source (`circuits`). So do the four
+states of master from before each of those was put right. Beyond them it notices 43 of 49 builds with one
+constant of the logic a little off, and 29 of 37 with one kind of object at another drawing depth. The others
+play these levels the same. It says nothing about a level saved in a hotel and loaded again.
+
 **`LinuxBuild/test/touch.sh` lends the game a finger**, since Xvfb has none: a hooks build reads
 `B5_FINGER`, which makes every press a finger's and gives the game pixels per reference pixel - 1, a reach
 of 16 game pixels and a margin of 4 whatever the window's size. The hook answers `touch x y` with what a

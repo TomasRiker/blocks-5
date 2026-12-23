@@ -31,6 +31,13 @@ namespace TestHooks
 	// for the name where nothing is hit at all.
 	std::string touchAt(int x, int y);
 
+	// Runs a level of its own for numTicks ticks, without a picture and as fast
+	// as it goes, and returns what changed in it, a line a tick: what moved to
+	// which cell, came, went, switched. LinuxBuild/test/logic.sh compares that
+	// with what 1.1.2 did. keys is what Bob does: a line for a tick, with the
+	// names of the actions tapped in it.
+	std::string logicLog(const std::string& levelFilename, const std::string& keys, int numTicks);
+
 	// The harness's finger. Where B5_FINGER is set, every press counts as a
 	// finger's, and the value is the game pixels per reference pixel
 	// (Engine::getReferencePixelScale), so that the reach does not depend on

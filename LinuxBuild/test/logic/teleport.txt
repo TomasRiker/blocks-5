@@ -1,0 +1,199 @@
+0: Block 12,16>12,17; Block 17,6>17,7; Block 26,14>26,15; Block 29,3>29,4; Block 3,5>3,6; Block 4,14>4,15; Block 7,3>7,4; Block 8,15>8,16; Block2 7,4>7,5; Block3 7,5>7,6; ShieldedBlock 7,6>7,7
+1: Block 12,17 teleporting=1
+4: Block 17,7>17,8; Block 26,15>26,16; Block 29,4>29,5; Block 3,6>3,7; Block 4,15>4,16; Block 7,4>7,5; Block 8,16>8,17; Block2 7,5>7,6; Block3 7,6>7,7; ShieldedBlock 7,7>7,8
+5: Block 29,5 teleporting=1; Block 8,17 teleporting=1
+8: Block 17,8>17,9; Block 26,16>26,17; Block 3,7>3,8; Block 4,16>4,17; Block 7,5>7,6; Block2 7,6>7,7; Block3 7,7>7,8; ShieldedBlock 7,8>7,9
+9: Block 26,17 teleporting=1; Block 4,17 teleporting=1; ShieldedBlock 7,9 teleporting=1
+12: Block 3,8>3,9
+13: Block 3,9 teleporting=1
+15: Box 31,9>32,9; Elevator 31,9>32,9
+24: Block 17,9>16,9; Diamond 16,9>15,9
+31: Box 32,9>33,9; Elevator 32,9>33,9
+40: Block 16,9>15,9; Box 14,9>13,9; Diamond 15,9>14,9
+47: Box 33,9>34,9; Box 34,9 teleporting=1; Elevator 33,9>34,9; Elevator 34,9 teleporting=1
+48: Rail 34,9>30,5
+49: Block 12,17>20,13
+53: Block 29,5>36,2
+56: Block 15,9>14,9; Box 13,9>12,9; Diamond 14,9>13,9
+57: ShieldedBlock 7,9>7,5
+60: Block 7,6>7,7; Block2 7,7>7,8; Block3 7,8>7,9
+61: Block 3,9>3,2; Block3 7,9 teleporting=1
+72: Block 14,9>13,9; Box 12,9>11,9; Diamond 13,9>12,9
+73: Box 11,9 teleporting=1
+95: Box 34,9>30,5
+97: Box 21,9 teleporting=0; IceBox 25,9 teleporting=0
+98: Rail 30,5 teleporting=0
+99: Block 20,13 teleporting=0
+100: Block 20,13>20,14
+103: Block 36,2 teleporting=0; Block 8,17 teleporting=0
+104: Block 20,14>20,15; Block 36,2>36,3; Block 8,17 teleporting=1
+107: Block 26,17 teleporting=0; Block 4,17 teleporting=0; ShieldedBlock 7,5 teleporting=0
+108: Block 20,15>20,16; Block 26,17 teleporting=1; Block 36,3>36,4; Block 4,17 teleporting=1; ShieldedBlock 7,5>7,6
+109: Block3 7,9>7,5
+111: Block 3,2 teleporting=0
+112: Block 20,16>20,17; Block 3,2>3,3; Block 36,4>36,5; Block 7,7>7,8; Block2 7,8>7,9; ShieldedBlock 7,6>7,7
+113: Block2 7,9 teleporting=1
+116: Block 20,17>20,18; Block 3,3>3,4; Block 36,5>36,6
+117: Block 36,6 teleporting=1
+120: Block 3,4>3,5
+121: Box 11,9>17,3
+122: Block 13,9>12,9; Diamond 12,9>11,9
+123: Diamond 11,9 teleporting=1
+124: Block 3,5>3,6
+128: Block 3,6>3,7
+132: Block 20,18>21,18; Block 3,7>3,8
+136: Block 3,8>3,9
+137: Block 3,9 teleporting=1
+145: Box 30,5 teleporting=0
+146: Elevator 34,9 teleporting=0
+148: Block 21,18>22,18
+152: Block 8,17>20,13
+159: Block3 7,5 teleporting=0
+160: Block3 7,5>7,6
+161: Block2 7,9>7,5
+164: Block 22,18>23,18; Block 7,8>7,9; Block3 7,6>7,7; ShieldedBlock 7,7>7,8
+165: Block 36,6>29,2; Block 7,9 teleporting=1
+171: Box 17,3 teleporting=0
+180: Block 23,18>24,18
+185: Block 3,9>3,2
+196: Block 24,18>25,18
+200: Block 25,18>25,19
+202: Block 20,13 teleporting=0
+204: Block 20,13>20,14; Block 25,19>25,20
+206: Block 26,17 teleporting=0; Block 4,17 teleporting=0
+207: Block 26,17 teleporting=1; Block 4,17 teleporting=1
+208: Block 20,14>20,15; Block 25,20>25,21
+211: Block2 7,5 teleporting=0
+212: Block 20,15>20,16; Block 25,21>25,22; Block2 7,5>7,6
+213: Block 7,9>7,5
+215: Block 29,2 teleporting=0
+216: Block 20,16>20,17; Block 25,22>25,23; Block 29,2>29,3; Block2 7,6>7,7; Block3 7,7>7,8; ShieldedBlock 7,8>7,9
+217: ShieldedBlock 7,9 teleporting=1
+220: Block 20,17>20,18; Block 29,3>29,4
+221: Diamond 11,9 teleporting=0
+222: Block 12,9>11,9; Diamond 11,9>10,9
+223: Block 11,9 teleporting=1
+224: Block 29,4>29,5
+225: Block 29,5 teleporting=1
+235: Block 3,2 teleporting=0
+236: Block 20,18>21,18; Block 3,2>3,3
+240: Block 3,3>3,4
+244: Block 3,4>3,5
+248: Block 3,5>3,6
+252: Block 21,18>22,18; Block 3,6>3,7
+255: Block 4,17>20,13
+256: Block 3,7>3,8
+260: Block 3,8>3,9
+261: Block 3,9 teleporting=1
+263: Block 7,5 teleporting=0
+264: Block 7,5>7,6
+265: ShieldedBlock 7,9>7,5
+268: Block 22,18>23,18; Block 7,6>7,7; Block2 7,7>7,8; Block3 7,8>7,9
+269: Block3 7,9 teleporting=1
+273: Block 29,5>36,2
+284: Block 23,18>24,18
+300: Block 24,18>25,18
+304: Block 25,18>25,19
+305: Block 20,13 teleporting=0; Block 26,17 teleporting=0
+308: Block 20,13>20,14; Block 25,19>25,20
+309: Block 26,17 teleporting=1; Block 3,9>3,2
+312: Block 20,14>20,15; Block 25,20>25,21
+315: ShieldedBlock 7,5 teleporting=0
+316: Block 20,15>20,16; Block 25,21>25,22; ShieldedBlock 7,5>7,6
+317: Block3 7,9>7,5
+320: Block 20,16>20,17; Block 7,7>7,8; Block2 7,8>7,9; ShieldedBlock 7,6>7,7
+321: Block 11,9 teleporting=0; Block2 7,9 teleporting=1
+323: Block 36,2 teleporting=0
+324: Block 20,17>20,18; Block 36,2>36,3
+328: Block 36,3>36,4
+332: Block 36,4>36,5
+336: Block 36,5>36,6
+337: Block 36,6 teleporting=1
+340: Block 20,18>21,18
+356: Block 21,18>22,18
+357: Block 26,17>20,13
+359: Block 3,2 teleporting=0
+360: Block 3,2>3,3
+364: Block 3,3>3,4
+367: Block3 7,5 teleporting=0
+368: Block 3,4>3,5; Block3 7,5>7,6
+369: Block2 7,9>7,5
+372: Block 22,18>23,18; Block 3,5>3,6; Block 7,8>7,9; Block3 7,6>7,7; ShieldedBlock 7,7>7,8
+373: Block 7,9 teleporting=1
+376: Block 3,6>3,7
+380: Block 3,7>3,8
+384: Block 3,8>3,9
+385: Block 3,9 teleporting=1; Block 36,6>29,2
+388: Block 23,18>24,18
+404: Block 24,18>25,18
+407: Block 20,13 teleporting=0
+408: Block 20,13>20,14; Block 25,18>25,19
+412: Block 20,14>20,15; Block 25,19>25,20
+416: Block 20,15>20,16; Block 25,20>25,21
+419: Block2 7,5 teleporting=0
+420: Block 20,16>20,17; Block2 7,5>7,6
+421: Block 7,9>7,5
+424: Block 20,17>20,18; Block2 7,6>7,7; Block3 7,7>7,8; ShieldedBlock 7,8>7,9
+425: ShieldedBlock 7,9 teleporting=1
+433: Block 3,9>3,2
+435: Block 29,2 teleporting=0
+436: Block 29,2>29,3
+440: Block 20,18>21,18; Block 29,3>29,4
+444: Block 29,4>29,5
+445: Block 29,5 teleporting=1
+456: Block 21,18>22,18
+471: Block 7,5 teleporting=0
+472: Block 22,18>23,18; Block 7,5>7,6
+473: ShieldedBlock 7,9>7,5
+476: Block 7,6>7,7; Block2 7,7>7,8; Block3 7,8>7,9
+477: Block3 7,9 teleporting=1
+483: Block 3,2 teleporting=0
+484: Block 3,2>3,3
+488: Block 23,18>24,18; Block 3,3>3,4
+492: Block 3,4>3,5
+493: Block 29,5>36,2
+496: Block 3,5>3,6
+500: Block 3,6>3,7
+504: Block 24,18>25,18; Block 3,7>3,8
+508: Block 25,18>25,19; Block 3,8>3,9
+509: Block 3,9 teleporting=1
+512: Block 25,19>25,20
+523: ShieldedBlock 7,5 teleporting=0
+524: ShieldedBlock 7,5>7,6
+525: Block3 7,9>7,5
+528: Block 7,7>7,8; Block2 7,8>7,9; ShieldedBlock 7,6>7,7
+529: Block2 7,9 teleporting=1
+543: Block 36,2 teleporting=0
+544: Block 36,2>36,3
+548: Block 36,3>36,4
+552: Block 36,4>36,5
+556: Block 36,5>36,6
+557: Block 3,9>3,2; Block 36,6 teleporting=1
+575: Block3 7,5 teleporting=0
+576: Block3 7,5>7,6
+577: Block2 7,9>7,5
+580: Block 7,8>7,9; Block3 7,6>7,7; ShieldedBlock 7,7>7,8
+581: Block 7,9 teleporting=1
+605: Block 36,6>29,2
+607: Block 3,2 teleporting=0
+608: Block 3,2>3,3
+612: Block 3,3>3,4
+616: Block 3,4>3,5
+620: Block 3,5>3,6
+624: Block 3,6>3,7
+627: Block2 7,5 teleporting=0
+628: Block 3,7>3,8; Block2 7,5>7,6
+629: Block 7,9>7,5
+632: Block 3,8>3,9; Block2 7,6>7,7; Block3 7,7>7,8; ShieldedBlock 7,8>7,9
+633: Block 3,9 teleporting=1; ShieldedBlock 7,9 teleporting=1
+655: Block 29,2 teleporting=0
+656: Block 29,2>29,3
+660: Block 29,3>29,4
+664: Block 29,4>29,5
+665: Block 29,5 teleporting=1
+679: Block 7,5 teleporting=0
+680: Block 7,5>7,6
+681: Block 3,9>3,2; ShieldedBlock 7,9>7,5
+684: Block 7,6>7,7; Block2 7,7>7,8; Block3 7,8>7,9
+685: Block3 7,9 teleporting=1
+700: end, 2132 sparks

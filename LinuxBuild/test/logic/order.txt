@@ -1,0 +1,8 @@
+0: Bomb 12,4 lit=1
+5: -Bomb 12,4; -Box 11,4
+6: +Damage 12,4
+14: ActivatorBlock 6,4>5,4
+30: ActivatorBlock 5,4>4,4
+46: ActivatorBlock 4,4>3,4
+53: -ActivatorBlock 3,4
+200: end, 0 sparks

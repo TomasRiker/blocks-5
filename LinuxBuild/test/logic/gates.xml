@@ -1,0 +1,149 @@
+<?xml version="1.0" ?>
+<Level title="Gates" skin0="" skin1="" skin2="" skin3="" skin4="" skin5="" skin6="" skin7="" skin8="" skin9="" skin10="" width="40" height="25" numLayers="2" numDiamondsNeeded="99" electricityOn="1" nightVision="0" raining="0" clouds="0" snowing="0" thunderstorm="0" lightColorR="255" lightColorG="255" lightColorB="255" musicFilename="">
+  <Layer>
+    <Row>........................................</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>.11111111111111111111111111111111111111.</Row>
+    <Row>........................................</Row>
+  </Layer>
+  <Layer>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                      M</Row>
+    <Row>M                                   MMMM</Row>
+    <Row>M                                   M  M</Row>
+    <Row>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</Row>
+  </Layer>
+  <Object type="E_Clock" x="2" y="2" dir="0">
+    <OutputConnections>
+      <Connection sourcePinID="10" targetX="6" targetY="2" targetPinID="1" />
+      <Connection sourcePinID="10" targetX="14" targetY="2" targetPinID="0" />
+      <Connection sourcePinID="10" targetX="18" targetY="2" targetPinID="1" />
+    </OutputConnections>
+  </Object>
+  <Object type="E_Value" x="2" y="5" dir="0" value="1">
+    <OutputConnections>
+      <Connection sourcePinID="10" targetX="6" targetY="2" targetPinID="0" />
+      <Connection sourcePinID="10" targetX="6" targetY="2" targetPinID="2" />
+      <Connection sourcePinID="10" targetX="10" targetY="2" targetPinID="0" />
+      <Connection sourcePinID="10" targetX="10" targetY="2" targetPinID="2" />
+    </OutputConnections>
+  </Object>
+  <Object type="E_FlipFlop" x="6" y="2" subType="2" dir="0" value="0">
+    <OutputConnections>
+      <Connection sourcePinID="10" targetX="10" targetY="2" targetPinID="1" />
+      <Connection sourcePinID="10" targetX="3" targetY="8" targetPinID="0" />
+      <Connection sourcePinID="10" targetX="6" targetY="8" targetPinID="0" />
+      <Connection sourcePinID="10" targetX="9" targetY="8" targetPinID="0" />
+      <Connection sourcePinID="10" targetX="12" targetY="8" targetPinID="0" />
+      <Connection sourcePinID="10" targetX="15" targetY="8" targetPinID="0" />
+      <Connection sourcePinID="10" targetX="18" targetY="8" targetPinID="0" />
+      <Connection sourcePinID="10" targetX="21" targetY="8" targetPinID="0" />
+      <Connection sourcePinID="10" targetX="24" targetY="8" targetPinID="0" />
+      <Connection sourcePinID="10" targetX="27" targetY="8" targetPinID="0" />
+      <Connection sourcePinID="10" targetX="14" targetY="2" targetPinID="1" />
+      <Connection sourcePinID="10" targetX="26" targetY="2" targetPinID="0" />
+    </OutputConnections>
+  </Object>
+  <Object type="E_FlipFlop" x="10" y="2" subType="2" dir="0" value="0">
+    <OutputConnections>
+      <Connection sourcePinID="10" targetX="3" targetY="8" targetPinID="1" />
+      <Connection sourcePinID="10" targetX="6" targetY="8" targetPinID="1" />
+      <Connection sourcePinID="10" targetX="9" targetY="8" targetPinID="1" />
+      <Connection sourcePinID="10" targetX="12" targetY="8" targetPinID="1" />
+      <Connection sourcePinID="10" targetX="15" targetY="8" targetPinID="1" />
+      <Connection sourcePinID="10" targetX="18" targetY="8" targetPinID="1" />
+      <Connection sourcePinID="10" targetX="14" targetY="2" targetPinID="2" />
+      <Connection sourcePinID="10" targetX="18" targetY="2" targetPinID="0" />
+      <Connection sourcePinID="10" targetX="5" targetY="13" targetPinID="0" />
+      <Connection sourcePinID="10" targetX="8" targetY="13" targetPinID="0" />
+    </OutputConnections>
+  </Object>
+  <Object type="E_Gate" x="3" y="8" subType="0" dir="0">
+    <OutputConnections>
+      <Connection sourcePinID="10" targetX="22" targetY="2" targetPinID="0" />
+    </OutputConnections>
+  </Object>
+  <Object type="E_Gate" x="6" y="8" subType="1" dir="0" />
+  <Object type="E_Gate" x="9" y="8" subType="2" dir="0" />
+  <Object type="E_Gate" x="12" y="8" subType="3" dir="0">
+    <OutputConnections>
+      <Connection sourcePinID="10" targetX="22" targetY="2" targetPinID="1" />
+    </OutputConnections>
+  </Object>
+  <Object type="E_Gate" x="15" y="8" subType="4" dir="0" />
+  <Object type="E_Gate" x="18" y="8" subType="5" dir="0" />
+  <Object type="E_Gate" x="21" y="8" subType="6" dir="0" />
+  <Object type="E_Gate" x="24" y="8" subType="7" dir="0" />
+  <Object type="E_Gate" x="27" y="8" subType="0" dir="0" />
+  <Object type="E_Multiplexer" x="14" y="2" dir="0" />
+  <Object type="E_FlipFlop" x="18" y="2" subType="1" dir="0" value="0" />
+  <Object type="E_FlipFlop" x="22" y="2" subType="0" dir="0" value="1" />
+  <Object type="E_LightBulb" x="26" y="2" dir="0" />
+  <Object type="E_Barrage" x="5" y="13" dir="0" />
+  <Object type="Box" x="5" y="13" />
+  <Object type="E_Barrage" x="8" y="13" dir="0" />
+  <Object type="ConveyorBelt" x="12" y="15" dir="1" />
+  <Object type="ConveyorBelt" x="13" y="15" dir="1" />
+  <Object type="ConveyorBelt" x="14" y="15" dir="1" />
+  <Object type="ConveyorBelt" x="15" y="15" dir="1" />
+  <Object type="ConveyorBelt" x="16" y="15" dir="1" />
+  <Object type="ConveyorBelt" x="17" y="15" dir="1" />
+  <Object type="ConveyorBelt" x="18" y="15" dir="1" />
+  <Object type="ConveyorBelt" x="19" y="15" dir="1" />
+  <Object type="ConveyorBelt" x="20" y="15" dir="1" />
+  <Object type="ConveyorBelt" x="21" y="15" dir="1" />
+  <Object type="ConveyorBelt" x="22" y="15" dir="1" />
+  <Object type="ConveyorBelt" x="23" y="15" dir="1" />
+  <Object type="ConveyorBelt" x="24" y="15" dir="1" />
+  <Object type="BlockZero" x="13" y="14" />
+  <Object type="BlockOne" x="16" y="14" />
+  <Object type="Block" x="14" y="14" />
+  <Object type="E_BlockDetector" x="18" y="13" dir="2">
+    <OutputConnections>
+      <Connection sourcePinID="10" targetX="21" targetY="12" targetPinID="0" />
+    </OutputConnections>
+  </Object>
+  <Object type="E_Gate" x="21" y="12" subType="6" dir="0" />
+  <Object type="Player" x="37" y="23" character="0" active="1" />
+</Level>

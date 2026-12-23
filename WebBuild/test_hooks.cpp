@@ -11,6 +11,7 @@
 #if defined(__EMSCRIPTEN__) && defined(BLOCKS5_TEST_HOOKS)
 
 #include <emscripten.h>
+#include "filesystem.h"
 
 extern "C"
 {
@@ -42,6 +43,19 @@ extern "C"
 	EMSCRIPTEN_KEEPALIVE void blocks5_testTouchAt(int x, int y)
 	{
 		EM_ASM({ Module["b5_touch"] = UTF8ToString($0); }, TestHooks::touchAt(x, y).c_str());
+	}
+
+	// One level run for the given number of ticks, as TestHooks::logicLog()
+	// writes it. The page leaves the level's file in Module["b5_level"] and
+	// Bob's keys in Module["b5_keys"].
+	EMSCRIPTEN_KEEPALIVE void blocks5_testLogic(int numTicks)
+	{
+		EM_ASM({
+			FS.writeFile("/logic.xml", Module["b5_level"]);
+			FS.writeFile("/logic.keys", Module["b5_keys"]);
+		});
+		const std::string log = TestHooks::logicLog("/logic.xml", FileSystem::inst().readStringFromFile("/logic.keys"), numTicks);
+		EM_ASM({ Module["b5_logic"] = UTF8ToString($0); }, log.c_str());
 	}
 }
 
