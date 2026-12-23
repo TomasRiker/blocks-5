@@ -9,6 +9,7 @@
 #include "engine.h"
 #include "texture.h"
 #include "object.h"
+#include "walkorder.h"
 #include "lava.h"
 #include "arrow.h"
 #include "barrage.h"
@@ -22,7 +23,6 @@
 #include "font.h"
 #include "electronics.h"
 #include "lightbarriersender.h"
-#include <algorithm>
 
 SoundInstance* Level::p_rainSoundInst = 0;
 SoundInstance* Level::p_thunderstormSoundInst = 0;
@@ -1005,16 +1005,15 @@ void Level::update()
 	noiseOffset2 = Vec2i(random(0, noiseSize.x - noiseWindow2.x),
 						 random(0, noiseSize.y - noiseWindow2.y));
 
-	// remove the old objects, add the new ones
+	// Sort first and add the new objects after that: this way they come last on
+	// their first tick, whatever their row, as in 1.1.2, and only then take
+	// their place in the walk order. Sorting after adding would walk a new
+	// diamond before the belt it lies on, and its ride would begin a tick late.
+	// Level::render() sorts as well, which changes nothing here (walkorder.h):
+	// this call is what makes a tick independent of the frames painted.
+	sortObjects();
 	removeOldObjects();
 	addNewObjects();
-
-	// Walked in the order render() paints in - depth, shown position, UID -
-	// whether or not a frame was rendered since the last tick: a tick right
-	// after another would otherwise walk the spawns in the order they were
-	// appended, and which gas cell got which random draw would depend on the
-	// frame rate.
-	sortObjects();
 
 	// Begin the frame
 	for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
@@ -1312,29 +1311,7 @@ void Level::renderObjects(RenderLayer layer,
 
 void Level::sortObjects()
 {
-	struct
-	{
-		bool operator () (Object* o1, Object* o2) const
-		{
-			const int d1 = o1->getDepth();
-			const int d2 = o2->getDepth();
-			if(d1 > d2) return true;
-			else if(d1 < d2) return false;
-			else
-			{
-				// In double, down to the last bit: what the easing left over is
-				// what tells two objects of a row apart (Object::shownPosition).
-				const double y1 = o1->getRealShownPosition().y;
-				const double y2 = o2->getRealShownPosition().y;
-				if(y1 < y2) return true;
-				else if(y1 > y2) return false;
-			}
-
-			return o1->getUID() < o2->getUID();
-		}
-	} cmp;
-
-	std::sort(objects.begin(), objects.end(), cmp);
+	sortIntoWalkOrder(objects);
 
 	// Which layers have anything on them at all: renderObjects() skips the
 	// walk of an empty one, and render() the lava's passes through a texture,
@@ -2309,14 +2286,22 @@ void Level::addNewObjects()
 	// add the new objects
 	objects.insert(objects.end(), objectsToAdd.begin(), objectsToAdd.end());
 
-	// Hash the new objects and number them from the level's own counter, so
-	// that no two share a UID: it is the last word in sortObjects()'
-	// comparison, and a duplicate leaves two objects of one depth and row in
-	// no order, walked by a tick in whichever the sort chose.
+	// Hash the new objects and number them twice. The UID comes from the level's
+	// own counter, so no other object has it or had it. The batch number starts
+	// at 1 again every time and can be shared, and the walk order goes by that
+	// one, as in 1.1.2 (walkorder.h). Going by the UID would walk everything
+	// created during play behind the older objects of its row, and the bomb
+	// next to one that Bob planted would go off a tick later.
+	// The editor's level doesn't run, so there the UID is the batch number too:
+	// no two objects rank the same then, and an unchanged level always saves in
+	// the same order, which is how the editor tells that it is unchanged
+	// (GS_LevelEditor::levelDiffers).
+	uint batchNumber = 0;
 	for(std::vector<Object*>::const_iterator i = objectsToAdd.begin(); i != objectsToAdd.end(); ++i)
 	{
 		hashObject(*i);
 		(*i)->setUID(++nextUID);
+		(*i)->setBatchNumber(inEditor ? nextUID : ++batchNumber);
 	}
 
 	objectsToAdd.clear();

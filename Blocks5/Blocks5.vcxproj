@@ -739,6 +739,7 @@
     <ClCompile Include="src\upscaler.cpp" />
     <ClCompile Include="src\util.cpp" />
     <ClCompile Include="src\videorecorder.cpp" />
+    <ClCompile Include="src\walkorder.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="libs\zlib-1.3.1\contrib\minizip\crypt.h" />
@@ -887,6 +888,7 @@
     <ClInclude Include="src\util.h" />
     <ClInclude Include="src\vec.h" />
     <ClInclude Include="src\videorecorder.h" />
+    <ClInclude Include="src\walkorder.h" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="src\icon1.ico" />

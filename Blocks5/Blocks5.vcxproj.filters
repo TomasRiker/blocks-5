@@ -73,6 +73,9 @@
     <ClCompile Include="src\level.cpp">
       <Filter>Game</Filter>
     </ClCompile>
+    <ClCompile Include="src\walkorder.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
     <ClCompile Include="src\lightning.cpp">
       <Filter>Game</Filter>
     </ClCompile>
@@ -826,6 +829,9 @@
       <Filter>Game</Filter>
     </ClInclude>
     <ClInclude Include="src\level.h">
+      <Filter>Game</Filter>
+    </ClInclude>
+    <ClInclude Include="src\walkorder.h">
       <Filter>Game</Filter>
     </ClInclude>
     <ClInclude Include="src\lightning.h">

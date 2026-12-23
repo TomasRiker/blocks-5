@@ -162,6 +162,11 @@ public:
 	void setMass(uint mass);
 	uint getUID() const;
 	void setUID(uint UID);
+	// The object's place in the batch it joined the level with, from 1. Unlike
+	// the UID another object can have the same, except in the editor. The walk
+	// order goes by it (walkorder.h).
+	uint getBatchNumber() const;
+	void setBatchNumber(uint batchNumber);
 	virtual std::string getToolTip() const;
 	void setToolTip(const std::string& toolTip);
 
@@ -241,7 +246,7 @@ protected:
 	// In double, and so is the share of the way it closes per tick
 	// (interpolation), where everything that is only drawn is in float. The
 	// easing never quite arrives, and the tiny rest decides which of two
-	// objects in a row is walked first (Level::sortObjects) - and with it the
+	// objects in a row is walked first (walkorder.h) - and with it the
 	// tick at which a mirror on an elevator moves its beam or an enemy sees
 	// Bob. Levels and the machines built in them are timed to the tick, and to
 	// the rest that a double leaves: a float leaves another one in rows 3, 6,
@@ -282,6 +287,7 @@ protected:
 	float falling;
 	uint mass;
 	uint uid;
+	uint batchNumber;
 	std::string burstSound;
 	int fall;
 	std::string sayText;
