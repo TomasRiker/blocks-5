@@ -1447,6 +1447,18 @@ void GS_LevelEditor::onEnter(const ParameterBlock& context)
 	currentCat = 0;
 	p_currentCat = p_cat[0];
 	currentBrush = Vec3i(0, 0, 0);
+
+	// Start with the tile the empty level's walls are made of. It is looked up,
+	// because its place in the palette is up to cat0.xml.
+	const uint wallTile = p_level->getTileAt(1, Vec2i(0, 0));
+	for(int y = 0; y < Level::HEIGHT; y++)
+	{
+		for(int x = 0; x < Level::WIDTH; x++)
+		{
+			if(p_cat[0]->getTileAt(1, Vec2i(x, y)) == wallTile) currentBrush = Vec3i(x, y, 0);
+		}
+	}
+
 	pipetteObjectType = "";
 	pipetteTileID = 0;
 	pipetteUsed = false;

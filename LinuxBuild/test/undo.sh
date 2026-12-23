@@ -49,6 +49,10 @@ b5_click Menu.LevelEditor
 b5_waitForState GS_LevelEditor
 b5_expectDepths 0 0 "a fresh level"
 
+# The pen starts with the tile the walls are made of.
+b5_clickAt 8 168
+b5_expectDepths 0 0 "the pen's first tile on the wall"
+
 # Nothing changes in any of these, and a redo is left standing to show that
 # none of them clears the list either.
 b5_clickAt 168 168
