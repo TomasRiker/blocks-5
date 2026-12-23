@@ -10,7 +10,7 @@ Mirror::Mirror(Level& level,
 	renderLayers = RL_MAIN;
 	warpTo(position);
 	flags = OF_MASSIVE | OF_DESTROYABLE | OF_TRANSPORTABLE;
-	interpolation = 0.3f;
+	interpolation = 0.3;
 	destroyTime = 50;
 
 	// subType comes out of the level file unchecked (presets.cpp), and only

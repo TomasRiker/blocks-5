@@ -9,7 +9,7 @@ ActivatorBlock::ActivatorBlock(Level& level,
 	renderLayers = RL_MAIN;
 	warpTo(position);
 	flags = OF_MASSIVE | OF_GRAVITY | (shielded ? 0 : OF_DESTROYABLE) | OF_ACTIVATOR | OF_TRANSPORTABLE | OF_CONVERTABLE | OF_BLOCK_GAS;
-	interpolation = 0.3f;
+	interpolation = 0.3;
 	destroyTime = 1;
 	this->shielded = shielded;
 }

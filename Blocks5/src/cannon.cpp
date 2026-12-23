@@ -16,7 +16,7 @@ Cannon::Cannon(Level& level,
 	destroyTime = 125;
 	this->color = color;
 	this->dir = wrapIndex(dir, 4);
-	shownDir = static_cast<float>(this->dir);
+	shownDir = this->dir;
 	reload = 0;
 }
 
@@ -61,9 +61,9 @@ void Cannon::onRender(RenderLayer layer,
 // where the next tick turns it: onUpdate()'s step, worked out on a copy.
 float Cannon::aimAt(float fraction) const
 {
-	if(fraction == 0.0f) return shownDir;
+	float from = static_cast<float>(shownDir);
+	if(fraction == 0.0f) return from;
 
-	float from = shownDir;
 	float dd = static_cast<float>(dir) - from;
 	if(dd > 2.0f) from += 4.0f;
 	else if(dd < -2.0f) from -= 4.0f;
@@ -77,13 +77,13 @@ float Cannon::aimAt(float fraction) const
 void Cannon::onUpdate()
 {
 	// aim the cannon
-	float dd = static_cast<float>(dir) - shownDir;
-	if(dd > 2.0f) shownDir += 4.0f;
-	else if(dd < -2.0f) shownDir -= 4.0f;
-	dd = static_cast<float>(dir) - shownDir;
-	if(dd > 0.03f) shownDir += 0.03f;
-	else if(dd < -0.03f) shownDir -= 0.03f;
-	else shownDir = static_cast<float>(dir);
+	double dd = static_cast<double>(dir) - shownDir;
+	if(dd > 2.0) shownDir += 4.0;
+	else if(dd < -2.0) shownDir -= 4.0;
+	dd = static_cast<double>(dir) - shownDir;
+	if(dd > 0.03) shownDir += 0.03;
+	else if(dd < -0.03) shownDir -= 0.03;
+	else shownDir = dir;
 
 	if(reload)
 	{
@@ -124,7 +124,7 @@ bool Cannon::changeInEditor(int mod)
 	{
 		dir++;
 		dir %= 4;
-		shownDir = static_cast<float>(dir);
+		shownDir = dir;
 	}
 
 	return true;
@@ -152,10 +152,10 @@ void Cannon::loadExtendedAttributes(TiXmlElement* p_element)
 {
 	Object::loadExtendedAttributes(p_element);
 
-	// QueryFloatAttribute rather than Attribute() and sscanf: it leaves
+	// QueryDoubleAttribute rather than Attribute() and sscanf: it leaves
 	// shownDir alone where the attribute is missing, whereas Attribute()
 	// would hand a null pointer straight into sscanf there.
-	p_element->QueryFloatAttribute("shownDir", &shownDir);
+	p_element->QueryDoubleAttribute("shownDir", &shownDir);
 
 	// onUpdate() closes a gap of more than two quarter turns by four per
 	// tick, and fire() waits for it: a barrel a level file puts far off
@@ -163,13 +163,13 @@ void Cannon::loadExtendedAttributes(TiXmlElement* p_element)
 	// is reduced to the two quarter turns either side - where a saved game's
 	// own gap, up to about five after quick switching, would have landed in
 	// its next tick anyway.
-	const float aim = static_cast<float>(dir);
-	if(!isFiniteFloat(shownDir)) shownDir = aim;
+	const double aim = dir;
+	if(!isFiniteFloat(static_cast<float>(shownDir))) shownDir = aim;
 	else
 	{
-		float gap = fmodf(shownDir - aim, 4.0f);
-		if(gap > 2.0f) gap -= 4.0f;
-		else if(gap < -2.0f) gap += 4.0f;
+		double gap = fmod(shownDir - aim, 4.0);
+		if(gap > 2.0) gap -= 4.0;
+		else if(gap < -2.0) gap += 4.0;
 		shownDir = aim + gap;
 	}
 
@@ -190,8 +190,8 @@ bool Cannon::fire()
 	if(reload) return false;
 
 	// Not finished aiming yet?
-	float dd = static_cast<float>(dir) - shownDir;
-	if(fabsf(dd) > 0.1f) return false;
+	const double dd = static_cast<double>(dir) - shownDir;
+	if(fabs(dd) > 0.1) return false;
 
 	// compute the direction vectors
 	Vec2f up, right;

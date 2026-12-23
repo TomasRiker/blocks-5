@@ -78,7 +78,7 @@ Object::Object(Level& level,
 	collectorUID = 0;
 	collectTarget = Vec2f(0.0f, 0.0f);
 	passerUID = 0;
-	passerDistSq = 0.0f;
+	passerDistSq = 0.0;
 	passerCell = Vec2i(-1, -1);
 	glowJitter = 0.0f;
 	conversionProgress = 0.0f;
@@ -86,7 +86,7 @@ Object::Object(Level& level,
 	newDeathCountDown = 1.0f;
 	newDeathSpeed = 0.0f;
 	newDeathTime = -1;
-	interpolation = 0.3f;
+	interpolation = 0.3;
 	collisionSound = "";
 	moved = false;
 	lastMoveDir = Vec2i(0, 0);
@@ -421,24 +421,25 @@ void Object::update()
 		onUpdate();
 	}
 
-	// update the shown position. The logic reads it, so this stays exactly
-	// as it is; shownEasing() and easeShown() repeat it for the drawing.
+	// update the shown position. The logic reads it, so this stays exactly as
+	// it is, in double (object.h says why). shownEasing() and easeShown() repeat
+	// it for the drawing, in float.
 	const Vec2f drawnBefore = getDrawnPosition();
-	float i;
-	if(level.isElectricityOn() && level.getElevatorAt(position)) i = 0.12f;
+	double i;
+	if(level.isElectricityOn() && level.getElevatorAt(position)) i = 0.12;
 	else i = interpolation;
 
 	if(onConveyorBelt)
 	{
-		i = 0.12f;
+		i = 0.12;
 		onConveyorBelt--;
 	}
 
-	if(i == -1.0f)
+	if(i == -1.0)
 	{
-		Vec2f dir = Vec2f(position) - shownPosition;
-		float l = dir.length();
-		float stepSize = 0.02f * (50.0f / 15.0f);
+		Vec2d dir = Vec2d(position) - shownPosition;
+		double l = dir.length();
+		double stepSize = 0.02 * (50.0 / 15.0);
 
 		if(l >= stepSize)
 		{
@@ -448,11 +449,12 @@ void Object::update()
 	}
 	else
 	{
-		shownPosition = shownPosition * (1.0f - i) + Vec2f(position) * i;
+		shownPosition = shownPosition * (1.0 - i) + Vec2d(position) * i;
 	}
 
 	glide.before = drawnBefore;
-	if(!rideElevator(drawnBefore, i)) updateGlide(glide, shownPosition, drawnBefore, i);
+	const float drawnEasing = static_cast<float>(i);
+	if(!rideElevator(drawnBefore, drawnEasing)) updateGlide(glide, shownPosition, drawnBefore, drawnEasing);
 
 	// run the death countdown down
 	if(newDeathTime != -1 && level.time >= newDeathTime)
@@ -607,12 +609,12 @@ void Object::update()
 
 				// work out the distances
 				Elevator* p_closestElevator = 0;
-				float closestDist = 0.0f;
+				double closestDist = 0.0;
 				for(std::list<Elevator*>::const_iterator i = elevators.begin(); i != elevators.end(); ++i)
 				{
 					if((*i)->getPosition() != position - lastMoveDir)
 					{
-						float dist = ((*i)->shownPosition - position).lengthSq();
+						double dist = ((*i)->shownPosition - position).lengthSq();
 						if(!p_closestElevator || dist < closestDist) p_closestElevator = *i, closestDist = dist;
 					}
 				}
@@ -620,7 +622,7 @@ void Object::update()
 				if(p_closestElevator)
 				{
 					// Is the nearest elevator close enough?
-					if(closestDist <= 0.5f)
+					if(closestDist <= 0.5)
 					{
 						Vec2i d = p_closestElevator->getPosition() - position;
 						Vec2i d1, d2;
@@ -750,10 +752,10 @@ void Object::takeFromPasser()
 		return;
 	}
 
-	const Vec2f toItem = shownPosition - p_passer->shownPosition;
-	const Vec2f toCell = Vec2f(p_passer->position) - p_passer->shownPosition;
+	const Vec2d toItem = shownPosition - p_passer->shownPosition;
+	const Vec2d toCell = Vec2d(p_passer->position) - p_passer->shownPosition;
 	const bool stopsShort = (toCell ^ toItem) >= toCell.lengthSq();
-	const float distSq = toItem.lengthSq();
+	const double distSq = toItem.lengthSq();
 	if(distSq <= passerDistSq && !stopsShort)
 	{
 		passerDistSq = distSq;
@@ -1137,8 +1139,8 @@ void Object::loadExtendedAttributes(TiXmlElement* p_element)
 {
 	// A missing attribute leaves the value alone, which is then the grid
 	// position the preset warped the object to.
-	p_element->QueryFloatAttribute("shownPositionX", &shownPosition.x);
-	p_element->QueryFloatAttribute("shownPositionY", &shownPosition.y);
+	p_element->QueryDoubleAttribute("shownPositionX", &shownPosition.x);
+	p_element->QueryDoubleAttribute("shownPositionY", &shownPosition.y);
 	resetGlide();
 
 	Vec2i passer(-1, -1);
@@ -1147,7 +1149,7 @@ void Object::loadExtendedAttributes(TiXmlElement* p_element)
 	   level.isValidPosition(passer))
 	{
 		passerCell = passer;
-		p_element->QueryFloatAttribute("passerDistSq", &passerDistSq);
+		p_element->QueryDoubleAttribute("passerDistSq", &passerDistSq);
 	}
 }
 
@@ -1331,19 +1333,19 @@ bool Object::hasMoved() const
 	return moved;
 }
 
-const Vec2f& Object::getRealShownPosition() const
+const Vec2d& Object::getRealShownPosition() const
 {
 	return shownPosition;
 }
 
 Vec2i Object::getShownPosition() const
 {
-	return Vec2f(0.5f, 0.5f) + shownPosition;
+	return Vec2d(0.5, 0.5) + shownPosition;
 }
 
 Vec2i Object::getShownPositionInPixels() const
 {
-	return Vec2f(0.5f, 0.5f) + shownPosition * 16.0f;
+	return Vec2d(0.5, 0.5) + shownPosition * 16.0;
 }
 
 // The next tick's easing of the shown position as update() works it out, for
@@ -1353,7 +1355,7 @@ float Object::shownEasing() const
 {
 	if(onConveyorBelt) return 0.12f;
 	if(level.isElectricityOn() && level.getElevatorAt(position)) return 0.12f;
-	return interpolation;
+	return static_cast<float>(interpolation);
 }
 
 Vec2f Object::easeShown(float i) const

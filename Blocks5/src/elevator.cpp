@@ -16,7 +16,7 @@ Elevator::Elevator(Level& level,
 	warpTo(position);
 	flags = OF_FIXED | OF_ELEVATOR;
 	this->dir = wrapIndex(dir, 4);
-	this->interpolation = 0.12f;
+	this->interpolation = 0.12;
 	moveCounter = 0;
 	newDir = this->dir;
 	origDir = this->dir;

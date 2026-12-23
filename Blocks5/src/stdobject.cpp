@@ -13,7 +13,7 @@ StdObject::StdObject(Level& level,
 	warpTo(position);
 	this->flags = flags;
 	this->positionOnTexture = positionOnTexture;
-	interpolation = 0.3f;
+	interpolation = 0.3;
 	numFrames = 1;
 	animSpeed = 1;
 	anim = random(0, 100000);

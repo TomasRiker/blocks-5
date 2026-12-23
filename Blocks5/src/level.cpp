@@ -1321,8 +1321,10 @@ void Level::sortObjects()
 			else if(d1 < d2) return false;
 			else
 			{
-				const float y1 = o1->getRealShownPosition().y;
-				const float y2 = o2->getRealShownPosition().y;
+				// In double, down to the last bit: what the easing left over is
+				// what tells two objects of a row apart (Object::shownPosition).
+				const double y1 = o1->getRealShownPosition().y;
+				const double y2 = o2->getRealShownPosition().y;
 				if(y1 < y2) return true;
 				else if(y1 > y2) return false;
 			}

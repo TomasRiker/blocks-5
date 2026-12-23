@@ -26,7 +26,12 @@ public:
 private:
 	uint color;
 	int dir;
-	float shownDir;
+	// In double, because fire() waits for the barrel: after 30 ticks a quarter
+	// turn stands exactly on the limit fire() allows, so the rounding decides
+	// whether the cannon is ready then or a tick later. In float five of the
+	// eight quarter turns take a tick more than in double, which is what levels
+	// are timed for.
+	double shownDir;
 	float aimAt(float fraction) const;
 	int reload;
 };
