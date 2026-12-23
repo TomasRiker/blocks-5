@@ -148,10 +148,13 @@ returned and the cell is free, so none of this is visible to anything that decid
 without a subclass knowing of it. `Object::render` adds a beam of light on both cells and the sparkles. The
 beam stands inside the spiral, so `onRender` runs twice in that one pass, for the coils behind it and for
 those before it (`Sprites::setCoils`), which an `onRender` that draws more than its sprites on `RL_MAIN` would
-show twice. The object's light stays on its cell, and the beam gives none. Everything about it follows from
-`teleporting` alone, which only `Object::update` moves, and an arrival is the departure backwards except that
-it winds the other way: that is what keeps it turning clockwise from above, like the pad's swirl. The look is
-the constants at the top of `teleportspiral.cpp`.
+show twice. The object's own light stays on its cell but fades out there and in on the other, through
+`Level::setShineScale` round `onRender`. In night vision the beams add theirs to `RL_LIGHT` and the sparkles
+are drawn again on `RL_SPARKLE`, for which `teleportTo()` puts both bits in the mask of objects that never had
+them. Where the target was taken, its beam breaks off as the object turns back. Everything about it follows
+from `teleporting`, which only `Object::update` moves, and `teleportFailed`, and an arrival is the departure
+backwards except that it winds the other way: that is what keeps it turning clockwise from above, like the
+pad's swirl. The look is the constants at the top of `teleportspiral.cpp`.
 
 Two things it has to get right. The target is read **every tick** rather than snapshotted, because the
 player walks on during those ten ticks and an item aimed at where they were drifts off behind them — and

@@ -41,6 +41,15 @@ namespace
 	const float BEAM_GROWN = 0.25f;
 	const float BEAM_FADES = 0.9f;
 
+	// How far it shines in night vision, as a multiple of its width: enough to
+	// light the coils round it
+	const float BEAM_SHINE = 6.0f;
+
+	// The shares of the way back by which a target that was taken has lost its
+	// beam and the light of the sparks
+	const float FAILED_BEAM = 0.2f;
+	const float FAILED_SHINE = 0.7f;
+
 	// The mesh: ROWS along the picture, enough for the coils to look round.
 	const int ROWS = 64;
 	const int COLUMNS = 2;
@@ -80,6 +89,52 @@ namespace
 								  position + Vec2f(c - s, s + c), position + Vec2f(-c - s, c - s)};
 		const Vec2f uvs[4] = {texel, texel + Vec2f(16.0f, 0.0f), texel + Vec2f(16.0f, 16.0f), texel + Vec2f(0.0f, 16.0f)};
 		Renderer::inst().quad(RenderState(p_particles->ref(), BM_ADDITIVE), corners, uvs, color);
+	}
+
+	// An upright beam on the cell with this corner, under the current blend. It
+	// is soft to the sides and fades out upwards.
+	void renderTube(const Vec2f& corner, float width, const Vec4f& color)
+	{
+		// Cut into pieces, because a single quad's two triangles could not
+		// fade to the sides and to the top at once. Below the foot, which
+		// stands in the middle of the teleporter, a half circle ends it as it
+		// would a cylinder.
+		const int PIECES = 8;
+		const int ARC_PIECES = 12;
+		const Vec2f foot = corner + Vec2f(8.0f, 8.0f);
+		const float radius = 0.5f * width;
+		const Vec4f none(color.r, color.g, color.b, 0.0f);
+
+		Renderer& renderer = Renderer::inst();
+		for(int piece = 0; piece < PIECES; piece++)
+		{
+			const float low = static_cast<float>(piece) / static_cast<float>(PIECES);
+			const float high = static_cast<float>(piece + 1) / static_cast<float>(PIECES);
+			const float bottom = -low * BEAM_HEIGHT;
+			const float top = -high * BEAM_HEIGHT;
+			Vec4f below = color;
+			Vec4f above = color;
+			below.a *= 1.0f - low * low;
+			above.a *= 1.0f - high * high;
+
+			for(int side = -1; side <= 1; side += 2)
+			{
+				const float edge = radius * static_cast<float>(side);
+				const Vec2f corners[4] = {foot + Vec2f(0.0f, top), foot + Vec2f(edge, top),
+										  foot + Vec2f(edge, bottom), foot + Vec2f(0.0f, bottom)};
+				const Vec4f cornerColors[4] = {above, none, none, below};
+				renderer.quad(corners, cornerColors);
+			}
+		}
+
+		for(int piece = 0; piece < ARC_PIECES; piece++)
+		{
+			const float a = 0.5f * TWO_PI * static_cast<float>(piece) / static_cast<float>(ARC_PIECES);
+			const float b = 0.5f * TWO_PI * static_cast<float>(piece + 1) / static_cast<float>(ARC_PIECES);
+			const Vec2f positions[3] = {foot, foot + radius * Vec2f(cosf(a), sinf(a)), foot + radius * Vec2f(cosf(b), sinf(b))};
+			const Vec4f colors[3] = {color, none, none};
+			renderer.triangles(positions, colors, 3);
+		}
 	}
 }
 
@@ -203,66 +258,55 @@ void TeleportSpiral::renderSprites(const Sprites& sprites,
 	if(!front.empty() && (sprites.getCoils() & Sprites::COILS_BEFORE)) renderer.quads(state, &front[0], static_cast<uint>(front.size()));
 }
 
+void TeleportSpiral::getBeam(float* p_widthOut,
+							 float* p_lightOut) const
+{
+	const float done = way > 0.0f ? 0.5f * gone : 1.0f - 0.5f * gone;
+	*p_widthOut = 1.0f + (BEAM_WIDTH - 1.0f) * ease(0.0f, BEAM_GROWN, done);
+	*p_lightOut = ease(0.0f, 0.1f, done) * (1.0f - ease(BEAM_FADES, 1.0f, done));
+}
+
 void TeleportSpiral::renderBeam(const Vec2f& corner,
 								float alpha) const
 {
-	const float done = way > 0.0f ? 0.5f * gone : 1.0f - 0.5f * gone;
-	const float light = alpha * ease(0.0f, 0.1f, done) * (1.0f - ease(BEAM_FADES, 1.0f, done));
-	const float width = 1.0f + (BEAM_WIDTH - 1.0f) * ease(0.0f, BEAM_GROWN, done);
+	float width, light;
+	getBeam(&width, &light);
+	light *= alpha;
+	if(light <= 0.0f) return;
 
-	// A violet haze, an orange beam in it and a white core, each soft to the
-	// sides. The haze covers rather than adds, since violet added to a sandy
-	// floor comes out as pink.
-	const Vec4f colors[3] = {Vec4f(0.42f, 0.28f, 1.0f, 0.8f), Vec4f(ORANGE.r, ORANGE.g, ORANGE.b, 0.5f), Vec4f(1.0f, 1.0f, 1.0f, 0.7f)};
-	const float widths[3] = {2.0f * width, 1.4f * width, width};
-
-	// Cut into pieces, because a single quad's two triangles could not fade
-	// to the sides and to the top at once. Below the foot, which stands in the
-	// middle of the teleporter, a half circle ends it as it would a cylinder.
-	const int PIECES = 8;
-	const int ARC_PIECES = 12;
-	const Vec2f foot = corner + Vec2f(8.0f, 8.0f);
-
+	// A violet haze, an orange beam in it and a white core. The haze covers
+	// rather than adds, since violet added to a sandy floor comes out as pink.
 	Renderer& renderer = Renderer::inst();
 	const BlendMode blend = renderer.state().blend;
-	for(int i = 0; i < 3; i++)
-	{
-		renderer.setBlend(i ? BM_ADDITIVE : BM_NORMAL);
-		const Vec4f none(colors[i].r, colors[i].g, colors[i].b, 0.0f);
-		for(int piece = 0; piece < PIECES; piece++)
-		{
-			const float low = static_cast<float>(piece) / static_cast<float>(PIECES);
-			const float high = static_cast<float>(piece + 1) / static_cast<float>(PIECES);
-			const float bottom = -low * BEAM_HEIGHT;
-			const float top = -high * BEAM_HEIGHT;
-			Vec4f below = colors[i];
-			Vec4f above = colors[i];
-			below.a *= light * (1.0f - low * low);
-			above.a *= light * (1.0f - high * high);
-
-			for(int side = -1; side <= 1; side += 2)
-			{
-				const float edge = 0.5f * widths[i] * static_cast<float>(side);
-				const Vec2f corners[4] = {foot + Vec2f(0.0f, top), foot + Vec2f(edge, top),
-										  foot + Vec2f(edge, bottom), foot + Vec2f(0.0f, bottom)};
-				const Vec4f cornerColors[4] = {above, none, none, below};
-				renderer.quad(corners, cornerColors);
-			}
-		}
-
-		Vec4f middle = colors[i];
-		middle.a *= light;
-		const float radius = 0.5f * widths[i];
-		for(int piece = 0; piece < ARC_PIECES; piece++)
-		{
-			const float a = 0.5f * TWO_PI * static_cast<float>(piece) / static_cast<float>(ARC_PIECES);
-			const float b = 0.5f * TWO_PI * static_cast<float>(piece + 1) / static_cast<float>(ARC_PIECES);
-			const Vec2f positions[3] = {foot, foot + radius * Vec2f(cosf(a), sinf(a)), foot + radius * Vec2f(cosf(b), sinf(b))};
-			const Vec4f arcColors[3] = {middle, none, none};
-			renderer.triangles(positions, arcColors, 3);
-		}
-	}
+	renderer.setBlend(BM_NORMAL);
+	renderTube(corner, 2.0f * width, Vec4f(0.42f, 0.28f, 1.0f, 0.8f * light));
+	renderer.setBlend(BM_ADDITIVE);
+	renderTube(corner, 1.4f * width, Vec4f(ORANGE.r, ORANGE.g, ORANGE.b, 0.5f * light));
+	renderTube(corner, width, Vec4f(1.0f, 1.0f, 1.0f, 0.7f * light));
 	renderer.setBlend(blend);
+}
+
+void TeleportSpiral::renderBeamLight(const Vec2f& corner,
+									 float intensity) const
+{
+	float width, light;
+	getBeam(&width, &light);
+	renderTube(corner, BEAM_SHINE * width, Vec4f(1.0f, 1.0f, 1.0f, intensity * light));
+}
+
+float TeleportSpiral::getShine() const
+{
+	return 1.0f - ease(0.0f, 1.0f, gone);
+}
+
+float TeleportSpiral::getFailedBeam() const
+{
+	return 1.0f - ease(0.0f, FAILED_BEAM, 1.0f - gone);
+}
+
+float TeleportSpiral::getFailedShine() const
+{
+	return 1.0f - ease(0.0f, FAILED_SHINE, 1.0f - gone);
 }
 
 void TeleportSpiral::renderSparkles(Texture* p_particles,

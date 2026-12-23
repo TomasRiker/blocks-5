@@ -23,6 +23,17 @@ public:
 	// from the start to the end. corner is the cell's.
 	void renderBeam(const Vec2f& corner, float alpha) const;
 
+	// What that beam adds to the light field of the night vision
+	void renderBeamLight(const Vec2f& corner, float intensity) const;
+
+	// How much of its own light the object still gives there, 0 to 1
+	float getShine() const;
+
+	// On the way back from a target that was taken: what is left of the beam
+	// there, and how bright the place is, both 1 to 0
+	float getFailedBeam() const;
+	float getFailedShine() const;
+
 	// The sparkles circling the spiral: the ones behind it or the ones in
 	// front, for the caller to draw the object in between.
 	void renderSparkles(Texture* p_particles, float alpha, bool front) const;
@@ -30,6 +41,7 @@ public:
 private:
 	Vec2f getPoint(float across, float along, float* p_facingOut, float* p_depthOut) const;
 	float getAlpha(float height) const;
+	void getBeam(float* p_widthOut, float* p_lightOut) const;
 
 	float gone;		// 0 on its cell, 1 out of sight
 	float way;		// 1 up, -1 down

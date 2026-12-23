@@ -170,20 +170,47 @@ void Object::render(RenderLayer layer,
 		{
 			if(shownTeleporting != 0.0f)
 			{
-				// The sprites draw themselves as a spiral (rebuildSprites), and
-				// the light stays on the cell. What is left is the beam it
-				// winds round, the other cell's beam and the sparkles, from
-				// the back to the front.
+				// The sprites draw themselves as a spiral (rebuildSprites).
+				// What is left is the beam it winds round, the other cell's
+				// beam and the sparkles, from the back to the front. The
+				// object's own light stays on the cell and fades, out on the
+				// one and in on the other.
+				const TeleportSpiral spiral(shownTeleporting);
+				const Vec2i corner = getDrawnPositionInPixels();
+				const Vec2f from = static_cast<Vec2f>(teleportingFrom * 16 - corner);
+				const Vec2f to = static_cast<Vec2f>(teleportingTo * 16 - corner);
+
+				// Where the target was taken the object is on its way back,
+				// and nothing comes down there any more. Only then: the flag
+				// stands through the next try as well.
+				const bool failed = teleporting < 0.0f && teleportFailed;
+				float toAlpha = realColor.a;
+				if(failed) toAlpha *= spiral.getFailedBeam();
+				if(teleportingTo == teleportingFrom) toAlpha = 0.0f;
+
 				if(spiralling)
 				{
-					const TeleportSpiral spiral(shownTeleporting);
 					spiral.renderSparkles(level.getParticlesTexture(), realColor.a, false);
 					sprites.setCoils(Sprites::COILS_BEHIND);
 					onRender(layer, realColor);
-					const Vec2i corner = getDrawnPositionInPixels();
-					spiral.renderBeam(static_cast<Vec2f>(teleportingFrom * 16 - corner), realColor.a);
-					if(teleportingTo != teleportingFrom) spiral.renderBeam(static_cast<Vec2f>(teleportingTo * 16 - corner), realColor.a);
+					spiral.renderBeam(from, realColor.a);
+					spiral.renderBeam(to, toAlpha);
 					sprites.setCoils(Sprites::COILS_BEFORE);
+				}
+				else if(layer == RL_LIGHT)
+				{
+					const float jitter = 0.95f + 0.05f * glowJitter;
+					spiral.renderBeamLight(from, jitter * realColor.a);
+					spiral.renderBeamLight(to, jitter * toAlpha);
+
+					// for the sparks that fly from the target
+					if(failed) level.renderShine(jitter * spiral.getFailedShine(), 1.0f, to);
+					level.setShineScale(spiral.getShine());
+				}
+				else if(layer == RL_SPARKLE)
+				{
+					spiral.renderSparkles(level.getParticlesTexture(), realColor.a, false);
+					spiral.renderSparkles(level.getParticlesTexture(), realColor.a, true);
 				}
 			}
 			else if(shownFalling > 0.0f)
@@ -230,6 +257,7 @@ void Object::render(RenderLayer layer,
 
 	onRender(layer, realColor);
 	sprites.setCoils(Sprites::COILS_ALL);
+	level.setShineScale(1.0f);
 
 	// The flash: the sprites once more, additively. The sprite colour cannot
 	// carry it, since five of the seven switches are already white and the
@@ -1316,6 +1344,11 @@ void Object::teleportTo(const Vec2i& position)
 	teleporting = 0.02f;
 	teleportingFrom = this->position;
 	teleportingTo = position;
+
+	// The beams and the sparkles shine in night vision, whether or not the
+	// class's own mask names these layers. As in flash(), the bits are never
+	// removed.
+	renderLayers |= RL_LIGHT | RL_SPARKLE;
 
 	// Or a player still followed from this cell would take it from where it
 	// comes out (takeFromPasser).
