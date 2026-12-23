@@ -1,8 +1,7 @@
 """The laboratory skin's tileset.png, drawn tile by tile in blocks_01's
 layout, so tileset.xml is blocks_01's unchanged.
     make_tileset.py [<tileset.png out>]
-Without an argument it writes the tileset.png beside this script. It reads
-blocks_01's tileset.png for the wear on the destroyable walls.
+Without an argument it writes the tileset.png beside this script.
 
 The noise comes from numpy's Generator with fixed seeds, and numpy does not
 promise that a Generator draws the same numbers in every version. So before
@@ -12,8 +11,6 @@ import os
 import sys
 import numpy as np
 from PIL import Image
-
-here = os.path.dirname(os.path.abspath(__file__))
 
 T = 16
 SS = 4  # supersampling for shapes
@@ -310,29 +307,45 @@ def lead_bricks():
     return np.clip(t, 0, 1)
 
 
-# How whole each pixel of a destroyable wall still is: the alpha of blocks_01's
-# broken brick n. blocks_02 and blocks_03 wear their walls with the same shape,
-# so a player knows it from there.
-WEAR = np.array(Image.open(os.path.join(here, '..', 'blocks_01', 'tileset.png'))
-                .convert('RGBA'))[0:T, 48:48 + T, 3:] / 255.0
+# The cracks ('#') through a destroyable wall. They meet across the tile's
+# edges, so a group of such walls breaks into one heap of lumps.
+CRACKS = np.array([list(row) for row in (
+    ".#......#...##..",
+    "..#....##.##....",
+    "..#########.....",
+    ".#.....###......",
+    "#......####.....",
+    "#......#...##...",
+    ".......#.....###",
+    "..............##",
+    "......#........#",
+    "......#........#",
+    "...#####......##",
+    "###.....########",
+    "#.......##......",
+    "#.......#.......",
+    "#.......#......#",
+    "##......#.....##")]) == '#'
 
 
-def worn(rgb, painted):
-    """The destroyable version of a wall: the same picture, with the floor
-    coming through where it is worn. painted is the share of that floor which
-    is painted in as vinyl instead of being left transparent. A dark wall
-    needs it, because on the dark blue zone nothing would show through it."""
-    a = 1 - (1 - painted) * (1 - WEAR)
-    mixed = rgb * WEAR + VINYL * painted * (1 - WEAR)
-    return rgba(np.where(a > 0, mixed / np.maximum(a, 1e-9), rgb), a[..., 0])
+def cracked(rgb):
+    """The destroyable version of a wall: the same picture broken into lumps,
+    each lit at its top left, with some of the floor showing in the cracks."""
+    after = np.roll(CRACKS, 1, 0) | np.roll(CRACKS, 1, 1)
+    before = np.roll(CRACKS, -1, 0) | np.roll(CRACKS, -1, 1)
+    t = rgb.copy()
+    t[~CRACKS & before & ~after] *= 0.72
+    t[~CRACKS & after] = t[~CRACKS & after] * 1.35 + 0.06
+    t[CRACKS] *= 0.25
+    return rgba(np.clip(t, 0, 1), np.where(CRACKS, 0.6, 1.0))
 
 
 WHITE = white_tiles()
 LEAD = lead_bricks()
 put(16, 0, rgba(WHITE))
-put(48, 0, worn(WHITE, 0.5))
+put(48, 0, cracked(WHITE))
 put(0, 64, rgba(LEAD))
-put(16, 64, worn(LEAD, 0.75))
+put(16, 64, cracked(LEAD))
 
 
 def steel_block():
@@ -377,7 +390,7 @@ def riveted_plate():
 
 PLATE = riveted_plate()
 put(0, 80, rgba(PLATE))
-put(16, 80, worn(PLATE, 0))
+put(16, 80, cracked(PLATE))
 
 
 def instrument_panel():
@@ -676,8 +689,9 @@ def flask():
 
 put(64, 96, fan())
 put(16, 112, flask())
-put(96, 112, worn(V[..., :3], 0.65))
+put(96, 112, cracked(V[..., :3]))
 
 out = np.clip(out, 0, 1)
 img = Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGBA')
+here = os.path.dirname(os.path.abspath(__file__))
 img.save(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, 'tileset.png'))
