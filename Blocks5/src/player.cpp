@@ -26,7 +26,7 @@ Player::Player(Level& level,
 	destroyTime = 1;
 	burstSound = "player_burst.ogg";
 
-	interpolation = 0.3f;
+	interpolation = 0.3;
 	// three characters; the level file may say anything
 	this->character = character % 3;
 	this->active = false;
@@ -311,7 +311,7 @@ bool Player::move(const Vec2i& dir,
 	if(!simulate && moved) return false;
 	if(!level.isValidPosition(position + dir)) return false;
 
-	if(!simulate) interpolation = 0.3f;
+	if(!simulate) interpolation = 0.3;
 
 	int tileType = 0;
 	if(level.isFreeAt(position + dir, &tileType))
@@ -347,7 +347,7 @@ bool Player::move(const Vec2i& dir,
 						if(!deadlyWeight)
 						{
 							push = 5;
-							interpolation = 0.25f;
+							interpolation = 0.25;
 						}
 
 						return true;
@@ -395,7 +395,7 @@ bool Player::move(const Vec2i& dir,
 							lastMoveDir = dir;
 							level.hashObject(this);
 							push = 5;
-							interpolation = 0.25f;
+							interpolation = 0.25;
 							return true;
 						}
 						else slideDir = -2;

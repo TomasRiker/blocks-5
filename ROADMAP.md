@@ -1884,6 +1884,11 @@ two differ for 41% of corners but by at most 0.000488 px, so 0.89% survive the
 It is four calls a quad in the renderer's hottest arithmetic, so the exactness
 is not worth buying (`rendering.md`).
 
+**A few values went back to `double` later**: `Object::shownPosition` with its
+`interpolation`, and `Cannon::shownDir`. Their last bit decides something in the
+logic, and in `float` some levels ran a tick differently from 1.1.2
+(`objects.md`).
+
 
 58. A collected item should go to the character, not just fade - **DONE**
 --------------------------------------------------------------------------

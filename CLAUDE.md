@@ -157,6 +157,9 @@ browser they are core and the header `#define`s them through.
   since nothing outside the renderer can reach GL to ask, and the browser build links against plain WebGL
   with no emulation, so one that slipped in would be an undefined symbol there rather than a black screen
   (`rendering.md`, `web.md`).
+- **The logic keeps the timing of 1.1.2, to the tick**, because levels and the machines in them are built
+  on it: a cleanup must not change what a tick does, not even by a rounding, so what is `double` there
+  stays `double` (`objects.md`).
 - **Nothing in a render path draws a random number**; per-tick jitter comes from `frameBegin()` and
   `Level::update()`, so a frame stays reproducible from a seed (`objects.md`).
 - **Anything that reads the rendered frame binds the FBO itself** (`rendering.md`).

@@ -107,7 +107,7 @@ public:
 	void warpTo(const Vec2i& position);
 	void teleportTo(const Vec2i& position);
 	bool hasMoved() const;
-	const Vec2f& getRealShownPosition() const;
+	const Vec2d& getRealShownPosition() const;
 	Vec2i getShownPosition() const;
 	Vec2i getShownPositionInPixels() const;
 
@@ -238,7 +238,15 @@ protected:
 	Level& level;
 	std::string type;
 	Vec2i position;
-	Vec2f shownPosition;
+	// In double, and so is the share of the way it closes per tick
+	// (interpolation), where everything that is only drawn is in float. The
+	// easing never quite arrives, and the tiny rest decides which of two
+	// objects in a row is walked first (Level::sortObjects) - and with it the
+	// tick at which a mirror on an elevator moves its beam or an enemy sees
+	// Bob. Levels and the machines built in them are timed to the tick, and to
+	// the rest that a double leaves: a float leaves another one in rows 3, 6,
+	// 12 and 24.
+	Vec2d shownPosition;
 
 	Glide glide;
 	uint flags;
@@ -257,12 +265,12 @@ protected:
 	// (Object::takeFromPasser). passerCell is a hotel save's way of naming
 	// him, since a UID does not outlive one: -1 when nobody is to be found.
 	uint passerUID;
-	float passerDistSq;
+	double passerDistSq;
 	Vec2i passerCell;
 	float newDeathCountDown;
 	float newDeathSpeed;
 	int newDeathTime;
-	float interpolation;
+	double interpolation;
 	std::string collisionSound;
 	bool moved;
 	Vec2i lastMoveDir;

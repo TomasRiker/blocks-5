@@ -365,9 +365,9 @@ on the wall clock, which nothing resets: its flicker reduces the millisecond clo
 it becomes a float, since its fastest term is the one a float second stops resolving first, and its
 scan-line crawl is the one value kept, moved by each present's share of the clock, because its slope
 follows a slider and slope times clock would throw the lines about whenever the slider moved. With those
-in place and the wall clock an integer, **`double` is gone from the game's own arithmetic** — the two
-left in the tree are `EM_ASM_DOUBLE` and the lookahead beside it, where a JavaScript number is an IEEE
-double and nothing else will do.
+in place and the wall clock an integer, **`double` is gone from everything that is drawn** — what is left
+in the tree is `EM_ASM_DOUBLE` and the lookahead beside it, where a JavaScript number is an IEEE
+double and nothing else will do, and the few values whose last bit the game's logic reads (`objects.md`).
 
 ## The atlas
 

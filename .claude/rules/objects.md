@@ -26,6 +26,20 @@ in, sorted here again so that a tick walks the same order whether or not a frame
 last one) → `frameBegin()` on all → `update()` on all → `Electronics::updateAll()` → particle systems →
 AI-trace decay → exit check.
 
+**The logic keeps the timing of 1.1.2, to the tick.** Levels are built on it, the campaign's and the
+players' own, and a machine that runs by itself has to go on running as it does there. What looks like
+harmless rounding is part of that. The eased `shownPosition` never quite arrives, and the tiny rest it
+leaves decides which of two objects in a row is walked first, so it moves a beam or a glance by a tick. A
+cannon fires once its barrel is within 0.1 of its aim, which a quarter turn reaches after exactly 30 steps
+of 0.03, give or take the rounding. So `Object::shownPosition` and its `interpolation`, and
+`Cannon::shownDir`, are `double` where everything else is `float`, and have to stay that. The fades and
+counters in `float` have been counted through and end on the tick they always did, the teleport because it
+is tested half a step early. What differs from 1.1.2 does so on purpose: an item Bob passes on a quick turn
+is his (`takeFromPasser`), the devil's four ways are equally likely, and a hotel save keeps a lit fuse, a
+cannon's aim and reload, and where everything was on its way to its cell. An insect turning right round
+stands exactly between the two ways, so there too the rounding decides, but `Enemy::shownDir` is `float`
+all the same: the insect draws every step at random, and no level can count on its turns.
+
 **Drawing from an `onRender` goes through the renderer**, and `.claude/rules/rendering.md` has the whole
 of it. The short form: a sprite drawn with `Engine::renderSprite` is queued, not drawn, and so is a
 `Renderer::inst().line()`, `polyline()`, `point()`, `rect()`, `quad()` or `triangles()`, which is what a
