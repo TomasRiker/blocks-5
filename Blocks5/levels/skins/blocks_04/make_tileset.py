@@ -102,30 +102,33 @@ def bevel(rgb, width=2, light=0.22, dark=0.28, outline=True):
 
 
 # ---------------------------------------------------------------- floors
+#
+# Whatever stands out in a floor tile comes round again in every cell, and on a
+# big floor that shows long before the seams do. So the noise stays faint.
 
 def floor_vinyl():
     c = col(146, 160, 156)
     t = fill(c)
-    t += 0.018 * noise(1, 2.0)[..., None]
-    t += 0.045 * speckle(2, 0.10)[..., None]
-    t += 0.025 * speckle(3, 0.08)[..., None] * col(0.6, 1.0, 1.0)
+    t += 0.005 * noise(1, 2.0)[..., None]
+    t += 0.027 * speckle(2, 0.10)[..., None]
+    t += 0.015 * speckle(3, 0.08)[..., None] * col(0.6, 1.0, 1.0)
     # the floor tile's own seam
-    t[0, :] += 0.035
-    t[:, 0] += 0.035
-    t[T - 1, :] -= 0.06
-    t[:, T - 1] -= 0.06
+    t[0, :] += 0.028
+    t[:, 0] += 0.028
+    t[T - 1, :] -= 0.048
+    t[:, T - 1] -= 0.048
     return t
 
 
 def floor_zone():
     c = col(84, 102, 116)
     t = fill(c)
-    t += 0.02 * noise(11, 2.5)[..., None]
-    t += 0.03 * speckle(12, 0.12)[..., None]
-    t[0, :] += 0.03
-    t[:, 0] += 0.03
-    t[T - 1, :] -= 0.05
-    t[:, T - 1] -= 0.05
+    t += 0.006 * noise(11, 2.5)[..., None]
+    t += 0.018 * speckle(12, 0.12)[..., None]
+    t[0, :] += 0.024
+    t[:, 0] += 0.024
+    t[T - 1, :] -= 0.04
+    t[:, T - 1] -= 0.04
     return t
 
 
@@ -147,10 +150,10 @@ def floor_tread():
                 t[py % T, px % T] += 0.15 if k == 1 else 0.09
             for px, py in sh:
                 t[py % T, px % T] -= 0.10
-    t[0, :] += 0.025
-    t[:, 0] += 0.025
-    t[T - 1, :] -= 0.06
-    t[:, T - 1] -= 0.06
+    t[0, :] += 0.02
+    t[:, 0] += 0.02
+    t[T - 1, :] -= 0.048
+    t[:, T - 1] -= 0.048
     return t
 
 
@@ -169,17 +172,24 @@ def floor_grating():
     t[(ly == 3) & (lx >= 1) & (lx <= 2)] += 0.05
     t[(lx == 3) & (ly >= 1) & (ly <= 2)] += 0.04
     t += (0.03 * noise(32, 2.5) * h)[..., None]
-    t[0, :] += 0.03
-    t[:, 0] += 0.03
-    t[T - 1, :] -= 0.05
-    t[:, T - 1] -= 0.05
+    t[0, :] += 0.024
+    t[:, 0] += 0.024
+    t[T - 1, :] -= 0.04
+    t[:, T - 1] -= 0.04
     return t
 
 
-VINYL = floor_vinyl()
-ZONE = floor_zone()
-TREAD = floor_tread()
-GRATING = floor_grating()
+def half_tile_off(t):
+    """The floor moved by half a tile both ways, so its seams cross in the
+    middle of a cell. It then runs on under the walls and the objects, where
+    seams along the cells' edges make a big floor look like a grid."""
+    return np.roll(t, (T // 2, T // 2), (0, 1))
+
+
+VINYL = half_tile_off(floor_vinyl())
+ZONE = half_tile_off(floor_zone())
+TREAD = half_tile_off(floor_tread())
+GRATING = half_tile_off(floor_grating())
 
 put(32, 0, rgba(VINYL))
 put(96, 0, rgba(TREAD))
