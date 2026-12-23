@@ -30,7 +30,7 @@ static const Vec2f STAR_CENTER(320.0f, 214.0f);
 // The parts of the logo in the order they are drawn: where each lies in
 // logo.png and its size, where its top left corner comes to rest on the
 // screen, and how long after the blast it comes out. The jingle strikes every
-// 100 ms, and the parts keep to that.
+// 100 ms, and the parts come at twice that pace.
 struct LogoPart
 {
 	Vec2i positionOnTexture;
@@ -42,13 +42,13 @@ struct LogoPart
 static const LogoPart LOGO_PARTS[GS_Loading::NUM_LOGO_PARTS] =
 {
 	{Vec2i(  2,   2), Vec2i(322,  52), Vec2i(159,  33),   0},   // Scherfgen-Software
-	{Vec2i(181,  58), Vec2i(113, 112), Vec2i( 69, 138), 100},   // B
-	{Vec2i(296,  58), Vec2i(108, 108), Vec2i(149, 101), 200},   // L
-	{Vec2i(407, 174), Vec2i(103, 102), Vec2i(231,  85), 300},   // O
-	{Vec2i(407,  58), Vec2i(102, 102), Vec2i(311,  85), 400},   // C
-	{Vec2i(297, 174), Vec2i(107, 108), Vec2i(388, 101), 500},   // K
-	{Vec2i(181, 174), Vec2i(114, 112), Vec2i(462, 138), 600},   // S
-	{Vec2i(  2,  58), Vec2i(175, 220), Vec2i(237, 189), 800}    // 5
+	{Vec2i(181,  58), Vec2i(113, 112), Vec2i( 69, 138),  50},   // B
+	{Vec2i(296,  58), Vec2i(108, 108), Vec2i(149, 101), 100},   // L
+	{Vec2i(407, 174), Vec2i(103, 102), Vec2i(231,  85), 150},   // O
+	{Vec2i(407,  58), Vec2i(102, 102), Vec2i(311,  85), 200},   // C
+	{Vec2i(297, 174), Vec2i(107, 108), Vec2i(388, 101), 250},   // K
+	{Vec2i(181, 174), Vec2i(114, 112), Vec2i(462, 138), 300},   // S
+	{Vec2i(  2,  58), Vec2i(175, 220), Vec2i(237, 189), 350}    // 5
 };
 
 // The spring that throws a part out of the bomb: it shoots 15 percent past its
