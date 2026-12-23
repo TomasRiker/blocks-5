@@ -307,78 +307,51 @@ def lead_bricks():
     return np.clip(t, 0, 1)
 
 
-# What is left of the lead bricks in their destroyable version: '.' whole,
-# '#' a crack, 'o' a crumb, ' ' gone. The gaps follow the joints and differ from
-# course to course, because at this size a round hole with cracks running out of
-# it reads as one of the game's insects, and a symmetrical one as a face.
-LEAD_DAMAGE = [
-    "  ........      ",
-    "   ......       ",
-    "  .......       ",
-    ".........       ",
-    ".....#...       ",
-    "....##.....     ",
-    "....#......  oo ",
-    "....#...........",
-    "       .........",
-    "       .........",
-    "       ......#..",
-    "       .....##..",
-    "       .....#...",
-    "       ........ ",
-    " oo o  .......  ",
-    "..............  "]
+# The cracks ('#') through a destroyable wall. They meet across the tile's
+# edges, so a group of such walls breaks into one heap of lumps.
+CRACKS = np.array([list(row) for row in (
+    ".#......#...##..",
+    "..#....##.##....",
+    "..#########.....",
+    ".#.....###......",
+    "#......####.....",
+    "#......#...##...",
+    ".......#.....###",
+    "..............##",
+    "......#........#",
+    "......#........#",
+    "...#####......##",
+    "###.....########",
+    "#.......##......",
+    "#.......#.......",
+    "#.......#......#",
+    "##......#.....##")]) == '#'
 
 
-def broken(rgb, damage):
-    """A wall with the bits knocked out that damage, 16 rows of 16, says."""
-    m = np.array([list(row) for row in damage])
-    crumb = m == 'o'
-    hole = (m == ' ') | crumb
-    above, left = np.roll(hole, 1, 0), np.roll(hole, 1, 1)
-    below, right = np.roll(hole, -1, 0), np.roll(hole, -1, 1)
-    # a broken edge is dark on the side away from the light, bright towards it
-    away = ~hole & (below | right)
-    towards = ~hole & ~away & (above | left)
+def cracked(rgb, soft=False):
+    """The destroyable version of a wall: the same picture broken into lumps,
+    each lit at its top left, with some of the floor showing in the cracks.
+    soft is for a wall without joints or rivets of its own, which deep cracks
+    would turn into a different wall. Its cracks go only partway through."""
+    if soft:
+        dark, lit, add, shade, solid = 0.58, 1.10, 0.025, 0.94, 1.0
+    else:
+        dark, lit, add, shade, solid = 0.25, 1.35, 0.06, 0.72, 0.6
+    after = np.roll(CRACKS, 1, 0) | np.roll(CRACKS, 1, 1)
+    before = np.roll(CRACKS, -1, 0) | np.roll(CRACKS, -1, 1)
     t = rgb.copy()
-    t[away] *= 0.60
-    t[towards] += 0.24
-    t[m == '#'] *= 0.42
-    t = rgba(np.clip(t, 0, 1))
-    crumbs = t[crumb] * [0.9, 0.9, 0.9, 1]
-    t[hole] = 0
-    # what still stands above or left of a gap throws its shadow into it
-    t[hole & (~above | ~left)] = [0.05, 0.06, 0.07, 0.32]
-    t[crumb] = crumbs
-    return t
-
-
-def crumble(rgb, seed, holes=0.28):
-    """The destroyable version: cracks and missing chunks, crumbly at the
-    edges like the shipped skins' broken walls."""
-    r = np.random.default_rng(seed)
-    n = noise(seed, 1.3) + 0.30 * r.standard_normal((T, T))
-    thr = np.quantile(n, holes)
-    a = np.clip((n - thr) * 3.0, 0, 1)
-    a[a < 0.35] = 0
-    t = rgb.copy()
-    # darker towards the holes, as broken edges
-    t *= (0.62 + 0.38 * np.clip((n - thr) * 1.5, 0, 1))[..., None]
-    for _ in range(3):
-        px, py = r.integers(2, 14, 2)
-        for _ in range(8):
-            t[py % T, px % T] *= 0.5
-            px += r.integers(-1, 2)
-            py += r.integers(0, 2)
-    return rgba(t, a)
+    t[~CRACKS & before & ~after] *= shade
+    t[~CRACKS & after] = t[~CRACKS & after] * lit + add
+    t[CRACKS] *= dark
+    return rgba(np.clip(t, 0, 1), np.where(CRACKS, solid, 1.0))
 
 
 WHITE = white_tiles()
 LEAD = lead_bricks()
 put(16, 0, rgba(WHITE))
-put(48, 0, crumble(WHITE, 81))
+put(48, 0, cracked(WHITE))
 put(0, 64, rgba(LEAD))
-put(16, 64, broken(LEAD, LEAD_DAMAGE))
+put(16, 64, cracked(LEAD))
 
 
 def steel_block():
@@ -406,12 +379,12 @@ put(0, 0, rgba(steel_block()))
 put(64, 0, rgba(polished_block()))
 
 
-def riveted_plate(seed=121, damaged=False):
+def riveted_plate():
     c = col(104, 124, 144)
     t = fill(c)
     x, y = np.mgrid[0:T, 0:T][::-1]
     t += (0.05 - 0.006 * (x + y))[..., None]
-    t += 0.018 * noise(seed, 0.8)[..., None]
+    t += 0.018 * noise(121, 0.8)[..., None]
     t = bevel(t, width=1, light=0.14, dark=0.18)
     for rx, ry in [(3, 3), (12, 3), (3, 12), (12, 12)]:
         t[ry, rx] += 0.22
@@ -423,19 +396,7 @@ def riveted_plate(seed=121, damaged=False):
 
 PLATE = riveted_plate()
 put(0, 80, rgba(PLATE))
-
-
-def damaged_plate():
-    t = riveted_plate(131)
-    n = noise(132, 1.4)
-    rust = col(150, 84, 44)
-    m = np.clip(n - 0.2, 0, 1)[..., None]
-    t = t * (1 - 0.7 * m) + rust * 0.7 * m
-    a = crumble(t, 133, 0.26)
-    return a
-
-
-put(16, 80, damaged_plate())
+put(16, 80, cracked(PLATE))
 
 
 def instrument_panel():
@@ -606,7 +567,7 @@ def sd_quarter(x, y, cx, cy, sx, sy):
 
 
 def bench_canvas(sd=sd_bench):
-    """The 3x3 bench, 48x48: a black epoxy top on the region sd <= 0,
+    """The 3x3 bench, 48x48: a dark concrete top on the region sd <= 0,
     with a narrow lit rim."""
     n = 48
     x, y = np.mgrid[0:n * SS, 0:n * SS][::-1]
@@ -629,6 +590,29 @@ def bench_canvas(sd=sd_bench):
 
 BRGB, BA = bench_canvas()
 top_tex = 0.022 * noise(151, 1.4)[..., None] + 0.03 * speckle(152, 0.10)[..., None]
+# The concrete's pores, 'O' deep and 'o' shallow, each catching the light on
+# the pixel at its bottom right. Placed by hand, spread evenly over the tile, so
+# that no cluster gives the 16-pixel repeat away on a large surface.
+PORES = np.array([list(row) for row in (
+    "...o........o...",
+    ".O....o.........",
+    "..........O...o.",
+    "....OO..........",
+    ".o..O......o....",
+    "........o.....O.",
+    "..o..........OO.",
+    "......O.........",
+    "O.........o.....",
+    "....o.......o...",
+    ".........OO.....",
+    ".o....o...O...o.",
+    "...O............",
+    ".......o....O...",
+    "..o.......o.....",
+    ".....O.......o..")])
+pores = np.where(PORES == 'O', 0.09, np.where(PORES == 'o', 0.05, 0.0))
+glints = np.where(PORES == '.', 0.5 * np.roll(pores, (1, 1), (0, 1)), 0.0)
+top_tex += (glints - pores)[..., None]
 bench_ids = {'P': (0, 0), 'Q': (1, 0), 'R': (2, 0),
              'U': (0, 1), 'V': (1, 1), 'W': (2, 1),
              'Z': (0, 2), 'i': (1, 2), 'j': (2, 2)}
@@ -734,7 +718,7 @@ def flask():
 
 put(64, 96, fan())
 put(16, 112, flask())
-put(96, 112, crumble(V[..., :3], 161, 0.30))
+put(96, 112, cracked(V[..., :3], soft=True))
 
 out = np.clip(out, 0, 1)
 img = Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGBA')

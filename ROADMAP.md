@@ -2418,6 +2418,10 @@ rock in the ice, the violet, the olive corner of `blocks_03`'s `M`, its flat
 white ice and the salmon bricks with white mortar, so these cells go over the
 same way.
 
+So do two destroyable walls of `blocks_01` and `blocks_02`, `G` at (16, 80) and
+`k` at (96, 112), which carry cracks in `tileset.png` alone. An export from a PSD
+makes them look like the solid `F` and `V` again.
+
 
 68. Record each level's solve time and show it in the level selection
 ---------------------------------------------------------------------
