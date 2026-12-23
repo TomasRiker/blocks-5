@@ -50,6 +50,7 @@ private:
 	Texture* p_sprites;
 	ParticleSystem* p_particleSystem;       // 0 where the intro falls away
 	ParticleSystem* p_fireParticleSystem;   // drawn additively, as a level's
+	ParticleSystem* p_glowParticleSystem;   // the same, but over the others
 	int time;
 	int load;
 	bool soundPlayed;

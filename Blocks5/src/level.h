@@ -330,7 +330,7 @@ private:
 	Exit* p_exit;
 	ParticleSystem* p_particleSystem;
 	ParticleSystem* p_fireParticleSystem;
-	ParticleSystem* p_glowParticleSystem;	// additive like the fire, but drawn over the others
+	ParticleSystem* p_glowParticleSystem;	// additive like the fire, but drawn over the others, and a light in night vision
 	ParticleSystem* p_rainParticleSystem;
 	Texture* p_particleSprites;
 	uint numDiamondsNeeded;
