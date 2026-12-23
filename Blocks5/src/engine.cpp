@@ -32,6 +32,7 @@ static EM_BOOL engineFullScreenHotkey(int, const EmscriptenKeyboardEvent*, void*
 #include "texture.h"
 #include "textureatlas.h"
 #include "sprite.h"
+#include "teleportspiral.h"
 #include "font.h"
 #include "sound.h"
 #include "streamedsound.h"
@@ -3279,6 +3280,12 @@ void Engine::renderSprite(Texture* p_sprite,
 void Engine::renderSprites(const Sprites& sprites,
 						   const Vec4f& color)
 {
+	if(sprites.getTeleporting() != 0.0f)
+	{
+		TeleportSpiral(sprites.getTeleporting()).renderSprites(sprites, color);
+		return;
+	}
+
 	const int numSprites = sprites.getCount();
 	for(int i = 0; i < numSprites; i++)
 	{

@@ -68,6 +68,8 @@ Sprites::Sprites()
 {
 	numSprites = 0;
 	p_texture = 0;
+	teleporting = 0.0f;
+	coils = COILS_ALL;
 }
 
 void Sprites::clear()
@@ -112,6 +114,26 @@ void Sprites::setTexture(Texture* p_texture)
 Texture* Sprites::getTexture() const
 {
 	return p_texture;
+}
+
+void Sprites::setTeleporting(float teleporting)
+{
+	this->teleporting = teleporting;
+}
+
+float Sprites::getTeleporting() const
+{
+	return teleporting;
+}
+
+void Sprites::setCoils(uint coils)
+{
+	this->coils = coils;
+}
+
+uint Sprites::getCoils() const
+{
+	return coils;
 }
 
 void Sprites::getFootprint(Vec2i* p_minOut,

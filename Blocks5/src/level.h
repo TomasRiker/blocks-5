@@ -140,7 +140,12 @@ public:
 	void setTileSet(TileSet* p_tileSet);
 	ParticleSystem* getParticleSystem();
 	ParticleSystem* getFireParticleSystem();
+
+	// drawn right on the floor, under whatever stands there
+	ParticleSystem* getRainParticleSystem();
+
 	Texture* getSpritesTexture();
+	Texture* getParticlesTexture();
 	// While the back of the lava is drawn from its second bake.
 	bool isSecondLavaBake() const;
 	Texture* getBackground();

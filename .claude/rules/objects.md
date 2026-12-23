@@ -2,7 +2,7 @@
 paths:
   - "Blocks5/src/{level,object,stdobject,presets,electronics,pin,particlesystem,player,gamestate,crossfade}.{cpp,h}"
   - "Blocks5/src/{e_,gs_,cf_}*.{cpp,h}"
-  - "Blocks5/src/{activatorblock,arrow,barrage,barrage2,barrage2panel,barrageswitch,bomb,cannon,cannonpanel,cannonswitch,conveyorbelt,damage,diamondmachine,electricitypanel,electricityswitch,elevator,enemy,exit,eye,fire,hint,hotel,laser,lava,lightbarriersender,lightning,lightpanel,lightswitch,magnet,mirror,panel,projectile,rail,teleporter,toxicgas,toxicwaste}.{cpp,h}"
+  - "Blocks5/src/{activatorblock,arrow,barrage,barrage2,barrage2panel,barrageswitch,bomb,cannon,cannonpanel,cannonswitch,conveyorbelt,damage,diamondmachine,electricitypanel,electricityswitch,elevator,enemy,exit,eye,fire,hint,hotel,laser,lava,lightbarriersender,lightning,lightpanel,lightswitch,magnet,mirror,panel,projectile,rail,teleporter,teleportspiral,toxicgas,toxicwaste}.{cpp,h}"
   - "Blocks5/data/cat*.xml"
   - "Blocks5/data/level_*.xml"
   - "Blocks5/levels/*.xml"
@@ -127,6 +127,17 @@ is how far along the flight is and nothing new is counted. It is **a transform i
 alone** and moves no position, not even the shown one — the item was taken the moment `onCollect`
 returned and the cell is free, so none of this is visible to anything that decides anything.
 `COLLECT_EASE`, `COLLECT_SHRINK` and `COLLECT_SPIN` at the top of `object.cpp` are the three numbers.
+
+**A teleported object is drawn as a spiral, and that is no transform but a mesh.** `rebuildSprites()` notes
+`getShownTeleporting()` on the object's `Sprites`, and `Engine::renderSprites` hands any that carry one to
+`TeleportSpiral`, so every picture an object puts up, Bob's gas mask, the flash and the shadow included, winds
+without a subclass knowing of it. `Object::render` adds a beam of light on both cells and the sparkles. The
+beam stands inside the spiral, so `onRender` runs twice in that one pass, for the coils behind it and for
+those before it (`Sprites::setCoils`), which an `onRender` that draws more than its sprites on `RL_MAIN` would
+show twice. The object's light stays on its cell, and the beam gives none. Everything about it follows from
+`teleporting` alone, which only `Object::update` moves, and an arrival is the departure backwards except that
+it winds the other way: that is what keeps it turning clockwise from above, like the pad's swirl. The look is
+the constants at the top of `teleportspiral.cpp`.
 
 Two things it has to get right. The target is read **every tick** rather than snapshotted, because the
 player walks on during those ten ticks and an item aimed at where they were drifts off behind them — and

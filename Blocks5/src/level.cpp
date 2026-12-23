@@ -2121,6 +2121,16 @@ ParticleSystem* Level::getFireParticleSystem()
 	return p_fireParticleSystem;
 }
 
+ParticleSystem* Level::getRainParticleSystem()
+{
+	return p_rainParticleSystem;
+}
+
+Texture* Level::getParticlesTexture()
+{
+	return p_particleSprites;
+}
+
 Texture* Level::getSpritesTexture()
 {
 	return p_sprites;
