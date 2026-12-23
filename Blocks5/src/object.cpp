@@ -177,8 +177,9 @@ void Object::render(RenderLayer layer,
 				// The sprites draw themselves as a spiral (rebuildSprites).
 				// What is left is the beam it winds round, the other cell's
 				// beam, the dust in both and the sparkles, from the back to
-				// the front. The object's own light stays on the cell and
-				// fades, out on the one and in on the other.
+				// the front, and under it all the swirl on the floor. The
+				// object's own light stays on the cell and fades, out on the
+				// one and in on the other.
 				const TeleportSpiral spiral(shownTeleporting, teleportFailed);
 				const Vec2i corner = getDrawnPositionInPixels();
 				const Vec2f from = static_cast<Vec2f>(teleportingFrom * 16 - corner);
@@ -198,6 +199,7 @@ void Object::render(RenderLayer layer,
 					spiral.renderDust(TeleportSpiral::TARGET, to, toAlpha);
 					sprites.setCoils(Sprites::COILS_BEFORE);
 				}
+				else if(layer == RL_FLOOR) spiral.renderSwirl(realColor.a);
 				else if(layer == RL_LIGHT)
 				{
 					const float jitter = 0.95f + 0.05f * glowJitter;
@@ -211,6 +213,7 @@ void Object::render(RenderLayer layer,
 				}
 				else if(layer == RL_SPARKLE)
 				{
+					spiral.renderSwirl(realColor.a);
 					spiral.renderDust(TeleportSpiral::START, from, realColor.a);
 					spiral.renderDust(TeleportSpiral::TARGET, to, toAlpha);
 					spiral.renderSparkles(level.getParticlesTexture(), realColor.a, false);
@@ -515,37 +518,6 @@ void Object::update()
 
 	if(teleporting != 0.0f)
 	{
-		ParticleSystem* p_particleSystem = level.getParticleSystem();
-		ParticleSystem::Particle p;
-
-		float x;
-		if(teleporting > 0.0f) x = teleporting;
-		else x = teleporting + 1.0f;
-
-		// half a step before 0.5, for the reason given below
-		if(x < 0.49f)
-		{
-			float r = 7.0f + 15.0f * x;
-			Vec2f o(r * sinf(x * 18.0f), -r * cosf(x * 18.0f));
-
-			p.lifetime = 60;
-			p.damping = 0.9f;
-			p.gravity = 0.0f;
-			p.positionOnTexture = Vec2b(0, 0);
-			p.sizeOnTexture = Vec2b(16, 16);
-			p.position = getDrawnPositionInPixels() + Vec2i(8, 8) + o;
-			p.velocity = o * 0.01f;
-			p.color = Vec4f(0.1f, 0.1f, 1.0f, 0.6f);
-			p.deltaColor = Vec4f(2.0f, 1.0f, -2.0f, 0.4f) / p.lifetime;
-			p.rotation = random(0.0f, 10.0f);
-			p.deltaRotation = random(-0.1f, 0.1f);
-			p.size = random(0.5f, 0.75f);
-			p.deltaSize = -p.size / p.lifetime;
-
-			// Round the foot of the beam, which stands in the middle of it.
-			level.getRainParticleSystem()->addParticle(p);
-		}
-
 		// Teleport: up from 0 to 1, then from -1 back to 0, in steps of 0.02.
 		// Both ends are tested half a step early, because fifty of these steps
 		// in float add up to a hair less than 1, and waiting for the exact
@@ -572,8 +544,10 @@ void Object::update()
 					Engine::inst().playSound("teleport_failed.ogg", false, 0.0f, 100);
 
 					// glowing particles
+					ParticleSystem* const p_particleSystem = level.getParticleSystem();
 					for(int i = 0; i < 100; i++)
 					{
+						ParticleSystem::Particle p;
 						p.lifetime = 100;
 						p.damping = 0.9f;
 						p.gravity = 0.05f;
@@ -1354,10 +1328,10 @@ void Object::teleportTo(const Vec2i& position)
 	teleportingFrom = this->position;
 	teleportingTo = position;
 
-	// The beams and the sparkles shine in night vision, whether or not the
-	// class's own mask names these layers. As in flash(), the bits are never
-	// removed.
-	renderLayers |= RL_LIGHT | RL_SPARKLE;
+	// The swirl lies on the floor, and the beams and the sparkles shine in
+	// night vision, whether or not the class's own mask names these layers. As
+	// in flash(), the bits are never removed.
+	renderLayers |= RL_FLOOR | RL_LIGHT | RL_SPARKLE;
 
 	// Or a player still followed from this cell would take it from where it
 	// comes out (takeFromPasser).

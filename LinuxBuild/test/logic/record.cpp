@@ -161,17 +161,6 @@ static void lookAtLevel(void* p_level, State& state)
 		for(int x = 0; x < 40; x++) state["tile " + cellName(x, y)] = number(p_tiles[(25 + y) * 40 + x] & 0xFF);
 }
 
-// The sparks the teleports threw in the last tick. In 1.1.2 they share a list
-// with everything else that flies about, but only they turn from blue to yellow.
-static int countNewSparks(void* p_level)
-{
-	int n = 0;
-	void* const p_end = at<void*>(at<void*>(p_level, 0x2EC), 4);
-	for(void* p_node = at<void*>(p_end, 0); p_node != p_end; p_node = at<void*>(p_node, 0))
-		if(at<int>(p_node, 48) == 59 && at<float>(p_node, 68) > 0.0f && at<float>(p_node, 76) < 0.0f) n++;
-	return n;
-}
-
 static void addChanges(const std::string& of, const State& before, const State& now, std::vector<std::string>& changes)
 {
 	for(State::const_iterator i = now.begin(); i != now.end(); ++i)
@@ -203,7 +192,6 @@ static void record(const std::string& levelFilename, const std::string& keysFile
 	if(!load(p_level, filename)) { fprintf(p_log, "cannot load the level\n"); return; }
 	sortObjects(p_level);
 
-	int numSparks = 0;
 	std::map<u32, Sighting> before;
 	State levelBefore;
 	for(int tick = -1; tick < numTicks; tick++)
@@ -214,7 +202,6 @@ static void record(const std::string& levelFilename, const std::string& keysFile
 			tapped = taps[tick];
 			update(p_level);
 			sortObjects(p_level);
-			numSparks += countNewSparks(p_level);
 		}
 
 		std::map<u32, Sighting> now;
@@ -247,7 +234,7 @@ static void record(const std::string& levelFilename, const std::string& keysFile
 		before.swap(now);
 		levelBefore.swap(levelNow);
 	}
-	fprintf(p_log, "%d: end, %d sparks\n", numTicks, numSparks);
+	fprintf(p_log, "%d: end\n", numTicks);
 }
 
 // In the place of the loading screen's update: B5_RECORD names a list with four

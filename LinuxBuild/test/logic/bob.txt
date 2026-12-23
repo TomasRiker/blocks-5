@@ -390,4 +390,4 @@
 1690: Elevator 37,5>37,6
 1692: Block 34,19>34,20
 1693: Block 34,20 teleporting=1
-1700: end, 742 sparks
+1700: end

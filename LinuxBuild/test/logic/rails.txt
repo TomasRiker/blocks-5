@@ -86,4 +86,4 @@
 441: Box 11,2>12,2; Elevator 11,2>12,2; Elevator 18,18>18,17; Elevator 27,5 dir=3; Elevator 28,5>27,5; Elevator 5,5>6,5; Mirror 5,5>6,5; ShieldedBox 28,5>27,5
 444: Bomb 6,8>5,8; Diamond 2,8>3,8; Elevator 2,8>3,8; Elevator 24,2>23,2; Elevator 3,8 dir=1; Elevator 6,8>5,8; IceBox 24,2>23,2
 447: Box 26,2>25,2; Elevator 17,7>17,8; Elevator 26,2>25,2
-450: end, 0 sparks
+450: end

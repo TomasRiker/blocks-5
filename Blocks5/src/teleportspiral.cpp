@@ -54,14 +54,33 @@ namespace
 	// in pixels for the whole teleport, and the share of it they take to pick
 	// that up or to lose it. MOTE_SPREAD is how far from the middle they get,
 	// in widths of the beam, and MOTE_DRIFT how far up and down, in pixels.
-	// Each is a square of one pixel, which covers exactly one wherever it
-	// stands and so does not flicker as it moves.
 	const int NUM_MOTES = 36;
 	const float MOTE_LIFE = 0.45f;
 	const float MOTE_SPEED = 133.0f;
 	const float MOTE_TURN = 0.1f;
 	const float MOTE_SPREAD = 0.6f;
 	const float MOTE_DRIFT = 7.0f;
+
+	// The swirl of star dust on the floor: how many grains, and the shares of
+	// the way up over which each is seen and by which the last sets off. They
+	// come in from between SWIRL_NEAR and SWIRL_FAR pixels, in arms this wide
+	// (in radians), and turn round the beam SWIRL_WIND times on the way, while
+	// the arms themselves turn SWIRL_SPIN times in the whole teleport.
+	const int NUM_GRAINS = 320;
+	const float GRAIN_LIFE = 0.55f;
+	const float GRAIN_LAST = 0.45f;
+	const int SWIRL_ARMS = 2;
+	const float SWIRL_ARM = 1.1f;
+	const float SWIRL_NEAR = 24.0f;
+	const float SWIRL_FAR = 30.0f;
+	const float SWIRL_WIND = 1.1f;
+	const float SWIRL_SPIN = 1.6f;
+
+	// Where a grain is at its brightest and where it begins to fade, as shares
+	// of its way to the beam. The fade takes all of the rest, since a bright
+	// grain that goes out quickly is seen to vanish.
+	const float GRAIN_BRIGHT = 0.8f;
+	const float GRAIN_FADES = 0.6f;
 
 	// The share of the way back by which a target that was taken has lost the
 	// light of the sparks
@@ -78,6 +97,11 @@ namespace
 	// The two colours of the teleporter's picture
 	const Vec4f ORANGE(1.0f, 0.5f, 0.12f, 1.0f);
 	const Vec4f VIOLET(0.45f, 0.35f, 1.0f, 1.0f);
+
+	// The star dust's, far out, on the way in and where it is brightest
+	const Vec4f GRAIN_OUTSIDE(0.3f, 0.15f, 0.9f, 1.0f);
+	const Vec4f GRAIN_BETWEEN(0.75f, 0.55f, 1.0f, 1.0f);
+	const Vec4f GRAIN_INSIDE(1.0f, 0.95f, 0.9f, 1.0f);
 
 	// 0 at from, 1 at to, eased at both ends
 	float ease(float from, float to, float x)
@@ -119,6 +143,15 @@ namespace
 								  position + Vec2f(c - s, s + c), position + Vec2f(-c - s, c - s)};
 		const Vec2f uvs[4] = {texel, texel + Vec2f(16.0f, 0.0f), texel + Vec2f(16.0f, 16.0f), texel + Vec2f(0.0f, 16.0f)};
 		Renderer::inst().quad(RenderState(p_particles->ref(), BM_ADDITIVE), corners, uvs, color);
+	}
+
+	// A square of one pixel, which covers exactly one wherever it stands and so
+	// does not flicker as it moves, under the current blend
+	void renderGrain(const Vec2f& position, const Vec4f& color)
+	{
+		const Vec2f corners[4] = {position, position + Vec2f(1.0f, 0.0f), position + Vec2f(1.0f, 1.0f), position + Vec2f(0.0f, 1.0f)};
+		const Vec4f colors[4] = {color, color, color, color};
+		Renderer::inst().quad(corners, colors);
 	}
 
 	// An upright beam on the cell with this corner, under the current blend. It
@@ -387,11 +420,45 @@ void TeleportSpiral::renderDust(Cell cell,
 						(1.0f - height / BEAM_HEIGHT) * ease(-4.0f, 8.0f, height);
 		if(a <= 0.0f) continue;
 
-		const Vec2f p = corner + Vec2f(8.0f + MOTE_SPREAD * width * x, 8.0f - height);
-		const Vec2f corners[4] = {p, p + Vec2f(1.0f, 0.0f), p + Vec2f(1.0f, 1.0f), p + Vec2f(0.0f, 1.0f)};
-		const Vec4f color(1.0f, 0.95f, 0.85f, a);
-		const Vec4f colors[4] = {color, color, color, color};
-		renderer.quad(corners, colors);
+		renderGrain(corner + Vec2f(8.0f + MOTE_SPREAD * width * x, 8.0f - height), Vec4f(1.0f, 0.95f, 0.85f, a));
+	}
+	renderer.setBlend(blend);
+}
+
+void TeleportSpiral::renderSwirl(float alpha) const
+{
+	// thinned out as the sparkles are
+	const float density = 0.25f + 0.75f * Engine::inst().getParticleDensity();
+	const float spin = TWO_PI * SWIRL_SPIN * getDone();
+
+	Renderer& renderer = Renderer::inst();
+	const BlendMode blend = renderer.state().blend;
+	renderer.setBlend(BM_NORMAL);
+	for(int i = 0; i < NUM_GRAINS; i++)
+	{
+		if(scatter(i, 0) >= density) continue;
+
+		// As in renderDust(), but counted along the way up, so that on the way
+		// down it all runs backwards: in is 0 far out and 1 at the beam.
+		const float lives = gone / GRAIN_LIFE + scatter(i, 1);
+		const float life = floorf(lives);
+		const float in = lives - life;
+		const float from = gone - in * GRAIN_LIFE;
+		if(from < 0.0f || from > GRAIN_LAST) continue;
+		const int grain = 2 * (i + NUM_GRAINS * static_cast<int>(life));
+
+		// Wound the other way on the way down, like the spiral, so that it
+		// keeps turning clockwise.
+		const float arm = TWO_PI * static_cast<float>(i % SWIRL_ARMS) / static_cast<float>(SWIRL_ARMS);
+		const float angle = arm + SWIRL_ARM * (scatter(grain, 3) - 0.5f) + spin + way * TWO_PI * SWIRL_WIND * in * in;
+		const float outside = SWIRL_NEAR + (SWIRL_FAR - SWIRL_NEAR) * scatter(grain, 2);
+		const float radius = 2.0f + (outside - 2.0f) * (1.0f - powf(in, 1.4f));
+
+		const float bright = min(2.0f, 2.0f * in / GRAIN_BRIGHT);
+		Vec4f color = bright < 1.0f ? GRAIN_OUTSIDE + (GRAIN_BETWEEN - GRAIN_OUTSIDE) * bright
+									: GRAIN_BETWEEN + (GRAIN_INSIDE - GRAIN_BETWEEN) * (bright - 1.0f);
+		color.a = alpha * ease(0.0f, 0.25f, in) * (1.0f - ease(GRAIN_FADES, 1.0f, in));
+		renderGrain(Vec2f(8.0f + radius * cosf(angle), 8.0f + radius * sinf(angle)), color);
 	}
 	renderer.setBlend(blend);
 }

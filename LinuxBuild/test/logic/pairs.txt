@@ -115,4 +115,4 @@
 736: +Damage 3,23
 739: -Bomb 2,23; -Player 1,23
 740: +Damage 2,23
-800: end, 0 sparks
+800: end

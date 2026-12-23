@@ -52,4 +52,4 @@
 408: +Damage 7,18
 411: -Bomb 7,19
 412: +Damage 7,19
-700: end, 0 sparks
+700: end

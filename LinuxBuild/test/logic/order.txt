@@ -5,4 +5,4 @@
 30: ActivatorBlock 5,4>4,4
 46: ActivatorBlock 4,4>3,4
 53: -ActivatorBlock 3,4
-200: end, 0 sparks
+200: end

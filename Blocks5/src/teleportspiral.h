@@ -37,6 +37,10 @@ public:
 	// with it, on whichever cell that is.
 	void renderDust(Cell cell, const Vec2f& corner, float alpha) const;
 
+	// The star dust on the floor of the object's own cell, which the beam
+	// draws in while the object leaves and throws out while it arrives
+	void renderSwirl(float alpha) const;
+
 	// How much of its own light the object still gives there, 0 to 1
 	float getShine() const;
 
