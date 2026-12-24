@@ -183,6 +183,7 @@ Engine::Engine()
 #ifdef _WIN32
 	inSizeMove = false;
 #endif
+	rowsBelowScreen = 0;
 	savedWindowStyle = 0;
 	muted = false;
 	checkForUpdates = false;
@@ -2571,6 +2572,12 @@ static LRESULT CALLBACK engineWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPA
 		}
 		break;
 
+	case WM_ACTIVATEAPP:
+		// Another program comes to the front, or the game is back. A dialog of
+		// the game's own takes the focus without this message.
+		engine.setCoversScreenExactly(wParam != 0);
+		break;
+
 	case WM_DISPLAYCHANGE:
 		engine.noteDisplayChange();
 		break;
@@ -2674,6 +2681,34 @@ void Engine::endForeignMessageLoop()
 	inSizeMove = false;
 }
 
+void Engine::setCoversScreenExactly(bool exactly)
+{
+	// A GL window that covers the screen exactly is taken for exclusive
+	// fullscreen by many drivers: its frames go up past the compositor, which
+	// saves a refresh of delay, but over every other window as well. So the
+	// fullscreen window covers it exactly only while the game is in front, and
+	// hangs one row over the bottom edge while another program is. Over and
+	// not short of it, because the taskbar only gives way to a window that
+	// covers the whole screen.
+	if(!fullScreen || !savedWindowStyle) return;
+
+	const int rows = exactly ? 0 : 1;
+	if(rows == rowsBelowScreen) return;
+
+	SDL_SysWMinfo info;
+	SDL_VERSION(&info.version);
+	if(!SDL_GetWMInfo(&info) || !info.window) return;
+
+	// Set before the window moves, so that the SDL_VIDEORESIZE it brings finds
+	// nothing left to do in handleResize(): SDL_SetVideoMode ends in
+	// SetForegroundWindow and would fetch the focus back from the program the
+	// player has just gone to.
+	displaySize.y += rows - rowsBelowScreen;
+	rowsBelowScreen = rows;
+	SetWindowPos(info.window, 0, 0, 0, displaySize.x, displaySize.y,
+				 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
 void Engine::repaintDuringSizeMove()
 {
 	// Only during the foreign message loop. Outside it the main loop draws,
@@ -2727,6 +2762,9 @@ void Engine::applyWindowStyle(bool wantFullScreen, const Vec2i& size)
 	// What handleResize() is finally told. Leaving fullscreen into a maximized
 	// window is the one case where it is not what the caller asked for.
 	Vec2i clientSize = size;
+
+	// Only setCoversScreenExactly() makes it anything else.
+	rowsBelowScreen = 0;
 
 	// SDL's flags are left alone: SDL_FULLSCREEN or SDL_NOFRAME send
 	// DIB_SetVideoMode down the slow path, whose WIN_GL_ShutDown takes the GL
@@ -2894,9 +2932,12 @@ Vec2f Engine::warpToOutput(const Vec2f& p) const
 void Engine::computePresentRect(int& x, int& y, int& w, int& h) const
 {
 	// The largest possible 4:3 rectangle in the window, centred. What is left
-	// over goes black - black bars rather than a distorted picture.
+	// over goes black - black bars rather than a distorted picture. Rows that
+	// lie below the screen (setCoversScreenExactly) do not count, or a screen of
+	// exactly 4:3 would lose a row of the picture to them.
+	const int visibleHeight = displaySize.y - rowsBelowScreen;
 	float scale = min(static_cast<float>(displaySize.x) / screenSize.x,
-					  static_cast<float>(displaySize.y) / screenSize.y);
+					  static_cast<float>(visibleHeight) / screenSize.y);
 
 	// Sharp needs an integer step. At a fractional factor nearest doubles some
 	// source pixels and not others - uneven stroke widths, ragged lettering.
@@ -2906,7 +2947,8 @@ void Engine::computePresentRect(int& x, int& y, int& w, int& h) const
 	w = static_cast<int>(screenSize.x * scale);
 	h = static_cast<int>(screenSize.y * scale);
 	x = (displaySize.x - w) / 2;
-	y = (displaySize.y - h) / 2;
+	// y counts up from the window's bottom edge, as GL does.
+	y = rowsBelowScreen + (visibleHeight - h) / 2;
 }
 
 void Engine::computeWindowPresentRect(int& x, int& y, int& w, int& h) const

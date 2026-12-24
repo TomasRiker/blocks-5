@@ -189,6 +189,8 @@ public:
 	// WM_DISPLAYCHANGE: a resolution or refresh rate changed, for the frame cap.
 	void noteDisplayChange() { displayChanged = true; }
 	bool isInSizeMove() const { return inSizeMove; }
+	// For WM_ACTIVATEAPP: in fullscreen, lets other windows come to the front.
+	void setCoversScreenExactly(bool exactly);
 
 	// The same for the file dialog: it too brings a foreign message loop with
 	// it, and the game window would otherwise stay black.
@@ -661,6 +663,7 @@ private:
 	bool inSizeMove;           // a border drag or a file dialog holds the loop
 #endif
 	long savedWindowStyle;     // Win32: the style before fullscreen
+	int rowsBelowScreen;       // Win32: how far the fullscreen window hangs over
 	SDL_Surface* p_display;
 	ALCdevice* p_audioDevice;
 	AudioCapture* p_audioCapture;
