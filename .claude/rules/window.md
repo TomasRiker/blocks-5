@@ -27,6 +27,13 @@ other buffer and shows the frame before the last. And a full-screen popup is exa
 hand a direct scanout path, after which the compositor's own copy stops being updated — with the Start menu
 open over one, the game showed a frame from seconds earlier.
 
+**The fullscreen window is one row taller than the screen while another program is in front**
+(`Engine::setCoversScreenExactly`, from `WM_ACTIVATEAPP`). Drivers take a GL window that matches the screen
+exactly for exclusive fullscreen, which saves a refresh of delay and also puts it over every other window,
+Alt+Tab or not. The row hangs off the bottom: `displaySize` is then a row more than can be seen, and
+`computePresentRect` takes it out again. Nothing on that path may reach `SDL_SetVideoMode` or
+`SetWindowPlacement`, which both fetch the focus back.
+
 **Drawing while the border is dragged** needs a window procedure of the game's own in front of SDL's
 (`Engine::hookWindowProc`), because `DefWindowProc` runs its own modal message loop and the main loop sits
 in `SDL_PollEvent` until the mouse comes up. `engine.cpp` carries the mechanism and its traps — what may not
