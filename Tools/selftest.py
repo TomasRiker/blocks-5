@@ -162,6 +162,12 @@ def c_encoding_htaccess(p):
     p.raw(p.original + b'\n# \xe2\x80\x9cquoted\xe2\x80\x9d\n')
 
 
+# The legal page is UTF-8, where a Latin-1 umlaut is no character at all.
+@case('encoding', 'Blocks5/legal-de.html')
+def c_encoding_legal(p):
+    p.raw(p.original.replace(b'\xc3\xbc', b'\xfc', 1))
+
+
 # A batch file saved with bare LF endings, which is what an editor under Linux
 # writes unless told otherwise.
 @case('encoding', 'Blocks5/zip_campaign.bat')
