@@ -96,6 +96,7 @@ Engine::Engine()
 	fingerPending = false;
 	penPending = false;
 	inputTime = 0;
+	numResets = 0;
 
 	time = 0;
 	dragButtons = 0;
@@ -4046,6 +4047,7 @@ Action* Engine::registerAction(const std::string& name,
 	p_action->data = 0;
 	p_action->countDown = 0;
 	p_action->buffered = 0;
+	p_action->resetNumber = 0;
 	p_action->defaultPrimary = primary;
 	p_action->defaultSecondary = secondary;
 
@@ -4278,6 +4280,34 @@ void Engine::clearActionEdges()
 	}
 }
 
+void Engine::resetOpposingActions(Action& action)
+{
+	action.resetNumber = ++numResets;
+	for(std::vector<std::string>::const_iterator it = action.resetsActions.begin();
+		it != action.resetsActions.end();
+		++it)
+	{
+		Action* p_reset = getAction(*it);
+		if(p_reset && p_reset->data & 1) p_reset->data |= 8;
+	}
+}
+
+void Engine::reenableOpposingAction(const Action& released)
+{
+	// Of those still held only the one pressed last: with a third key let go,
+	// the other two would both fire.
+	Action* p_latest = 0;
+	for(std::vector<std::string>::const_iterator it = released.resetsActions.begin();
+		it != released.resetsActions.end();
+		++it)
+	{
+		Action* p_reset = getAction(*it);
+		if(!p_reset || !(p_reset->data & 1)) continue;
+		if(!p_latest || p_reset->resetNumber > p_latest->resetNumber) p_latest = p_reset;
+	}
+	if(p_latest) p_latest->data &= ~8;
+}
+
 void Engine::updateActions(bool keysSpent)
 {
 	for(std::unordered_map<std::string, Action*>::const_iterator it = actions.begin();
@@ -4319,14 +4349,7 @@ void Engine::updateActions(bool keysSpent)
 				// repeat, so a second press within the delay would be lost.
 				a.countDown = a.repeats ? a.delay : 0;
 
-				// reset the opposing actions
-				for(std::vector<std::string>::const_iterator jt = a.resetsActions.begin();
-					jt != a.resetsActions.end();
-					++jt)
-				{
-					Action* p_reset = getAction(*jt);
-					if(p_reset && p_reset->data & 1) p_reset->data |= 8;
-				}
+				resetOpposingActions(a);
 			}
 			else if(fires && a.repeats && a.buffered < 5)
 			{
@@ -4341,14 +4364,7 @@ void Engine::updateActions(bool keysSpent)
 			a.data |= 4;
 			a.data &= ~8;
 
-			// re-enable the opposing actions
-			for(std::vector<std::string>::const_iterator jt = a.resetsActions.begin();
-				jt != a.resetsActions.end();
-				++jt)
-			{
-				Action* p_reset = getAction(*jt);
-				if(p_reset && p_reset->data & 1) p_reset->data &= ~8;
-			}
+			reenableOpposingAction(a);
 		}
 		else if(down && oldDown)
 		{
@@ -4375,14 +4391,7 @@ void Engine::updateActions(bool keysSpent)
 					a.data = 1 | 2 | 4;
 					a.countDown = a.interval;
 
-					// reset the opposing actions
-					for(std::vector<std::string>::const_iterator jt = a.resetsActions.begin();
-						jt != a.resetsActions.end();
-						++jt)
-					{
-						Action* p_reset = getAction(*jt);
-						if(p_reset && p_reset->data & 1) p_reset->data |= 8;
-					}
+					resetOpposingActions(a);
 				}
 			}
 		}

@@ -41,6 +41,9 @@ struct Action
 	int data;
 	int countDown;
 	int buffered;
+	// When it last reset the others, counted over all actions: of two that are
+	// held, the one with the larger number was pressed later.
+	uint resetNumber;
 };
 
 // -1 is the keyboard and 0 and up a joystick; this one is set rather than
@@ -378,6 +381,8 @@ public:
 	void updateVKs();
 	void updateMouseDrag();
 	void updateActions(bool keysSpent);
+	void resetOpposingActions(Action& action);
+	void reenableOpposingAction(const Action& released);
 	// Wait for a key press, to bind an action. A state and not a loop of its
 	// own: in the browser only the return to the page fills the event queue.
 	// While it runs, the keyboard belongs to it alone.
@@ -686,6 +691,7 @@ private:
 	bool dragBlocked;
 	std::unordered_map<std::string, Action*> actions;
 	std::vector<Action*> actionsVector;
+	uint numResets;
 	// The key event and whether it is the repeat of a held key. An edit box
 	// wants the repeat, a command does not - see Engine::getKeyEvent().
 	struct QueuedKeyEvent

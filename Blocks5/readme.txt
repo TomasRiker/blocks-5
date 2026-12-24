@@ -163,6 +163,7 @@ Changelog
             skin or piece of music is reported instead of passing in silence.
             On a slow computer, no quick key press gets lost any more, and an
             item no longer stays behind when a character turns away quickly.
+            With two opposite arrow keys held, the one pressed last counts.
 
 1.1.2 ... - Joystick hats can now be used to play the game.
 
