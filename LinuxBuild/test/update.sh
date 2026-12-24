@@ -448,13 +448,25 @@ quit
 
 # --- 3. an old version's switch in the user directory ------------------------
 # On there unless the player turned it off, so it is no consent to the check:
-# the first start of this version deletes it and asks nothing.
+# this version asks nothing, says once that the check is off, after
+# the CRT offer, and deletes the switch with that.
 : > "$WORK/requests"
 serve "$NEWER\n"
 freshHome 1.1.2
 writeConfig '<Language>en</Language>'
 printf '1 \r\n' > "$B5_PRIVATE_HOME/.update_checker"
+B5_KEEP_CRT_OFFER=1
 start old-switch
+B5_KEEP_CRT_OFFER=""
+NOTICE="any('UPDATE_CHECK_NOW_OFF' in t for t in d['toasts'])"
+b5_dump
+[ "$(b5_json "el('Menu.CrtPane')['shown'] and not $NOTICE")" = True ] && [ -e "$B5_PRIVATE_HOME/.update_checker" ] \
+	&& b5_ok "the message waits for the CRT offer, and the old switch with it" \
+	|| b5_note "the message did not wait for the CRT offer"
+b5_click Menu.CrtPane.Crt.NoThanks
+b5_dump
+[ "$(b5_json "$NOTICE")" = True ] && b5_ok "then it says that the check is off" || b5_note "no message about the check"
+b5_shot notice
 [ -e "$B5_PRIVATE_HOME/.update_checker" ] && b5_note "the user directory's .update_checker is still there" \
 	|| b5_ok "the user directory's .update_checker is gone"
 b5_dump
@@ -463,6 +475,19 @@ b5_dump
 	|| b5_note "the old switch started a check"
 quit
 [ "$(config)" = 0 ] && b5_ok "config.xml says 0" || b5_note "config.xml says $(config) after an old 1"
+start old-switch-again
+b5_dump
+[ "$(b5_json "$NOTICE")" = False ] && b5_ok "the message comes only once" || b5_note "the message came again"
+quit
+
+# Off there is off here, and nothing to say about it.
+freshHome 1.1.2
+printf '0' > "$B5_PRIVATE_HOME/.update_checker"
+start old-switch-off
+b5_dump
+[ "$(b5_json "$NOTICE")" = False ] && [ ! -e "$B5_PRIVATE_HOME/.update_checker" ] \
+	&& b5_ok "an old switch that was off goes without a message" || b5_note "an old 0 left its file or a message"
+quit
 
 # --- 4. the player's own switch ----------------------------------------------
 : > "$WORK/requests"

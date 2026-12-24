@@ -86,8 +86,8 @@ options dialog. An automatic request to the website needs the player's informed 
 rest: what is sent stands in plain sight beside the box, the setup does not ask, since one answer would hold
 for every player on the computer, and what a version before 1.2.0 left behind is deleted rather than taken
 over - that switch was on unless turned off. It is `.update_checker`, `1` or `0`, beside the game
-(`[InstallDelete]`) and in the user directory (`main.cpp`, at the first start of 1.2.0), together with the
-two `.bat` files that wrote it. `[UninstallDelete]` takes away the `stdout.txt` SDL writes beside the game
+(`[InstallDelete]`) and in the user directory, where the main menu deletes it and says once, in a toast, that
+the check is now off to a player who had it on. The two `.bat` files that wrote it go too (`main.cpp`). `[UninstallDelete]` takes away the `stdout.txt` SDL writes beside the game
 and leaves where it is not empty, and the `stderr.txt` a crash leaves.
 
 **The legal notice and privacy policy are `Blocks5/legal-de.html` and `legal-en.html`**, shipped beside the

@@ -70,6 +70,7 @@ GS_Menu::GS_Menu() : GameState("GS_Menu"), engine(Engine::inst()), titleLevelXML
 	p_help = 0;
 	levelSaved = false;
 	updateCheckPossible = false;
+	updateCheckNotice = false;
 	pendingExportKind = 0;
 	pendingExport = false;
 	confirmMode = CONFIRM_NONE;
@@ -138,6 +139,7 @@ void GS_Menu::onUpdate()
 #ifndef __EMSCRIPTEN__
 	UpdateCheck::poll();
 	updateVersionButton();
+	showUpdateCheckNotice();
 #endif
 
 	// Ctrl+Shift+F2 is the plain credits and Ctrl+Shift+F3 the ending, named
@@ -280,6 +282,7 @@ void GS_Menu::onEnter(const ParameterBlock& context)
 #ifndef __EMSCRIPTEN__
 	updateCheckPossible = UpdateCheck::isPossible();
 	updateVersionButton();
+	readOldUpdateCheckSwitch();
 #endif
 	if(updateCheckPossible) gui["Menu.Version"]->hide();
 	else gui["Menu.VersionButton"]->hide();
@@ -455,6 +458,38 @@ void GS_Menu::updateVersionButton()
 	p_button->setFlashing(state == UpdateCheck::STATE_AVAILABLE);
 	if(state != UpdateCheck::STATE_CHECKING) p_button->activate();
 	else p_button->deactivate();
+}
+#endif
+
+#ifndef __EMSCRIPTEN__
+void GS_Menu::readOldUpdateCheckSwitch()
+{
+	// Not taken over into config.xml: it was on unless the player turned it
+	// off, and an automatic check needs a player who chose it, knowing what
+	// it sends, which the options say at the box. Where it was on, a message
+	// says that it no longer is.
+	FileSystem& fs = FileSystem::inst();
+	const std::string path(fs.getAppHomeDirectory() + ".update_checker");
+	if(!fs.fileExists(path)) return;
+
+	const std::string choice(fs.readStringFromFile(path));
+	updateCheckNotice = !choice.empty() && choice[0] == '1' &&
+						updateCheckPossible && !engine.getCheckForUpdates();
+	if(!updateCheckNotice) fs.deleteFile(path);
+}
+
+void GS_Menu::showUpdateCheckNotice()
+{
+	// After the CRT offer, which comes up on the same start and takes the
+	// player's eyes, and after the donation question.
+	if(!updateCheckNotice || gui["Menu.CrtPane"]->isVisible() || gui["Menu.DonatePane"]->isVisible()) return;
+
+	// Eight seconds, for two sentences nobody expects. The old switch goes
+	// only now, so a game quit before this says it at the next start.
+	engine.showToast(Engine::TOAST_OK, "$MM_UPDATE_CHECK_NOW_OFF", 8.0f);
+	updateCheckNotice = false;
+	FileSystem& fs = FileSystem::inst();
+	fs.deleteFile(fs.getAppHomeDirectory() + ".update_checker");
 }
 #endif
 

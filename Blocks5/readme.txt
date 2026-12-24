@@ -156,9 +156,10 @@ Changelog
             answer. A new version makes it flash, and a click then opens the
             download page. With the box in the options ticked it asks at every
             start, in the background: nothing waits for it, and no window pops
-            up. The box starts clear, also for players of earlier versions, and
-            the installer no longer asks. The options say what is sent, and the
-            main menu links to the privacy policy.
+            up. The box starts clear, also for players of earlier versions, whom
+            a message tells so once if they had the check on, and the installer
+            no longer asks. The options say what is sent, and the main menu
+            links to the privacy policy.
 
           - Well over a hundred fixes. Damaged or foreign levels, campaigns,
             skins and music no longer crash or freeze the game, and a missing

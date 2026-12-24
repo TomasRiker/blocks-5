@@ -2202,9 +2202,11 @@ in the setup).
 The setup does not ask, since one answer would hold for everybody on the
 computer. The `.update_checker` files of the versions before 1.2.0 switch
 nothing on: they said on unless the player had turned the check off, which is
-no consent. They are deleted with the two `.bat` files that wrote them - from an
-installation by `[InstallDelete]`, from the user directory at the first start
-of 1.2.0. `LinuxBuild/test/update.sh` drives every state against a server of
+no consent. They are deleted, and so are the two `.bat` files that wrote them - in an
+installation by `[InstallDelete]`, in the user directory at the first start of
+1.2.0. A player who had the check on reads once, in a toast over the main menu
+after the CRT offer, that it is off and where to turn it on.
+`LinuxBuild/test/update.sh` drives every state against a server of
 its own.
 
 **Still open: a try on Windows.** None of the Windows half has run: the
@@ -2222,7 +2224,8 @@ installed and played, so that the update in place is tried as well:
 3. **A 1.1.x player** has a `.update_checker` of their own in
    `Documents\Blocks 5`. After the first start of 1.2.0 it and the two `.bat`
    copies beside it are gone, whatever it said, the version button says *Check
-   update* and the options box is clear.
+   update* and the options box is clear. Where it said `1`, a message at the top
+   of the menu says once, after the CRT offer, that the check is off.
 4. **The legal page** opens from the line at the bottom right of the main menu
    and from *Privacy* in the options, also out of the fullscreen.
 5. **The check itself**, WinINet on a thread of its own: started in the

@@ -242,12 +242,6 @@ int runTheGame(int argc,
 		fs.deleteFile(homeDirectory + "update_checker_enable.bat");
 #endif
 
-		// The switch those files wrote. Not taken over into config.xml: it
-		// was on unless the player turned it off, and an automatic check
-		// needs a player who chose it, knowing what it sends. The options
-		// dialog says so at the box.
-		fs.deleteFile(homeDirectory + ".update_checker");
-
 		if(success)
 		{
 			fs.writeStringToFile(p_localVersion, homeDirectory + ".initialized");
