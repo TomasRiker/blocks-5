@@ -14,7 +14,7 @@ REM    /optipng        run Tools\optipng over the PNGs before packing. Lossless
 REM                    but slow, and it rewrites files that are under version
 REM                    control, so it is off by default
 REM    /stage          run Blocks5\stage.bat afterwards too (Release only)
-REM    /rebuild        clean first, then build
+REM    /rebuild        clean first, then build, and pack every archive again
 REM    /clean          delete every build product and exit without building.
 REM                    Both configurations, both the compiler output and the
 REM                    packed archives. Nothing else is touched - see the list
@@ -264,8 +264,10 @@ IF NOT EXIST "%CONFIG%\blocks5.exe" (
 REM ------------------------------------------------------------ pack the data
 REM data.zip, levels\skins\*.zip and levels\campaigns\blocks.zip are build
 REM products, not checked in, and the game cannot start without the first two.
-REM Repacked on every build so that an edit to data\ cannot be left behind -
-REM pass /nodata to skip.
+REM Looked at on every build so that an edit to data\ cannot be left behind, and
+REM packed again only where a file in it was added, changed or deleted - without
+REM Python, which does the comparing, every time. /rebuild deletes them first and
+REM /nodata skips all of this.
 REM
 REM The campaign is packed with them because a level edited in levels\ otherwise
 REM reaches a developer, who plays the loose files, and never a player, who plays
@@ -277,6 +279,7 @@ ECHO === Packing data.zip, the skin archives and the campaign ===
 IF "%OPTIPNG%"=="1" ECHO     (optipng is on - this takes several minutes)
 SET "OPTIPNG_ARG="
 IF "%OPTIPNG%"=="1" SET "OPTIPNG_ARG=/optipng"
+IF /I "%TARGET%"=="Rebuild" CALL :rmarchives
 PUSHD Blocks5
 CALL zip_data.bat %OPTIPNG_ARG%
 CALL zip_skins.bat %OPTIPNG_ARG%
@@ -395,14 +398,7 @@ CALL :rmdir "ShowUserDir\Debug"
 REM stage.bat
 CALL :rmdir "Blocks5\stage"
 
-REM zip_data.bat, zip_skins.bat and zip_campaign.bat
-CALL :rmfile "Blocks5\data.zip"
-CALL :rmfile "Blocks5\levels\skins\blocks_01.zip"
-CALL :rmfile "Blocks5\levels\skins\blocks_02.zip"
-CALL :rmfile "Blocks5\levels\skins\blocks_03.zip"
-CALL :rmfile "Blocks5\levels\skins\blocks_04.zip"
-CALL :rmfile "Blocks5\levels\skins\space.zip"
-CALL :rmfile "Blocks5\levels\campaigns\blocks.zip"
+CALL :rmarchives
 
 REM IntelliSense and browse-information caches. Pure caches, rebuilt on demand,
 REM and large enough to be worth removing.
@@ -477,8 +473,20 @@ IF DEFINED SHOWTS IF NOT "%SHOWTS:~5%"=="" SET "SHOWTS="
 GOTO :EOF
 
 REM ------------------------------------------------------------ clean helpers
-REM Called, not jumped to, and neither of them does SETLOCAL, so REMOVED and
+REM Called, not jumped to, and none of them does SETLOCAL, so REMOVED and
 REM CLEANFAILED are the caller's variables.
+
+REM What zip_data.bat, zip_skins.bat and zip_campaign.bat write.
+:rmarchives
+CALL :rmfile "Blocks5\data.zip"
+CALL :rmfile "Blocks5\levels\skins\blocks_01.zip"
+CALL :rmfile "Blocks5\levels\skins\blocks_02.zip"
+CALL :rmfile "Blocks5\levels\skins\blocks_03.zip"
+CALL :rmfile "Blocks5\levels\skins\blocks_04.zip"
+CALL :rmfile "Blocks5\levels\skins\space.zip"
+CALL :rmfile "Blocks5\levels\campaigns\blocks.zip"
+GOTO :EOF
+
 :rmdir
 IF NOT EXIST "%~1" GOTO :EOF
 ECHO     rmdir  %~1

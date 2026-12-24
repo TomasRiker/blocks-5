@@ -4,6 +4,8 @@ paths:
   - "Blocks5/zip_*.bat"
   - "Blocks5/stage.bat"
   - "Tools/strip_comments.py"
+  - "Tools/archive_current.py"
+  - "Tools/find_python.bat"
   - "Blocks5/levels/**"
   - "Blocks5/data/*.xml"
   - "Blocks5/data/languages.txt"
@@ -19,6 +21,12 @@ can read it. `7za` and not Info-ZIP's `zip -P`, although both write traditional 
 sets bit 3 of the general purpose flags, writes sizes in a trailing data descriptor, and takes its
 check byte from the time of day rather than the CRC.
 `./pack.sh` does everything; `data`, `skins`, `campaign` narrow it; `--optipng` adds the slow step.
+
+**On Windows an archive is packed only when that would change it.** The three `zip_*.bat`, and so
+`Build.bat`, ask `Tools/archive_current.py`, which compares names, sizes and CRCs of the sources (the
+stripped copies, where there are any) with the archive's own directory. Time stamps of the sources do not
+count, an archive older than its script does, since the script holds the password and the switches. Without
+Python every archive is packed every time. `Build.bat /rebuild` deletes them first. `pack.sh` always packs.
 
 **`optipng` is opt-in, and that is not about the time it takes.** It works in place, on the tracked
 PNGs in `data/` and `levels/skins/*/` rather than on copies headed for the archive, so asking for it

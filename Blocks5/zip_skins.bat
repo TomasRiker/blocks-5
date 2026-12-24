@@ -4,43 +4,40 @@ REM /optipng runs Tools\optipng over each skin's PNGs first. It is off unless
 REM asked for, and the argument is handled as in zip_data.bat, which says why
 REM on both counts.
 REM
-REM The tools are named through %~dp0 so that the PUSHD into each
-REM skin folder does not have to be counted out in "..".
-REM hintscroll.txt is named here rather than swept up as *.txt:
-REM password.txt must stay unencrypted and is packed on its own.
-REM Another skin with this marker file needs it named in its own line.
+REM A skin whose archive already holds just what would be packed is left alone,
+REM as in zip_data.bat.
 SETLOCAL
 SET "RUN_OPTIPNG="
 IF /I "%~1"=="/optipng" SET "RUN_OPTIPNG=1"
 IF NOT "%~1"=="" IF NOT DEFINED RUN_OPTIPNG ECHO   Unknown argument %1 - the only one is /optipng.
 IF NOT "%~1"=="" IF NOT DEFINED RUN_OPTIPNG EXIT /B 2
 
-PUSHD levels\skins\blocks_01
-IF EXIST ..\blocks_01.zip DEL ..\blocks_01.zip
+CALL "%~dp0..\Tools\find_python.bat"
+
+REM hintscroll.txt is named here rather than swept up as *.txt: password.txt
+REM must stay unencrypted and is packed on its own. Another skin with this
+REM marker file needs it named in its own line.
+CALL :packskin blocks_01 trockeneiskaefer "*.xml *.png hintscroll.txt"
+CALL :packskin blocks_02 trockeneiskaefer "*.xml *.png"
+CALL :packskin blocks_03 trockeneiskaefer "*.xml *.png"
+CALL :packskin blocks_04 trockeneiskaefer "*.xml *.png"
+CALL :packskin space "" "*.xml *.png"
+EXIT /B 0
+
+REM %1 the skin, %2 its password or "" for none, %3 what goes in under it.
+REM The tools are named through %~dp0 so that the PUSHD into the skin folder
+REM does not have to be counted out in "..".
+:packskin
+SET "PASSWORD_ARG="
+SET "PASSWORD_FILE="
+IF NOT "%~2"=="" SET "PASSWORD_ARG=-p%~2"
+IF NOT "%~2"=="" SET "PASSWORD_FILE=password.txt"
+PUSHD "%~dp0levels\skins\%~1"
 IF DEFINED RUN_OPTIPNG "%~dp0..\Tools\optipng" -o 7 *.png
-"%~dp0..\Tools\7za" a -tzip -mx=9 -ptrockeneiskaefer ..\blocks_01.zip *.xml *.png hintscroll.txt
-"%~dp0..\Tools\7za" a -tzip -mx=9 ..\blocks_01.zip password.txt
+IF DEFINED PY %PY% "%~dp0..\Tools\archive_current.py" "..\%~1.zip" "%~dp0zip_skins.bat" --in . %~3 %PASSWORD_FILE% && GOTO skindone
+IF EXIST "..\%~1.zip" DEL "..\%~1.zip"
+"%~dp0..\Tools\7za" a -tzip -mx=9 %PASSWORD_ARG% "..\%~1.zip" %~3
+IF DEFINED PASSWORD_FILE "%~dp0..\Tools\7za" a -tzip -mx=9 "..\%~1.zip" %PASSWORD_FILE%
+:skindone
 POPD
-PUSHD levels\skins\blocks_02
-IF EXIST ..\blocks_02.zip DEL ..\blocks_02.zip
-IF DEFINED RUN_OPTIPNG "%~dp0..\Tools\optipng" -o 7 *.png
-"%~dp0..\Tools\7za" a -tzip -mx=9 -ptrockeneiskaefer ..\blocks_02.zip *.xml *.png
-"%~dp0..\Tools\7za" a -tzip -mx=9 ..\blocks_02.zip password.txt
-POPD
-PUSHD levels\skins\blocks_03
-IF EXIST ..\blocks_03.zip DEL ..\blocks_03.zip
-IF DEFINED RUN_OPTIPNG "%~dp0..\Tools\optipng" -o 7 *.png
-"%~dp0..\Tools\7za" a -tzip -mx=9 -ptrockeneiskaefer ..\blocks_03.zip *.xml *.png
-"%~dp0..\Tools\7za" a -tzip -mx=9 ..\blocks_03.zip password.txt
-POPD
-PUSHD levels\skins\blocks_04
-IF EXIST ..\blocks_04.zip DEL ..\blocks_04.zip
-IF DEFINED RUN_OPTIPNG "%~dp0..\Tools\optipng" -o 7 *.png
-"%~dp0..\Tools\7za" a -tzip -mx=9 -ptrockeneiskaefer ..\blocks_04.zip *.xml *.png
-"%~dp0..\Tools\7za" a -tzip -mx=9 ..\blocks_04.zip password.txt
-POPD
-PUSHD levels\skins\space
-IF EXIST ..\space.zip DEL ..\space.zip
-IF DEFINED RUN_OPTIPNG "%~dp0..\Tools\optipng" -o 7 *.png
-"%~dp0..\Tools\7za" a -tzip -mx=9 ..\space.zip *.xml *.png
-POPD
+GOTO :EOF

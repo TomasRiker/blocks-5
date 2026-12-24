@@ -15,7 +15,13 @@ REM
 REM The member names come from the index rather than from the text in
 REM campaign.xml - makeMemberName() reads entry i as level_{i+1}.xml - so the
 REM two loops below number them the same way instead of copying the names.
+REM
+REM An archive that already holds just what would be packed is left alone, as in
+REM zip_data.bat. The staging folder is what it is compared with, because the
+REM members have their own names only there.
 SETLOCAL
+SET "MEMBERS=campaign.xml level_*.xml *.ogg"
+CALL "%~dp0..\Tools\find_python.bat"
 SET "STAGE=%TEMP%\blocks5-campaign"
 SET "ARCHIVE=%~dp0levels\campaigns\blocks.zip"
 IF EXIST "%STAGE%" RD /S /Q "%STAGE%"
@@ -32,7 +38,9 @@ FOR /L %%i IN (1,1,9) DO (COPY "%~dp0levels\level_0%%i.xml" "%STAGE%\level_%%i.x
 FOR /L %%i IN (10,1,42) DO (COPY "%~dp0levels\level_%%i.xml" "%STAGE%\level_%%i.xml" >NUL || (ECHO   ERROR: levels\level_%%i.xml is missing & EXIT /B 1))
 
 PUSHD "%STAGE%"
+IF DEFINED PY %PY% "%~dp0..\Tools\archive_current.py" "%ARCHIVE%" "%~dp0zip_campaign.bat" --in . %MEMBERS% && GOTO packed
 IF EXIST "%ARCHIVE%" DEL "%ARCHIVE%"
-"%~dp0..\Tools\7za" a -tzip -mx=9 -pargonhydroxid267 "%ARCHIVE%" campaign.xml level_*.xml *.ogg >NUL
+"%~dp0..\Tools\7za" a -tzip -mx=9 -pargonhydroxid267 "%ARCHIVE%" %MEMBERS% >NUL
+:packed
 POPD
 RD /S /Q "%STAGE%"
