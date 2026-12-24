@@ -5226,29 +5226,15 @@ void Engine::loadConfig()
 	// their setters, so that a sound already playing hears of them. With no
 	// <Language> the system decides.
 	//
-	// The update check's default is the installation's: the installer writes
-	// its box, ticked or not, beside the game as .update_checker, '1' for on,
-	// and so did every version before 1.2.0. It is what a player starts with,
-	// from their first start until config.xml says otherwise, which it does
-	// from their first exit on. With none - unpacked by hand, under Linux, in
-	// the browser - off.
+	// The update check is off until the player ticks the box in the options.
+	// Nothing else may switch it on, an installer's answer least of all: it
+	// would decide for everybody who plays on that computer.
 	language = detectSystemLanguage();
 	setSoundVolume(1.0f);
 	setMusicVolume(1.0f);
 	setMenuMusicVolume(1.0f);
 	setDetails(2);
-	{
-		FileSystem& fs = FileSystem::inst();
-		std::string defaultPath(fs.getGameDirectory() + ".update_checker");
-#ifdef BLOCKS5_TEST_HOOKS
-		// The harness's own, so that a test writes no file into the game
-		// folder, which is the working tree.
-		const char* p_default = getenv("B5_UPDATE_DEFAULT");
-		if(p_default && *p_default) defaultPath = p_default;
-#endif
-		const std::string choice(fs.fileExists(defaultPath) ? fs.readStringFromFile(defaultPath) : "");
-		checkForUpdates = !choice.empty() && choice[0] == '1';
-	}
+	checkForUpdates = false;
 	p_wantedUpscaler = p_sharpFit;
 	resetActions();
 

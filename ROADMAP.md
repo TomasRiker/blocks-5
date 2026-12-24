@@ -2194,14 +2194,15 @@ the plain label of before stands in its place, the version and nothing else:
 `menu.xml` holds both and `GS_Menu::onEnter` hides one. The options' box is
 hidden there too, and nothing names the missing tools.
 
-`.update_checker` beside the game keeps the meaning it had before 1.2.0: the
-installation's default, which the installer writes from its box - *Enable
-checking for updates by default*, always offered - ticked or not. A player
-starts with it until their own setting is in `config.xml`, from their first
-exit on. A `.update_checker` in the user directory is an old version's
-per-player switch, taken into a `config.xml` that does not say yet and deleted
-once that is read back holding it; beside one that says, it is left over and
-only deleted. The two `.bat` files that switched the check are gone - from an
+Ticking the box is the player's consent, so what the check sends stands beside
+it, with a button to the privacy policy (`legal-de.html` and
+`legal-en.html`, shipped with the game, also a line in the main menu and a link
+in the setup).
+
+The setup does not ask, since one answer would hold for everybody on the
+computer. The `.update_checker` files of the versions before 1.2.0 switch
+nothing on: they said on unless the player had turned the check off, which is
+no consent. They are deleted with the two `.bat` files that wrote them - from an
 installation by `[InstallDelete]`, from the user directory at the first start
 of 1.2.0. `LinuxBuild/test/update.sh` drives every state against a server of
 its own.
@@ -2211,33 +2212,26 @@ container it was written in has no Inno Setup, and `Tools/syntax.sh` only
 compiles the game. One sitting covers it, best on a machine with 1.1.x
 installed and played, so that the update in place is tried as well:
 
-1. **The setup compiles**, and its page of additional tasks offers *Enable
-   checking for updates by default* (*Update-Suche als Voreinstellung
-   einschalten*), unticked - over 1.1.x too, whose ticked *EnableUpdateChecker*
-   task the new name (`UpdateCheckDefault`) does not inherit.
-2. **Installed over 1.1.x**: `update_checker_enable.bat` and
-   `update_checker_disable.bat` are gone from the installation folder, and its
-   `.update_checker` holds `1` if the box was ticked and `0` if not. Installed
-   again with the box the other way, it follows.
+1. **The setup compiles**, asks nothing about updates, and shows *Legal notice
+   and privacy policy* (*Impressum und Datenschutz*) at the bottom left of its
+   pages, readable in the light and the dark look, which opens the page in that
+   language.
+2. **Installed over 1.1.x**: `update_checker_enable.bat`,
+   `update_checker_disable.bat` and `.update_checker` are gone from the
+   installation folder.
 3. **A 1.1.x player** has a `.update_checker` of their own in
-   `Documents\Blocks 5`, the shipped one copied there at their first start and
-   rewritten by the `.bat` files. After the first start of 1.2.0 it is gone,
-   `<CheckForUpdates>` in `config.xml` says the same, and the two `.bat` copies
-   beside it are gone too. Running `update_checker_enable.bat` there before the
-   update makes it a `1`, the case worth seeing.
-4. **A new player** - another Windows account, or `Documents\Blocks 5` renamed
-   away for the test - starts with the box's answer. Ticked: the check runs at
-   the start, so the version button reaches *Up to date* without a click, and
-   the options box is ticked. Not ticked: the button says *Check update* and the
-   options box is clear. Once that player has quit, a reinstall with the box the
-   other way changes nothing for them.
+   `Documents\Blocks 5`. After the first start of 1.2.0 it and the two `.bat`
+   copies beside it are gone, whatever it said, the version button says *Check
+   update* and the options box is clear.
+4. **The legal page** opens from the line at the bottom right of the main menu
+   and from *Privacy* in the options, also out of the fullscreen.
 5. **The check itself**, WinINet on a thread of its own: started in the
    installation folder as `blocks5.exe -updatecheckversion 1.0.0`, the game has
    the button flash *UPDATE!* with the website's version in its tooltip, and a
    click opens the download page through `Blocks 5 Website.url`. Where a check
    fails, `log.txt` says why: WinINet's error code, or the HTTP status the
    server answered with - anything but 200 is no answer.
-6. **Uninstalling** takes `.update_checker`, `stdout.txt` and `stderr.txt` along
+6. **Uninstalling** takes `stdout.txt` and `stderr.txt` along
    (`[UninstallDelete]`), so the installation folder does not stay behind for
    them.
 

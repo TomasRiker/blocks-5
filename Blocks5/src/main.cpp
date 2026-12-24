@@ -24,8 +24,9 @@ const char* p_localVersion = "1.2.0";
 class MyStackWalker : public StackWalker
 {
 public:
-	MyStackWalker() : StackWalker() {}
-	MyStackWalker(DWORD processID, HANDLE process) : StackWalker(processID, process) {}
+	// Without Microsoft's symbol server, which OptionsAll would add: the
+	// privacy policy says that the game contacts nothing but its website.
+	MyStackWalker() : StackWalker(OptionsAll & ~SymUseSymSrv) {}
 	virtual void OnOutput(LPCSTR p_text) { printfLog("%s\n", p_text); StackWalker::OnOutput(p_text); }
 };
 
@@ -46,58 +47,6 @@ LONG WINAPI expFilter(EXCEPTION_POINTERS* p_exception,
 	return EXCEPTION_EXECUTE_HANDLER;
 }
 #endif // _WIN32
-
-namespace
-{
-#ifndef __EMSCRIPTEN__
-	// What config.xml says of the update check: 1 or 0, or -1 where it says
-	// nothing - no such element, or no file that parses.
-	int configuredUpdateCheck(FileSystem& fs)
-	{
-		TiXmlDocument doc;
-		doc.LoadFile(fs.getAppHomeDirectory() + "config.xml");
-		TiXmlElement* p_config = doc.ErrorId() ? 0 : doc.FirstChildElement("Config");
-		TiXmlElement* p_check = p_config ? p_config->FirstChildElement("CheckForUpdates") : 0;
-		if(!p_check) return -1;
-		const char* p_text = p_check->GetText();
-		return p_text && atoi(p_text) == 1 ? 1 : 0;
-	}
-
-	// The update check's switch is <CheckForUpdates> in config.xml, and where
-	// that does not say yet, the installation's default stands in for it
-	// (Engine::loadConfig). A .update_checker in the user directory - '1' for
-	// on, anything else for off - is the switch a version before 1.2.0 kept
-	// there. Taken into a config.xml that does not say yet, which an old
-	// version's never does, and deleted only once config.xml is read back
-	// holding it: a full disk cuts the file short and fails the write only
-	// at the close, after TinyXML has asked for errors, and the choice would
-	// be lost. Beside a config.xml that says, it is left over - a delete that
-	// failed - and only deleted, the player having perhaps changed their mind
-	// in the options since.
-	void adoptUpdateCheckChoice(Engine& engine, FileSystem& fs)
-	{
-		const std::string path(fs.getAppHomeDirectory() + ".update_checker");
-		if(!fs.fileExists(path)) return;
-
-		if(configuredUpdateCheck(fs) < 0)
-		{
-			const std::string choice(fs.readStringFromFile(path));
-			engine.setCheckForUpdates(!choice.empty() && choice[0] == '1');
-			printfLog("Update check %s, as \"%s\" says.\n",
-					  engine.getCheckForUpdates() ? "on" : "off", path.c_str());
-
-			if(!engine.saveConfig() || configuredUpdateCheck(fs) != (engine.getCheckForUpdates() ? 1 : 0))
-			{
-				printfLog("+ WARNING: config.xml could not be written; \"%s\" stays.\n", path.c_str());
-				return;
-			}
-		}
-		else printfLog("\"%s\" is left over beside config.xml's own setting.\n", path.c_str());
-
-		if(!fs.deleteFile(path)) printfLog("+ WARNING: Could not delete \"%s\".\n", path.c_str());
-	}
-#endif
-}
 
 // Set aside copies of shipped files in the user directory, where earlier
 // versions copied the shipped content on the first start. The game folder
@@ -286,13 +235,18 @@ int runTheGame(int argc,
 		if(versionInitialized != "not_played") retireShadowingCopies(fs, homeDirectory);
 
 #ifdef _WIN32
-		// The two .bat files that switched the update check before 1.2.0, and
-		// which a first start copied into the user directory. The switch is
-		// the options dialog's now, and one of them run would only leave a
-		// .update_checker for the next start to take in.
+		// The two .bat files that switched the update check before 1.2.0,
+		// copied into the user directory by a first start. The switch is the
+		// options dialog's now.
 		fs.deleteFile(homeDirectory + "update_checker_disable.bat");
 		fs.deleteFile(homeDirectory + "update_checker_enable.bat");
 #endif
+
+		// The switch those files wrote. Not taken over into config.xml: it
+		// was on unless the player turned it off, and an automatic check
+		// needs a player who chose it, knowing what it sends. The options
+		// dialog says so at the box.
+		fs.deleteFile(homeDirectory + ".update_checker");
 
 		if(success)
 		{
@@ -447,7 +401,6 @@ int runTheGame(int argc,
 #ifndef __EMSCRIPTEN__
 	// After init(), which has read config.xml, and as early as that: the menu
 	// shows the answer, and it asks for it once a tick.
-	adoptUpdateCheckChoice(engine, fs);
 	if(engine.getCheckForUpdates()) UpdateCheck::start();
 	else printfLog("Not checking for updates.\n");
 #endif

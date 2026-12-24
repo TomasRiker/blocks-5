@@ -107,6 +107,9 @@ void openURL(const std::string& url);
 // file dialogs' zenity and kdialog, and the update check's curl and wget.
 bool haveProgram(const char* p_name);
 #endif
+// Opens the shipped copy of the game's legal notice and privacy policy in the web browser, in the
+// language given, "de" or anything else for English.
+void openLegalPage(const std::string& language);
 void writeProfileLine(const std::string& name, float dt, float avgTime);
 
 // Either Enter key, the main one or the keypad's: nothing in the game tells

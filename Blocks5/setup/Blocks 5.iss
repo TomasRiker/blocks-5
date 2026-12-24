@@ -32,28 +32,29 @@ english.WindowedMode=Blocks 5 (windowed mode)
 english.VisitBlocks5Website=Visit Blocks 5 Website
 english.VisitScherfgenWebsite=Visit Scherfgen-Software Website
 english.UninstallBlocks5=Uninstall Blocks 5
-english.EnableUpdateChecker=Enable checking for updates by default
+english.LegalPage=Legal notice and privacy policy
+english.LegalPageURL=https://www.david-scherfgen.de/stuff/blocks-5/legal-en.html
 german.ShowReadme=Readme-Datei anzeigen (englisch)
 german.ShowUserDirectory=Benutzerverzeichnis anzeigen (Screenshots, Videos, Levels)
 german.WindowedMode=Blocks 5 (Fenstermodus)
 german.VisitBlocks5Website=Blocks 5-Webseite besuchen
 german.VisitScherfgenWebsite=Scherfgen-Software-Webseite besuchen
 german.UninstallBlocks5=Blocks 5 deinstallieren
-german.EnableUpdateChecker=Update-Suche als Voreinstellung einschalten
+german.LegalPage=Impressum und Datenschutz
+german.LegalPageURL=https://www.david-scherfgen.de/stuff/blocks-5/legal-de.html
 
 [Tasks]
-; Not EnableUpdateChecker, the name 1.1.x gave a task that was ticked unless
-; cleared: Setup takes a task's selection from the installation before by its
-; name, and would tick this one for nearly everybody updating from 1.1.x.
-Name: "UpdateCheckDefault"; Description: "{cm:EnableUpdateChecker}"; Flags: unchecked
 Name: "CreateDesktopIcon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 Name: "ShowReadme"; Description: "{cm:ShowReadme}"
 
 ; Left behind by versions before 1.2.0, which switched the update check with
-; them; each player switches it in the game's options now.
+; them. Each player switches it in the game's options now, and Setup does not
+; ask: its answer would hold for everybody on the computer, and the consent an
+; automatic check needs is each player's own.
 [InstallDelete]
 Type: files; Name: "{app}\update_checker_disable.bat"
 Type: files; Name: "{app}\update_checker_enable.bat"
+Type: files; Name: "{app}\.update_checker"
 
 [Files]
 Source: "..\stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -73,29 +74,33 @@ Name: "{userdesktop}\Blocks 5"; Filename: "{app}\blocks5.exe"; WorkingDir: "{app
 Filename: "notepad.exe"; Parameters: "{app}\readme.txt"; Flags: nowait; Tasks: ShowReadme
 Filename: "{app}\blocks5.exe"; Description: "{cm:LaunchProgram,Blocks 5}"; Flags: nowait postinstall skipifsilent
 
-; Written by the code below and by the game, so the uninstaller does not know
-; of them by itself: SDL sends what the game prints to stdout.txt beside it,
-; and leaves the file there where it is not empty, as it leaves stderr.txt
-; after a crash.
+; Written by the game, so the uninstaller does not know of them by itself: SDL
+; sends what the game prints to stdout.txt beside it, and leaves the file there
+; where it is not empty, as it leaves stderr.txt after a crash.
 [UninstallDelete]
-Type: files; Name: "{app}\.update_checker"
 Type: files; Name: "{app}\stdout.txt"
 Type: files; Name: "{app}\stderr.txt"
 
 [Code]
-// The UpdateCheckDefault box sets the installation's default for the update
-// check, ticked or not, as .update_checker beside the game: '1' or '0'. Every
-// player starts with it, until their config.xml holds a setting of their own,
-// which it does from their first exit on (Engine::loadConfig). Written on
-// every installation, an update's included, and left there for the next new
-// player.
-procedure CurStepChanged(CurStep: TSetupStep);
+procedure LegalPageOnLinkClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
 var
-  Choice: String;
+  ErrorCode: Integer;
 begin
-  if CurStep = ssPostInstall then
-  begin
-    if WizardIsTaskSelected('UpdateCheckDefault') then Choice := '1' else Choice := '0';
-    SaveStringToFile(ExpandConstant('{app}\.update_checker'), Choice, False);
-  end;
+  ShellExecAsOriginalUser('open', Link, '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
+end;
+
+// The link to the legal page, at the bottom left of every page of the wizard,
+// level with the buttons and as far from the edge as they are.
+procedure InitializeWizard;
+var
+  LegalPage: TNewLinkLabel;
+begin
+  LegalPage := TNewLinkLabel.Create(WizardForm);
+  LegalPage.Caption := '<a href="' + CustomMessage('LegalPageURL') + '">' + CustomMessage('LegalPage') + '</a>';
+  LegalPage.OnLinkClick := @LegalPageOnLinkClick;
+  LegalPage.UseVisualStyle := True;
+  LegalPage.Parent := WizardForm;
+  LegalPage.Left := WizardForm.ClientWidth - WizardForm.CancelButton.Left - WizardForm.CancelButton.Width;
+  LegalPage.Top := WizardForm.CancelButton.Top + (WizardForm.CancelButton.Height - LegalPage.Height) div 2;
+  LegalPage.Anchors := [akLeft, akBottom];
 end;

@@ -48,6 +48,7 @@ Options::Options(GUI_Element* p_parent) : GUI_Element("OptionsPane", p_parent, V
 	static_cast<GUI_ListBox*>(getChild("Options.Actions"))->connectChanged(this, &Options::handleClick);
 	static_cast<GUI_Button*>(getChild("Options.ResetSelected"))->connectClicked(this, &Options::handleClick);
 	static_cast<GUI_Button*>(getChild("Options.ResetAll"))->connectClicked(this, &Options::handleClick);
+	static_cast<GUI_Button*>(getChild("Options.Privacy"))->connectClicked(this, &Options::handleClick);
 	static_cast<GUI_Button*>(getChild("Options.PrimaryKey"))->connectClicked(this, &Options::handleClick);
 	static_cast<GUI_Button*>(getChild("Options.SecondaryKey"))->connectClicked(this, &Options::handleClick);
 
@@ -66,6 +67,8 @@ Options::Options(GUI_Element* p_parent) : GUI_Element("OptionsPane", p_parent, V
 	// service worker, and updatecheck.h is empty there.
 	getChild("Options.UpdateCheck")->hide();
 	getChild("Options.UpdateCheckLabel")->hide();
+	getChild("Options.UpdateCheckInfo")->hide();
+	getChild("Options.Privacy")->hide();
 #endif
 
 	// Greyed out where the driver would not compile the filter's shader.
@@ -151,18 +154,16 @@ void Options::show(GUI_Element* p_focusWhenClosed)
 	p_updateCheck->setChecked(engine.getCheckForUpdates());
 #ifndef _WIN32
 	// Under Linux the check asks curl or wget, and without either the box
-	// would do nothing: hidden then, as in the browser. Asked at every
-	// opening, so that a tool installed meanwhile counts.
-	GUI_Element* p_updateCheckLabel = getChild("Options.UpdateCheckLabel");
-	if(UpdateCheck::isPossible())
+	// would do nothing: hidden then with all that belongs to it, as in the
+	// browser. Asked at every opening, so that a tool installed meanwhile
+	// counts.
+	static const char* p_names[] = { "UpdateCheck", "UpdateCheckLabel", "UpdateCheckInfo", "Privacy" };
+	const bool possible = UpdateCheck::isPossible();
+	for(uint i = 0; i < sizeof(p_names) / sizeof(p_names[0]); i++)
 	{
-		p_updateCheck->show();
-		p_updateCheckLabel->show();
-	}
-	else
-	{
-		p_updateCheck->hide();
-		p_updateCheckLabel->hide();
+		GUI_Element* p_element = getChild(std::string("Options.") + p_names[i]);
+		if(possible) p_element->show();
+		else p_element->hide();
 	}
 #endif
 #endif
@@ -288,6 +289,7 @@ void Options::handleClick(GUI_Element* p_element)
 			getChild("CrtOptions")->show();
 			getChild("CrtOptions")->focus();
 		}
+		else if(name == "Privacy") openLegalPage(engine.getLanguage());
 		else if(name == "Close")
 		{
 			getChild("CrtOptions")->hide();

@@ -1,7 +1,9 @@
 #include "pch.h"
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
-#elif !defined(_WIN32)
+#elif defined(_WIN32)
+#include <shellapi.h>
+#else
 #include <ctime>
 #endif
 #include "util.h"
@@ -526,6 +528,22 @@ bool haveProgram(const char* p_name)
 	return ::system((std::string("command -v ") + p_name + " >/dev/null 2>&1").c_str()) == 0;
 }
 #endif
+
+void openLegalPage(const std::string& language)
+{
+	// The copy beside the game: reading what the game sends must not itself
+	// contact the website, and the page links to its online version. Beside
+	// the browser build lies that online version.
+	const std::string page(language == "de" ? "legal-de.html" : "legal-en.html");
+#if defined(__EMSCRIPTEN__)
+	// _blank keeps the game running in its own tab.
+	EM_ASM({ window.open(UTF8ToString($0), "_blank"); }, page.c_str());
+#elif defined(_WIN32)
+	ShellExecuteA(0, "open", page.c_str(), 0, 0, SW_SHOWMAXIMIZED);
+#else
+	openURL(FileSystem::inst().getGameDirectory() + page);
+#endif
+}
 
 void writeProfileLine(const std::string& name,
 					  float dt,

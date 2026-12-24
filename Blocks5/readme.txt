@@ -10,6 +10,7 @@
     by David Scherfgen
         Website ... https://www.david-scherfgen.de/meine-spiele/blocks-5/
          E-Mail ... d.scherfgen@googlemail.com
+        Privacy ... https://www.david-scherfgen.de/stuff/blocks-5/legal-en.html
 
 
 Where is the Help?
@@ -155,8 +156,9 @@ Changelog
             answer. A new version makes it flash, and a click then opens the
             download page. With the box in the options ticked it asks at every
             start, in the background: nothing waits for it, and no window pops
-            up. The installer's box sets what new players start with, and a new
-            installation does not ask unless told to.
+            up. The box starts clear, also for players of earlier versions, and
+            the installer no longer asks. The options say what is sent, and the
+            main menu links to the privacy policy.
 
           - Well over a hundred fixes. Damaged or foreign levels, campaigns,
             skins and music no longer crash or freeze the game, and a missing

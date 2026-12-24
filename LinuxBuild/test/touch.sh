@@ -262,10 +262,10 @@ b5_dump
 [ "$(b5_json "el('OptionsPane.Options.UpdateCheck')['checked']")" != "$before" ] \
 	&& b5_ok "and a press there ticks it" || b5_note "a press beside the box did not tick it"
 
-# Left of the box the greyed-out Reset selected is 7 pixels off, within the
-# margin of the box's 4: a greyed-out target counts as near as it is, so that
-# finger is torn between two and gets nothing.
-expectTouch $((bx - 4)) $((by + bh / 2)) OptionsPane.Options stays "4 pixels left of the box, 7 right of the greyed-out Reset selected"
+# Above the box the greyed-out Reset selected is 4 pixels off, as near as the
+# box: a greyed-out target counts as near as it is, so that finger is torn
+# between two and gets nothing.
+expectTouch $((bx + bw / 2)) $((by - 4)) OptionsPane.Options stays "4 pixels above the box, 4 under the greyed-out Reset selected"
 
 # A greyed-out button under the finger keeps the press: nothing beside it gets
 # a tap that was on it.

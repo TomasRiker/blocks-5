@@ -24,15 +24,15 @@ Serve `build/` over HTTP; `file://` will not work.
 
 `build.sh` writes `htaccess` out as `.htaccess` beside `index.html`, which gives
 Apache the headers the caching story depends on: a year of `immutable` for the
-three stamped payload files, `no-cache, must-revalidate` for `index.html`, `sw.js`
-and `manifest.json`, the wasm MIME type, and `ModPagespeed off`. The same for
+three stamped payload files, `no-cache, must-revalidate` for `index.html`, `sw.js`,
+`manifest.json` and the legal pages (`Blocks5/legal-*.html`), the wasm MIME type, and `ModPagespeed off`. The same for
 nginx, which reads no per-directory file and wants this in the server block:
 
 ```nginx
 location ~ ^/(blocks5-[0-9a-f]+\.(js|wasm|data)|touch_controls-[0-9a-f]+\.js)$ {
     add_header Cache-Control "public, max-age=31536000, immutable";
 }
-location ~ ^/(index\.html|sw\.js|manifest\.json|icon-[0-9a-z-]+\.png|apple-touch-icon\.png)$ {
+location ~ ^/(index\.html|legal-(de|en)\.html|sw\.js|manifest\.json|icon-[0-9a-z-]+\.png|apple-touch-icon\.png)$ {
     add_header Cache-Control "no-cache, must-revalidate";
 }
 types { application/wasm wasm; }

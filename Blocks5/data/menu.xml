@@ -94,6 +94,19 @@
 			<ExtendedStyle />
 			<Title></Title>
 		</Button>
+		<!-- The legal notice and privacy policy, a web page. In the lettering
+		     of the other lines, but a picture of its own per language, both
+		     as wide as the German line and set to its right edge. The button
+		     over it draws nothing, as over the other lines: with the picture
+		     on the button itself, it would be dimmed until pointed at. -->
+		<StaticImage name="LegalText" x="504" y="466" w="136" h="14">
+			<Deactivated />
+			<Image>$MM_LEGAL_FILENAME</Image>
+		</StaticImage>
+		<Button name="Legal" x="504" y="466" w="136" h="14">
+			<ExtendedStyle />
+			<Title></Title>
+		</Button>
 		<!-- Centred over the roof of the title level, x 369 to 464, and level
 		     with the logo's blocks. -->
 		<Button name="Donate" x="367" y="22" w="100" h="43">

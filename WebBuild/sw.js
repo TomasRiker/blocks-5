@@ -39,7 +39,7 @@ var PAYLOAD = ['./index.html',
 // does not serve a directory index would fail the whole install over it.
 var EXTRA = ['./', './manifest.json', './touch_controls-' + PAD + '.js',
              './icon-192.png', './icon-512.png', './icon-maskable-512.png',
-             './apple-touch-icon.png'];
+             './apple-touch-icon.png', './legal-de.html', './legal-en.html'];
 
 // Stamped and therefore immutable - and of those, the ones this build owns.
 var STAMPED = /\/(blocks5-[0-9a-f]+\.(js|wasm|data)|touch_controls-[0-9a-f]+\.js)$/;

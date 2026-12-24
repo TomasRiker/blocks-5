@@ -81,22 +81,23 @@ banner and changelog in `readme.txt`, and `FILEVERSION`/`PRODUCTVERSION` plus th
 `src/resources.rc`, which is what Explorer shows and a crash log reports. The `.rc` had been missed
 before and sat at 1.1.1 through the whole of 1.1.2.
 
-**The update check ships off, and its switch is `<CheckForUpdates>` in `config.xml`.** The installer's
-`UpdateCheckDefault` box — *Enable checking for updates by default*, unticked, always offered — sets the
-installation's default: `[Code]` writes it either way, `1` or `0`, beside the game as `.update_checker`,
-the file every version before 1.2.0 kept the installation's choice in as well. The task is not called
-`EnableUpdateChecker`, the name 1.1.x gave a task that was ticked unless cleared: Setup takes a task's
-selection from the installation before by its name (`UsePreviousTasks`), and would tick the box for nearly
-everybody updating from 1.1.x. `Engine::loadConfig` starts the setting from that file and lets
-`config.xml` override it, so a player has the installation's default from their first start until their
-first exit writes a setting of their own, and an update rewrites the default without touching any
-player's. `[UninstallDelete]` takes the file away again, since the uninstaller knows only what was
-installed, together with the `stdout.txt` SDL writes beside the game and leaves where it is not empty,
-and the `stderr.txt` a crash leaves; `[InstallDelete]` removes the two `.bat` files that switched the
-check before 1.2.0. A `.update_checker` in the user directory is such a version's per-player switch:
-`adoptUpdateCheckChoice` in `main.cpp` takes it into a `config.xml` that does not say yet - an old
-version's never does - and deletes it only once `config.xml` is read back holding it; beside one that
-says, it is left over and only deleted. The `.bat` files' copies there go at the first start of 1.2.0.
+**The update check ships off, and its only switch is `<CheckForUpdates>` in `config.xml`**, the box in the
+options dialog. An automatic request to the website needs the player's informed consent, which decides the
+rest: what is sent stands in plain sight beside the box, the setup does not ask, since one answer would hold
+for every player on the computer, and what a version before 1.2.0 left behind is deleted rather than taken
+over - that switch was on unless turned off. It is `.update_checker`, `1` or `0`, beside the game
+(`[InstallDelete]`) and in the user directory (`main.cpp`, at the first start of 1.2.0), together with the
+two `.bat` files that wrote it. `[UninstallDelete]` takes away the `stdout.txt` SDL writes beside the game
+and leaves where it is not empty, and the `stderr.txt` a crash leaves.
+
+**The legal notice and privacy policy are `Blocks5/legal-de.html` and `legal-en.html`**, shipped beside the
+game (`stage.bat`) and beside the browser build (`WebBuild/build.sh`), which is served at
+`www.david-scherfgen.de/stuff/blocks-5/`. The main menu and the options open the shipped copy
+(`openLegalPage` in `util.cpp`), so reading it contacts nobody, and the page links to its online version. The
+setup's link at the bottom left opens that one, having installed nothing yet. So their names stay.
+They say what the game sends and stores, and to nobody but that website: anything new that contacts a
+server, or that the browser keeps, goes into both. It is why the crash handler leaves Microsoft's symbol
+server out of `StackWalker`'s options.
 
 **OpenAL is OpenAL Soft**, vendored in `libs/openal-soft-1.25.2` (headers, public domain) with its import
 library in `libs/bin` and `Blocks5/OpenAL32.dll` — `soft_oal.dll` renamed, how that distribution is meant to

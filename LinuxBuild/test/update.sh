@@ -1,8 +1,8 @@
 #!/bin/bash
 # update.sh - the update check: the menu's version button in every state and
 # both languages, the plain label in its place where nothing can ask, the
-# switch in config.xml, and how a .update_checker left by the installer or by
-# a version before 1.2.0 is taken in.
+# switch in config.xml, and that a .update_checker left by a version before
+# 1.2.0 switches nothing on.
 #
 #   LinuxBuild/build.sh hooks && LinuxBuild/test/update.sh
 #
@@ -43,13 +43,6 @@ NEWER=$(echo "$VERSION" | awk -F. '{ printf "%d.%d.0", $1, $2 + 1 }')
 b5_clearDisplay || exit 2
 rm -rf "$SHOTS"
 mkdir -p "$WORK"
-
-# The installation's default, which the installer writes beside the game. A
-# hooks build reads it where B5_UPDATE_DEFAULT says (Engine::loadConfig), so
-# that it lies here rather than in the game folder, which is the working tree
-# every other harness starts the game from.
-GAME_SIGNAL="$WORK/update_checker"
-export B5_UPDATE_DEFAULT="$GAME_SIGNAL"
 
 # --- the server --------------------------------------------------------------
 # "answer" is the body, "mode" what to do with it: nothing, "404" to send it
@@ -395,6 +388,25 @@ sleep 1
 	|| b5_note "a click opened \"$(cat "$WORK/opened" 2>/dev/null)\""
 [ "$(requests)" -eq "$before" ] && b5_ok "and does not ask again" || b5_note "the click asked again"
 
+# The legal page, in the language of the game, from the menu and from beside the
+# update check's box, where what the check sends stands in plain sight.
+: > "$WORK/opened"
+b5_click Menu.Legal
+sleep 1
+[ "$(cat "$WORK/opened")" -ef "$B5_GAME/legal-en.html" ] \
+	&& b5_ok "the menu opens the legal page" || b5_note "Menu.Legal opened \"$(cat "$WORK/opened")\""
+: > "$WORK/opened"
+b5_click Menu.Options
+b5_dump
+[ "$(b5_json "el('OptionsPane.Options.UpdateCheckInfo')['shown']")" = True ] \
+	&& b5_ok "the options say what the check sends" || b5_note "what the check sends is not shown"
+b5_shot options
+b5_click OptionsPane.Options.Privacy
+sleep 1
+[ "$(cat "$WORK/opened")" -ef "$B5_GAME/legal-en.html" ] \
+	&& b5_ok "and open the legal page" || b5_note "Privacy opened \"$(cat "$WORK/opened")\""
+b5_click OptionsPane.Options.Cancel
+
 # The box in the options: OK writes it to config.xml, Cancel takes a tick
 # back even when nothing else was touched.
 b5_click Menu.Options
@@ -424,102 +436,44 @@ start german
 allStates "'Update pr\u00fcfen'" "'Pr\u00fcfe ...'" "'Aktuell'" "'FEHLER!'" "'UPDATE!'" \
 	"'Ein Klick fragt auf der Website nach der neuesten Version.'" \
 	"'Neue Version: $NEWER\u00b6Ein Klick \u00f6ffnet die Download-Seite.'"
+: > "$WORK/opened"
+b5_click Menu.Legal
+sleep 1
+[ "$(cat "$WORK/opened")" -ef "$B5_GAME/legal-de.html" ] \
+	&& b5_ok "the menu opens the German legal page" || b5_note "Menu.Legal opened \"$(cat "$WORK/opened")\""
+b5_click Menu.Options
+b5_shot options
+b5_click OptionsPane.Options.Cancel
 quit
 
 # --- 3. an old version's switch in the user directory ------------------------
-# Taken into a config.xml that does not say yet - an old version's, which knew
-# no <CheckForUpdates> - and deleted, and the check runs at once.
+# On there unless the player turned it off, so it is no consent to the check:
+# the first start of this version deletes it and asks nothing.
 : > "$WORK/requests"
 serve "$NEWER\n"
-freshHome "$VERSION"
+freshHome 1.1.2
 writeConfig '<Language>en</Language>'
 printf '1 \r\n' > "$B5_PRIVATE_HOME/.update_checker"
-start adopt-home
+start old-switch
 [ -e "$B5_PRIVATE_HOME/.update_checker" ] && b5_note "the user directory's .update_checker is still there" \
 	|| b5_ok "the user directory's .update_checker is gone"
-[ "$(config)" = 1 ] && b5_ok "config.xml has taken it in" || b5_note "config.xml says $(config)"
-waitUpdate "$AVAILABLE" "available"
-[ "$(requests)" -eq 1 ] && b5_ok "the check ran at the start, once" || b5_note "$(requests) requests at the start"
-expectButton "'UPDATE!'" True True "after a check at the start" \
-	"'New version: $NEWER\u00b6A click opens the download page.'"
-quit
-
-# And from config.xml alone at the next start.
-: > "$WORK/requests"
-serve "$VERSION\n"
-start config-on
-waitUpdate "$UP_TO_DATE" "up to date"
-[ "$(requests)" -eq 1 ] && b5_ok "config.xml switches the check on by itself" || b5_note "$(requests) requests at the start"
-quit
-
-# One beside a config.xml that already says is left over - by a delete that
-# failed, after which the player may well have changed their mind in the
-# options: it goes, and what config.xml says stands.
-: > "$WORK/requests"
-freshHome "$VERSION"
-writeConfig '<CheckForUpdates>0</CheckForUpdates>'
-printf '1' > "$B5_PRIVATE_HOME/.update_checker"
-start stale-home
-[ -e "$B5_PRIVATE_HOME/.update_checker" ] && b5_note "the left-over .update_checker is still there" \
-	|| b5_ok "the left-over .update_checker is gone"
-[ "$(config)" = 0 ] && b5_ok "config.xml still says 0" || b5_note "config.xml says $(config) after a left-over 1"
 b5_dump
 [ "$(b5_json "d['updateCheck']")" = "$IDLE" ] && [ "$(requests)" -eq 0 ] \
 	&& b5_ok "and nothing is asked at the start" \
-	|| b5_note "the left-over switch started a check"
+	|| b5_note "the old switch started a check"
 quit
+[ "$(config)" = 0 ] && b5_ok "config.xml says 0" || b5_note "config.xml says $(config) after an old 1"
 
-# --- 4. the installation's default -----------------------------------------
-# The installer writes its box beside the game, and a player starts with it -
-# from the first start until config.xml says otherwise.
-: > "$WORK/requests"
-serve "$VERSION\n"
-freshHome "$VERSION"
-printf '1' > "$GAME_SIGNAL"
-start default-new
-waitUpdate "$UP_TO_DATE" "up to date"
-[ "$(requests)" -eq 1 ] && b5_ok "a new player starts with the installation's on" \
-	|| b5_note "$(requests) requests at a new player's start"
-quit
-[ "$(config)" = 1 ] && b5_ok "and keeps it in config.xml from the first exit on" || b5_note "config.xml says $(config)"
-[ -e "$GAME_SIGNAL" ] && b5_ok "the installation's default stays for the next player" \
-	|| b5_note "the installation's default was deleted"
-
-# A player's own setting is theirs, whatever the installation says.
+# --- 4. the player's own switch ----------------------------------------------
 : > "$WORK/requests"
 freshHome "$VERSION"
-writeConfig '<CheckForUpdates>0</CheckForUpdates>'
-start default-own
-b5_dump
-[ "$(b5_json "d['updateCheck']")" = "$IDLE" ] && [ "$(requests)" -eq 0 ] \
-	&& b5_ok "a player's own off stands against the installation's on" \
-	|| b5_note "the installation's default overruled the player's own setting"
-quit
-rm -f "$GAME_SIGNAL"
-
-# An old version's switch is deleted only once config.xml holds it. A
-# config.xml that points into a folder that is not there cannot be written,
-# not even by root, and reads as missing.
-freshHome "$VERSION"
-ln -s "$B5_PRIVATE_HOME/missing/config.xml" "$B5_PRIVATE_HOME/config.xml"
-printf '1' > "$B5_PRIVATE_HOME/.update_checker"
-start unwritable
-[ -e "$B5_PRIVATE_HOME/.update_checker" ] && b5_ok "the old switch stays where config.xml cannot be written" \
-	|| b5_note "the old switch was deleted although config.xml could not be written"
-grep -q "config.xml could not be written" "$B5_OUT/run.log" && b5_ok "and the log says why" \
-	|| b5_note "the log does not say why the old switch stays"
-quit
-
-# Nor where what was written is lost after the open succeeded, as on a full
-# disk: /dev/full takes the open and fails the write at the close, after
-# TinyXML has asked for errors, so saveConfig() reports success. Only
-# config.xml read back holding the switch lets the old one go.
-freshHome "$VERSION"
-ln -s /dev/full "$B5_PRIVATE_HOME/config.xml"
-printf '1' > "$B5_PRIVATE_HOME/.update_checker"
-start full-disk
-[ -e "$B5_PRIVATE_HOME/.update_checker" ] && b5_ok "the old switch stays where config.xml loses what was written" \
-	|| b5_note "the old switch was deleted although config.xml lost what was written"
+writeConfig '<CheckForUpdates>1</CheckForUpdates>'
+start config-on
+waitUpdate "$AVAILABLE" "available"
+[ "$(requests)" -eq 1 ] && b5_ok "config.xml switches the check on, and it asks once" \
+	|| b5_note "$(requests) requests at the start"
+expectButton "'UPDATE!'" True True "after a check at the start" \
+	"'New version: $NEWER\u00b6A click opens the download page.'"
 quit
 
 # --- 5. no curl, no wget -----------------------------------------------------
@@ -544,9 +498,9 @@ b5_dump
 	|| b5_note "a click on the hidden button started a check (state $(b5_json "d['updateCheck']"))"
 b5_click Menu.Options
 b5_dump
-[ "$(b5_json "not el('OptionsPane.Options.UpdateCheck')['shown'] and not el('OptionsPane.Options.UpdateCheckLabel')['shown']")" = True ] \
-	&& b5_ok "the options' box and its label are hidden" \
-	|| b5_note "the options' box is shown: $(b5_json "el('OptionsPane.Options.UpdateCheck')['shown']"), its label: $(b5_json "el('OptionsPane.Options.UpdateCheckLabel')['shown']")"
+[ "$(b5_json "[n for n in ('UpdateCheck', 'UpdateCheckLabel', 'UpdateCheckInfo', 'Privacy') if el('OptionsPane.Options.' + n)['shown']]")" = "[]" ] \
+	&& b5_ok "the options' box and what belongs to it are hidden" \
+	|| b5_note "the options still show part of the update check"
 [ "$(b5_json "[e['path'] for e in d['elements'] if 'curl' in e.get('toolTip', '') or 'wget' in e.get('toolTip', '')]")" = "[]" ] \
 	&& b5_ok "no tooltip names curl or wget" \
 	|| b5_note "tooltips name curl or wget: $(b5_json "[e['path'] for e in d['elements'] if 'curl' in e.get('toolTip', '') or 'wget' in e.get('toolTip', '')]")"
