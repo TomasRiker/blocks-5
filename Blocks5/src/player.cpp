@@ -231,6 +231,10 @@ void Player::onUpdate()
 				}
 			}
 
+			// With a bomb key down a direction says where the bomb goes, and
+			// none of them is a turn once that key is up.
+			if(shift || ctrl) engine.clearEarlyTurns();
+
 			if(shift)
 			{
 				if(inventory[0] && !plantBomb && (dir.x || dir.y))
@@ -273,7 +277,7 @@ void Player::onUpdate()
 			}
 			else
 			{
-				if(slideDir == -1 && (dir.x || dir.y)) move(dir);
+				walkByKeys(dir);
 			}
 		}
 	}
@@ -300,6 +304,66 @@ void Player::onUpdate()
 			p_particleSystem->addParticle(p);
 		}
 	}
+}
+
+static Vec2i getDirection(const Action& action)
+{
+	if(action.name == "$A_LEFT") return Vec2i(-1, 0);
+	if(action.name == "$A_RIGHT") return Vec2i(1, 0);
+	if(action.name == "$A_UP") return Vec2i(0, -1);
+	if(action.name == "$A_DOWN") return Vec2i(0, 1);
+	return Vec2i(0, 0);
+}
+
+// Walks where the keys lead. dir is the direction that fires in this tick, and
+// the one pressed last holds the others back.
+//
+// Only a key for the next turn is more than that: one pressed while another
+// direction is held and its own way is still blocked. The older one then keeps
+// walking, and the newer one takes over with the first step that is free, for
+// good. The press itself does all a press does, pushes and works a switch, but
+// what follows from holding both only ever walks: he is on his way past the
+// things beside him, and a block pushed by mistake can cost the level.
+void Player::walkByKeys(const Vec2i& dir)
+{
+	if(slideDir != -1) return;
+
+	Engine& engine = Engine::inst();
+	Engine::EarlyTurn turn;
+	if(level.isInMenu() || !engine.getEarlyTurn(&turn))
+	{
+		if(!dir.isZero()) move(dir);
+		return;
+	}
+
+	const Vec2i newer = getDirection(*turn.p_newer);
+	const Vec2i older = getDirection(*turn.p_older);
+	if(turn.pressed)
+	{
+		if(move(newer)) turn.p_newer->waiting = false;
+		else if(turn.olderFires && canWalk(older)) move(older);
+	}
+	// He turns in the older key's step, so that the pace stays the same.
+	else if(canWalk(newer))
+	{
+		if(turn.olderFires && move(newer)) engine.endEarlyTurn(*turn.p_newer);
+	}
+	else if(canWalk(older))
+	{
+		if(turn.olderFires) move(older);
+	}
+	// He stands in a corner: the newer key alone counts, as ever.
+	else if(turn.newerFires && move(newer)) turn.p_newer->waiting = false;
+}
+
+bool Player::canWalk(const Vec2i& dir)
+{
+	if(!move(dir, false, true)) return false;
+	if(level.isFreeAt(position + dir)) return true;
+
+	// move() says yes to a push as well
+	const Object* p_obj = level.getFrontObjectAt(position + dir);
+	return p_obj && (p_obj->getFlags() & (OF_COLLECTABLE | OF_ARROWTYPE));
 }
 
 bool Player::move(const Vec2i& dir,

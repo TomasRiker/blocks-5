@@ -117,6 +117,10 @@ Changelog
             even pace. The game itself runs at the same speed as before, and key
             presses take effect no later.
 
+          - Corners and gaps are easier to take: hold the next direction before
+            you get there, and the character walks on and turns as soon as the
+            way is free. Until now it stopped until you let go of a key.
+
           - Drag a character with the mouse to walk it somewhere, and click
             something it stands next to, such as a switch, to work it. Collected
             items fly to whoever took them, switches light up when thrown,
