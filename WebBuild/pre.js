@@ -101,7 +101,10 @@ Module['b5_sync'] = (function () {
 // Ctrl+S and Ctrl+O go the same way: they save and load in the level editor,
 // and the browser's own would open a dialog to save the page or open a file
 // over the game. Told by keyCode, which is what SDL makes its key of.
+// Once the blue screen is up the game is over and the keys are the browser's
+// again: its text asks for a reload, and F5 is the key for that.
 window.addEventListener('keydown', function (e) {
+  if (document.getElementById('blocks5-bsod')) return;
   if (/^F([1-9]|1[0-9]|2[0-4])$/.test(e.key) ||
       (e.keyCode >= 112 && e.keyCode <= 135)) e.preventDefault();
   else if (e.ctrlKey && !e.altKey && (e.keyCode === 83 || e.keyCode === 79)) e.preventDefault();

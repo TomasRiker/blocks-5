@@ -112,7 +112,7 @@ still receives the key: they are bindable actions like any other key and the des
 them — a player who knows the game must not find half of them missing, and taking a named few would be the
 worst of both. Left alone, F1 opens the browser's help, F5 reloads the page and loses the level, F10 reaches
 for the menu bar, F11 goes fullscreen and F12 opens the developer tools. Nothing is lost: Ctrl+R and the
-address bar still reload, Ctrl+Shift+I still opens the tools, and fullscreen is Alt+Enter as on the desktop.
+address bar still reload, F5 does again on the blue screen, Ctrl+Shift+I still opens the tools, and fullscreen is Alt+Enter as on the desktop.
 Whether a browser hands a page F11 and F12 at all is its own decision; asking costs nothing where the answer
 is no.
 
@@ -250,4 +250,6 @@ screen instead (`WebBuild/web_bluescreen.cpp`), hooked into the one `SDL_QUIT` c
 `Engine::mainLoopIteration` so the menu button, Escape and the editors all reach it. With the CRT filter on
 the tube goes dark first (`upscalers.md`), and the blue screen follows. It mutes OpenAL, builds
 a DOM overlay above the canvas (leaving fullscreen first, as a program that quits gives the screen back) and
-calls `emscripten_cancel_main_loop`. Any key, click or touch after a 700 ms arming delay reloads the page.
+calls `emscripten_cancel_main_loop`. No key or click restarts the game: the text asks for a reload of the
+page, so `pre.js` lets the browser have F5 again once the overlay is up. The text is sized in JS to the
+largest that fits the window.

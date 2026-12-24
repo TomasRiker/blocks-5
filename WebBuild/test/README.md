@@ -105,6 +105,14 @@ asked of a browser that keeps Escape to itself and of one that refuses the
 fullscreen when asked for the key, both made by an init script. And that the
 game names the way back once the fullscreen is gone, by whatever way it went.
 
+## The blue screen
+
+    node bluescreen.js
+
+What Quit brings up: that its text fits windows from a small phone's to a big
+screen's, the pointer shows, no click or key takes it away and F5 is left to the
+browser. A shot of each size lands in `$B5_SHOTS`.
+
 ## The logic, to the tick
 
     node logic.js

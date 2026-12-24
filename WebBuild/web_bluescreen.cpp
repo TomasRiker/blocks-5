@@ -7,38 +7,22 @@
 
 namespace
 {
-	// 80 columns, like the original.
+	// One line per paragraph: the page wraps them, at 80 columns like the
+	// original or at whatever a narrower screen has.
 	const char* p_text =
-		"A problem has been detected and Blocks has been shut down to prevent damage\n"
-		"to your computer.\n"
-		"\n"
-		"The problem seems to be caused by the following file: BLOCKS5.SYS\n"
+		"A problem has been detected and Blocks 5 has been shut down to prevent damage to your free time.\n"
 		"\n"
 		"TOO_MUCH_FUN_IN_NONPAGED_AREA\n"
 		"\n"
-		"If this is the first time you've seen this Stop error screen,\n"
-		"restart your computer. If this screen appears again, follow\n"
-		"these steps:\n"
+		"If this is the first time you've seen this Stop error screen, don't panic. If it appears again, follow these steps:\n"
 		"\n"
-		"Check to make sure any new dynamite is properly installed. If this is a\n"
-		"new installation, ask your level designer for any updates you might need.\n"
-		"\n"
-		"If problems continue, disable or remove any newly planted bombs. Disable\n"
-		"BIOS memory options such as caching or shadowing. If you need to use Safe\n"
-		"Mode to remove or disable components, restart your computer, press F8 to\n"
-		"select Advanced Startup Options, and then select Safe Mode.\n"
+		"Check that any new dynamite is properly installed. Disable or remove any newly planted bombs. If problems continue, contact your level designer.\n"
 		"\n"
 		"Technical information:\n"
 		"\n"
-		"*** STOP: 0x0000B10C (0xB0B5EA75,0x00000001,0xDEADD1CE,0x00000000)\n"
+		"*** STOP: 0x0000B10C (0xB0B5EA75, 0x00000001, 0xDEADD1CE, 0x00000000)\n"
 		"\n"
-		"\n"
-		"***  BLOCKS5.SYS - Address DEADD1CE base at B10C5000, DateStamp 3d6dd67c\n"
-		"\n"
-		"Beginning dump of physical memory\n"
-		"Physical memory dump complete.\n"
-		"Contact your level designer or technical support group for further\n"
-		"assistance.\n";
+		"*** BLOCKS5.SYS - Address DEADD1CE base at B10C5000, DateStamp 3d6dd67c";
 }
 
 void WebBlueScreen::show()
@@ -60,22 +44,18 @@ void WebBlueScreen::show()
 
 		var pre = document.createElement('pre');
 		pre.textContent = UTF8ToString($0);
-		pre.style.cssText = 'margin:0;font:inherit;white-space:pre;';
+		pre.style.cssText = 'margin:0;font:inherit;white-space:pre-wrap;';
 
 		var hint = document.createElement('div');
-		hint.textContent = 'Press any key to restart your computer ...';
+		hint.textContent = 'Reload the page to restart the game.';
 		hint.style.cssText = 'margin-top:2em;text-align:center;';
 
 		var box = document.createElement('div');
 		box.appendChild(pre);
 		box.appendChild(hint);
-		// 80 columns without growing absurdly on a big screen: 0.6em is about
-		// a typewriter font's character width, so the text is about 48em
-		// wide, and 52em leaves room for a font a little wider.
 		box.style.cssText =
 			'font-family:"Lucida Console",Consolas,"Courier New",monospace;' +
-			'font-size:clamp(7px,min(1.55vw,2.6vh),19px);line-height:1.35;' +
-			'color:#fff;max-width:52em;';
+			'line-height:1.35;color:#fff;width:92%;max-width:80ch;';
 
 		var screen = document.createElement('div');
 		screen.id = 'blocks5-bsod';
@@ -83,17 +63,26 @@ void WebBlueScreen::show()
 		screen.style.cssText =
 			'position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483647;' +
 			'background:#0000aa;display:flex;align-items:center;justify-content:center;' +
-			'cursor:none;overflow:hidden;';
+			'cursor:default;overflow:hidden;';
 		document.body.appendChild(screen);
 
-		// Restarting means reloading the page, locked out briefly so that the
-		// click that brought the blue screen up does not take it away again.
-		var armed = false;
-		setTimeout(function(){ armed = true; }, 700);
-		var restart = function(){ if(armed) location.reload(); };
-		window.addEventListener('keydown', restart);
-		window.addEventListener('mousedown', restart);
-		window.addEventListener('touchstart', restart);
+		// The largest size at which all of it fits, with a margin, whatever
+		// the window and whichever of the fonts is there. Again on every
+		// resize, and leaving the fullscreen is one.
+		var fit = function() {
+			var size = 19;
+			do box.style.fontSize = size + 'px';
+			while((box.offsetHeight > screen.clientHeight * 0.92 ||
+			       box.scrollWidth > box.clientWidth) && --size >= 4);
+		};
+		fit();
+		window.addEventListener('resize', fit);
+
+		// Reloading is the player's to do from here, so the page gives back
+		// the pull-to-refresh it keeps from the browser during play. F5 is
+		// given back in pre.js.
+		document.body.style.touchAction = 'auto';
+		document.body.style.overscrollBehavior = 'auto';
 	}, p_text);
 
 	emscripten_cancel_main_loop();
