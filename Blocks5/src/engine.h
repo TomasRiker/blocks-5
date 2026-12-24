@@ -46,6 +46,10 @@ struct Action
 	// When it last reset the others, counted over all actions: of two that are
 	// held, the one with the larger number was pressed later.
 	uint resetNumber;
+	// The number of its last press, one still in the buffer included.
+	uint pressNumber;
+	// Pressed, and nothing has come of it yet. See Engine::getEarlyTurn.
+	bool waiting;
 };
 
 // -1 is the keyboard and 0 and up a joystick; this one is set rather than
@@ -380,6 +384,23 @@ public:
 	bool isActionDown(const std::string& name) const;
 	bool wasActionPressed(const std::string& name) const;
 	bool wasActionReleased(const std::string& name) const;
+	// A key for the next turn, pressed before the way is free: of the actions
+	// that hold each other back, the one pressed last if it is still waiting,
+	// and the one held before it.
+	struct EarlyTurn
+	{
+		Action* p_newer;
+		Action* p_older;
+		// just pressed, and not a repeat
+		bool pressed;
+		bool newerFires;
+		bool olderFires;
+	};
+	bool getEarlyTurn(EarlyTurn* p_turnOut) const;
+	// It has led somewhere. The next step that way is an interval off at least.
+	void endEarlyTurn(Action& newer);
+	// Whatever is held now is no early turn.
+	void clearEarlyTurns();
 	void updateVKs();
 	void updateMouseDrag();
 	void updateActions(bool keysSpent);

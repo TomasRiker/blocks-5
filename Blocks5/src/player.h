@@ -56,6 +56,9 @@ private:
 	static SoundInstance* p_toxicSoundInst;
 	static SoundInstance* p_maskSoundInst;
 
+	void walkByKeys(const Vec2i& dir);
+	// Is the next cell that way one he simply walks onto, with nothing to push?
+	bool canWalk(const Vec2i& dir);
 	void updateToxicSound();
 	void updateMaskSound();
 };

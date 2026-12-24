@@ -4050,6 +4050,8 @@ Action* Engine::registerAction(const std::string& name,
 	p_action->data = 0;
 	p_action->countDown = 0;
 	p_action->resetNumber = 0;
+	p_action->pressNumber = 0;
+	p_action->waiting = false;
 	p_action->defaultPrimary = primary;
 	p_action->defaultSecondary = secondary;
 
@@ -4100,6 +4102,52 @@ bool Engine::wasActionReleased(const std::string& name) const
 {
 	const Action* p_action = getAction(name);
 	return p_action ? ((p_action->data & 4) ? true : false) : false;
+}
+
+bool Engine::getEarlyTurn(EarlyTurn* p_turnOut) const
+{
+	Action* p_newer = 0;
+	for(size_t i = 0; i < actionsVector.size(); i++)
+	{
+		Action* p_action = actionsVector[i];
+		if(p_action->resetsActions.empty() || !(p_action->data & 1)) continue;
+		if(!p_newer || p_action->pressNumber > p_newer->pressNumber) p_newer = p_action;
+	}
+	if(!p_newer || !p_newer->waiting) return false;
+
+	Action* p_older = 0;
+	for(size_t i = 0; i < p_newer->resetsActions.size(); i++)
+	{
+		Action* p_action = getAction(p_newer->resetsActions[i]);
+		if(!p_action || !(p_action->data & 1)) continue;
+		if(!p_older || p_action->pressNumber > p_older->pressNumber) p_older = p_action;
+	}
+	if(!p_older) return false;
+
+	// The older one is held back, but its repeat counts on and is the beat he
+	// walks to.
+	p_turnOut->p_newer = p_newer;
+	p_turnOut->p_older = p_older;
+	p_turnOut->pressed = (p_newer->data & 16) != 0;
+	p_turnOut->newerFires = (p_newer->data & 2) != 0;
+	p_turnOut->olderFires = (p_older->data & 2) != 0;
+	return true;
+}
+
+void Engine::endEarlyTurn(Action& newer)
+{
+	newer.waiting = false;
+	// The press this step answers may still be in the buffer, and then it has
+	// not reset the others yet.
+	if(!newer.buffered.empty()) newer.buffered.erase(newer.buffered.begin());
+	resetOpposingActions(newer);
+	// updateActions() has taken this tick off already.
+	newer.countDown = max(newer.countDown, newer.interval - static_cast<int>(logicRate));
+}
+
+void Engine::clearEarlyTurns()
+{
+	for(size_t i = 0; i < actionsVector.size(); i++) actionsVector[i]->waiting = false;
 }
 
 // One cell along `axis` (0 for x, 1 for y) toward the cursor, and nothing
@@ -4278,7 +4326,7 @@ void Engine::clearActionEdges()
 		it != actions.end();
 		++it)
 	{
-		it->second->data &= ~(2 | 4);
+		it->second->data &= ~(2 | 4 | 16);
 	}
 }
 
@@ -4367,9 +4415,11 @@ void Engine::updateActions(bool keysSpent)
 		{
 			// pressed
 			const uint press = getPressNumber(a);
+			a.pressNumber = press;
+			a.waiting = fires;
 			if(!a.countDown)
 			{
-				if(fires) a.data |= 2;
+				if(fires) a.data |= 2 | 16;
 				// No repeat, no lockout: the buffer below is only for the
 				// repeat, so a second press within the delay would be lost.
 				a.countDown = a.repeats ? a.delay : 0;
@@ -4414,7 +4464,8 @@ void Engine::updateActions(bool keysSpent)
 					if(!a.resetsActions.empty()) started.push_back(std::make_pair(a.buffered.front(), &a));
 					a.buffered.erase(a.buffered.begin());
 
-					a.data = 1 | 2 | 4;
+					a.data = 1 | 2 | 4 | 16;
+					a.waiting = true;
 					a.countDown = a.interval;
 				}
 			}

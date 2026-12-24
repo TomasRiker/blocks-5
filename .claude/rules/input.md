@@ -240,6 +240,15 @@ them out (`keyPressNumber`), and a press in the buffer keeps its number. The ord
 more than their times, which under Windows move in steps of about 16 ms. A joystick makes no events and
 goes by the order the actions are registered in, up or down over left or right.
 
+**A direction pressed before its way is free waits for it** (`Engine::getEarlyTurn`, `Player::walkByKeys`):
+with another one held, Bob walks on that way and turns with the first step the newer key can take, for good.
+The press itself still pushes a block or works a switch, but nothing that comes of holding both does. A bomb
+key ends the wait, since a direction then says where the bomb goes. The turn is taken in the older key's
+beat, which is why its repeat has to count on while it is held back. In 1.1.2 he stood still instead until
+one key was let go. With one key at a time nothing differs, and the menu's level reads the keys itself and
+has none of this. What is free is what he can walk onto, a hole, a fire or an enemy included: he goes where
+the keys lead, as with one key.
+
 **An action either repeats while the key is held or fires once per press, and the restarts are the
 second kind.** `Action::repeats` decides, and with it a great deal more than auto-fire: a press that
 arrives while a repeating action's `countDown` is running does not fire — it goes into a **buffer five
