@@ -34,7 +34,7 @@ stays on the sources, since a shell script has no ratio worth judging, and count
 
 **The `encoding` check reads the widest**: the four folders of `source_files()` and `LinuxBuild` and
 `Tools` besides, and in them the resource script and every page, script and config besides the C++,
-`htaccess` by name - what CLAUDE.md holds to ASCII; a typographic quote written into a regular
+`htaccess` by name - what CLAUDE.md holds to ASCII, and the two legal pages, which are UTF-8; a typographic quote written into a regular
 expression in `pre.js` is what showed it reading too little, and a CRLF in one of LinuxBuild's scripts
 would break bash at its first line with nothing else to see it. Every walk that judges files skips what
 is not ours by one list, `NOT_OURS`: vendored libraries, build outputs, Python's byte code, and the

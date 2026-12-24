@@ -287,8 +287,8 @@ def check_encoding():
     Tools' too - CRLF in the shipped files and the .bat.
 
     data/languages.txt and the two readme.txt are Latin-1 with CRLF and are
-    shipped that way. One single umlaut in a comment makes the encoding of the
-    tree a question again."""
+    shipped that way, the legal pages UTF-8 with LF. One single umlaut in a
+    comment makes the encoding of the tree a question again."""
     bad = []
     # The pages, scripts and configs as well as the C++, the resource script
     # included: what CLAUDE.md holds to ASCII, and JavaScript takes a
@@ -300,10 +300,12 @@ def check_encoding():
     for p in source_files(kinds) + source_files(kinds, ('LinuxBuild', 'Tools')) + legal:
         data = open(p, 'rb').read()
         rel = os.path.relpath(p, ROOT)
+        # The legal pages are text to be read, and declare their UTF-8.
+        encoding = 'UTF-8' if p in legal else 'ASCII'
         try:
-            data.decode('ascii')
+            data.decode(encoding)
         except UnicodeDecodeError as e:
-            bad.append('%s: not ASCII (%s)' % (rel, e))
+            bad.append('%s: not %s (%s)' % (rel, encoding, e))
         if b'\r' in data:
             bad.append('%s: CRLF, expected LF' % rel)
 

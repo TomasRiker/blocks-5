@@ -239,7 +239,8 @@ browser they are core and the header `#define`s them through.
   `ShowUserDir`, `LinuxBuild` and `Tools`, all of it, and the files the web build serves beside them. Umlauts
   are written `ae oe ue ss` (`AE OE UE SS` inside an all-caps word), so the encoding of these files no longer
   matters to anything: ASCII is a subset of UTF-8, of Latin-1 and of every codepage, and none needs a BOM or
-  a `/utf-8` switch.
+  a `/utf-8` switch. The one exception is the two legal pages, `Blocks5/legal-*.html`: UTF-8, declared in
+  their head.
   Keep it that way — one umlaut typed into a comment puts the tree back to being encoding-dependent.
 - **The three bytes that carry meaning are written as escapes.** `data/languages.txt` is Latin-1 and
   shipped that way; the game parses it with `'\xA7'` (the section sign, §) in `engine.cpp`, `'\xB6'` (the
@@ -266,7 +267,7 @@ and do not repeat it.
 
 | file | loads for | holds |
 | --- | --- | --- |
-| `build-windows.md` | `Build.bat`, the `.sln`/`.vcxproj`, `setup/`, `resources.rc`, `main.cpp`, `libs/`, `PWEncrypt`, `ShowUserDir` | the toolset, SDL from source, the by-hand build, the version in four places, OpenAL Soft, deployment, every vendored patch |
+| `build-windows.md` | `Build.bat`, the `.sln`/`.vcxproj`, `setup/`, `resources.rc`, `main.cpp`, `libs/`, `legal-*.html`, `PWEncrypt`, `ShowUserDir` | the toolset, SDL from source, the by-hand build, the version in four places, OpenAL Soft, deployment, every vendored patch |
 | `packing.md` | `pack.sh`, `zip_*.bat`, `levels/`, `data/*.xml`, `languages.txt`, `campaign.cpp` | `data.zip`, the skins and `blocks.zip` as build products, and the comment stripping |
 | `checks.md` | `verify.py`, `selftest.py`, `syntax.sh`, `compile_db.sh`, `make_ico.py`, `Tools/README.md` | what `verify.py` looks for and why, `selftest.py`, `syntax.sh` |
 | `testing.md` | `LinuxBuild/test/`, `WebBuild/test/`, the test hooks, `Tools/testlevels/` | driving the game natively, in a browser and on a phone, and every trap in the harnesses |

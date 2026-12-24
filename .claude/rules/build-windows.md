@@ -9,6 +9,7 @@ paths:
   - "Blocks5/src/main.cpp"
   - "Blocks5/libs/**"
   - "Blocks5/readme.txt"
+  - "Blocks5/legal-*.html"
   - "PWEncrypt/**"
   - "ShowUserDir/**"
 ---
@@ -95,8 +96,10 @@ game (`stage.bat`) and beside the browser build (`WebBuild/build.sh`), which is 
 `www.david-scherfgen.de/stuff/blocks-5/`. The main menu and the options open the shipped copy
 (`openLegalPage` in `util.cpp`), so reading it contacts nobody, and the page links to its online version. The
 setup's link at the bottom left opens that one, having installed nothing yet. So their names stay.
-They say what the game sends and stores, and to nobody but that website: anything new that contacts a
-server, or that the browser keeps, goes into both. It is why the crash handler leaves Microsoft's symbol
+They say what the game sends (`updatecheck.cpp`), to nobody but that website, and what the browser keeps
+(`pre.js`, `touch_controls.js`, `sw.js`): anything new that contacts a server or is kept goes into both.
+They carry no comment, as they ship as they are, and no external font, script or picture, so that the
+installed copy contacts nobody. It is why the crash handler leaves Microsoft's symbol
 server out of `StackWalker`'s options.
 
 **OpenAL is OpenAL Soft**, vendored in `libs/openal-soft-1.25.2` (headers, public domain) with its import

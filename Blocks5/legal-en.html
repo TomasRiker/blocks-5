@@ -4,10 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blocks 5: Legal Notice and Privacy Policy</title>
-<!-- Has to say what the game really does: updatecheck.cpp for the update check,
-     pre.js, touch_controls.js and sw.js for what the browser keeps. A change to
-     one language goes into the other as well. No external font, script or
-     picture, so that the copy an installed game opens contacts nobody. -->
 <style>
   :root { color-scheme: light dark; }
   body { max-width: 42em; margin: 0 auto; padding: 1.5em 1em 4em; font: 1rem/1.55 system-ui, sans-serif; }
@@ -15,14 +11,15 @@
   h2 { margin-top: 2em; }
   a { overflow-wrap: anywhere; }
   .languages { text-align: right; }
-  .newer { border: 1px solid; border-radius: .3em; padding: .6em .9em; }
+  .newer { border: 1px solid; border-radius: .3em; padding: .6em .9em; text-wrap: pretty; }
+  @media (max-width: 30em) { .newer br { display: none; } }
 </style>
 </head>
 <body>
 <p class="languages"><a href="legal-de.html" hreflang="de" lang="de">Deutsch</a></p>
 <h1>Blocks 5: Legal Notice and Privacy Policy</h1>
-<p class="newer">This page is shipped with the game. A more recent version may be available online:<br>
-<a href="https://www.david-scherfgen.de/stuff/blocks-5/legal-en.html">https://www.david-scherfgen.de/stuff/blocks-5/legal-en.html</a></p>
+<p class="newer">This page is shipped with the game.<br>
+A more recent version <a href="https://www.david-scherfgen.de/stuff/blocks-5/legal-en.html">may be available online</a>.</p>
 <p>This page covers the game Blocks 5 on Windows, on Linux and in the browser. The rest of the website has its own
 <a href="https://www.david-scherfgen.de/impressum-und-datenschutz/" hreflang="de">legal notice and privacy policy</a> (in German).</p>
 
@@ -50,13 +47,13 @@ updates or open one of its pages.</li>
 
 <h3>Checking for updates (Windows and Linux)</h3>
 <p>The game can ask www.david-scherfgen.de whether there is a newer version. To do so, it fetches a small file that holds
-the newest version number. The server receives your IP address and, in the program&rsquo;s identification, the number of the
+the newest version number. The server receives your IP address and, in the program’s identification, the number of the
 version you are using. What it stores of that is described under <a href="#log-files">Server log files</a>.</p>
 <ul>
-<li><strong>At every start:</strong> only if you turn this on in the game&rsquo;s options. It is off by default. The legal basis
+<li><strong>At every start:</strong> only if you turn this on in the game’s options. It is off by default. The legal basis
 is your consent (Section 25(1) of the German TDDDG and Art. 6(1)(a) GDPR). You can withdraw it at any time for the future
 by clearing the box in the options.</li>
-<li><strong>At the press of a button:</strong> when you click &ldquo;Check update&rdquo; in the main menu. The request is then strictly
+<li><strong>At the press of a button:</strong> when you click “Check update” in the main menu. The request is then strictly
 necessary to do what you asked for (Section 25(2) no. 2 TDDDG). The legal basis for the processing is the legitimate
 interest in giving you the answer you asked for (Art. 6(1)(f) GDPR).</li>
 </ul>
@@ -68,9 +65,9 @@ interest in giving you the answer you asked for (Art. 6(1)(f) GDPR).</li>
 <ul>
 <li>settings, progress, saved games and your own files such as levels (IndexedDB)</li>
 <li>whether the on-screen buttons are to be shown (local storage)</li>
-<li>the game&rsquo;s files, so that it starts faster and also works without an internet connection (cache storage)</li>
+<li>the game’s files, so that it starts faster and also works without an internet connection (cache storage)</li>
 </ul>
-<p>This data is not sent to the server. It is kept until you or your browser delete this website&rsquo;s data, which also
+<p>This data is not sent to the server. It is kept until you or your browser delete this website’s data, which also
 deletes your saved games. Storing it is strictly necessary to provide the game with these features and therefore needs no
 consent (Section 25(2) no. 2 TDDDG).</p>
 
@@ -87,19 +84,19 @@ the website, including the online version of this page, records the following da
 <li>address requested (URL)</li>
 <li>HTTP status code and length of the response</li>
 <li>page the access came from (referrer URL), if sent</li>
-<li>browser type and version and operating system, if sent; for an update check, the game&rsquo;s name and version instead</li>
+<li>browser type and version and operating system, if sent; for an update check, the game’s name and version instead</li>
 </ul>
 <p>The data is used for statistics, to improve the website and the game, to fix errors and to fend off attacks and misuse.
 This is also the legitimate interest in processing it (Art. 6(1)(f) GDPR). IP addresses contained within the log files are
 shortened after at most 7&nbsp;days by removing the last 16&nbsp;bits for IPv4 addresses and the last 96&nbsp;bits for IPv6
-addresses. The short-term storage of unshortened IP addresses serves solely the purpose of ensuring the system&rsquo;s
+addresses. The short-term storage of unshortened IP addresses serves solely the purpose of ensuring the system’s
 security and integrity. The log files with the shortened IP addresses are deleted after one year.</p>
 <p>The server is rented from a hosting provider. As a technical service provider, it may come into contact with the data, for
 example during maintenance or when fixing faults.</p>
 
 <h3>Links and donations</h3>
 <p>The game contains links to this website and to PayPal, in case you would like to donate. A connection is made only when
-you open such a link. PayPal&rsquo;s own
+you open such a link. PayPal’s own
 <a href="https://www.paypal.com/de/legalhub/paypal/privacy-full?locale.x=en_DE">privacy statement</a> applies to what PayPal
 processes.</p>
 
