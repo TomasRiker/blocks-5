@@ -296,7 +296,8 @@ def check_encoding():
     # Windows project the other checks are about, but a CRLF in one of their
     # scripts breaks bash at the first line, and nothing else would see it.
     kinds = ('.cpp', '.h', '.c', '.rc', '.js', '.html', '.json', '.py', '.sh', 'htaccess')
-    for p in source_files(kinds) + source_files(kinds, ('LinuxBuild', 'Tools')):
+    legal = glob.glob(os.path.join(ROOT, 'Blocks5', 'legal-*.html'))
+    for p in source_files(kinds) + source_files(kinds, ('LinuxBuild', 'Tools')) + legal:
         data = open(p, 'rb').read()
         rel = os.path.relpath(p, ROOT)
         try:

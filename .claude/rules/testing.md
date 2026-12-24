@@ -150,14 +150,7 @@ be and no box in the options, told apart by the dump's `shown` - a `curl` that e
 that never answers, and an `xdg-open` that writes its argument down for the download page being opened.
 So curl and wget both have to be installed, and the script says so before it starts. `CURL_HOME` hands
 curl a `.curlrc` of the script's that would put the headers in front of every answer - the game's `-q` is
-what keeps it out, and it keeps the developer's own out of the run too. The installation's default is a
-`.update_checker` beside the game, and a hooks build reads it where `B5_UPDATE_DEFAULT` says, so the
-script keeps it in its own folder rather than in the working tree every other harness starts the game
-from. A `config.xml` that cannot be written is a symlink into a folder that is not there: not even root
-writes through it, and it reads as missing, where a folder of that name would have TinyXML ask `ftell` how
-long a directory is. One that takes the write and loses it is a symlink to `/dev/full`, which takes the
-open and fails the write at the close, after TinyXML has asked for errors: the old switch must stay there
-too. And a switch beside a `config.xml` that says is left over, deleted without being taken in.
+what keeps it out, and it keeps the developer's own out of the run too.
 
 Three traps cost a run each. The server is started from a subshell, because `b5_stop` ends in a bare
 `wait`, which waits for every job of the shell — a server started with `&` among them, for ever. The menu

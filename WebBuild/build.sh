@@ -289,6 +289,12 @@ done
 # never end up beside a blocks5.data from another build. See the header of
 # sw.js and ROADMAP.md, item 20.
 cp "$HERE/manifest.json" "$OUT/manifest.json"
+# The legal notice and privacy policy, the same files the installed game brings.
+# Those and the setup link to the ones served from here, so their names must not
+# change. Without the note that a newer version may be online: this is that one.
+for page in legal-de.html legal-en.html; do
+  sed '/<p class="newer">/,/<\/p>/d' "$GAME/$page" > "$OUT/$page" || exit 1
+done
 # Both spellings: the stamped names of older builds, and the unstamped one an
 # output directory from before the pad was stamped still has lying in it. That
 # leftover is the worse of the two - nothing references it, so it would be

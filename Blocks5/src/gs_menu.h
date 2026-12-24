@@ -35,6 +35,11 @@ private:
 	// Only where a check can run; elsewhere the label Menu.Version stands in
 	// its place.
 	void updateVersionButton();
+
+	// The switch a version before 1.2.0 kept in the user directory, as
+	// .update_checker, and the message to a player who had it on.
+	void readOldUpdateCheckSwitch();
+	void showUpdateCheckNotice();
 #endif
 
 	// The Manager: import, export, delete. The browser's file dialog answers
@@ -74,6 +79,9 @@ private:
 	// wget installed, in the browser never. Asked on entering the menu, since
 	// it asks the shell.
 	bool updateCheckPossible;
+
+	// That message is still to be shown.
+	bool updateCheckNotice;
 
 	// The export waits one round, as the import does: under Windows the file
 	// dialog starts a second message loop, which must not begin in the middle

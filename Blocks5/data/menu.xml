@@ -3,8 +3,9 @@
 	<Element name="Menu" x="0" y="0" w="640" h="480">
 		<!-- The version alone, where no update check can run: in the browser,
 		     and under Linux with neither curl nor wget installed.
-		     GS_Menu::onEnter shows either this or the button below. -->
-		<StaticText name="Version" x="5" y="5">
+		     GS_Menu::onEnter shows either this or the button below. In the
+		     dark bar of 13 rows, whose middle the digits' seven stand in. -->
+		<StaticText name="Version" x="5" y="2">
 			<Font>tooltip_font.xml</Font>
 		</StaticText>
 		<!-- The version and, under it, what the update check is doing, which
@@ -91,6 +92,19 @@
 		     Campaign::isBuiltInCompleted() and gives the player the version
 		     they have earned. -->
 		<Button name="Credits" x="299" y="466" w="43" h="14">
+			<ExtendedStyle />
+			<Title></Title>
+		</Button>
+		<!-- The legal notice and privacy policy, a web page. In the lettering
+		     of the other lines, but a picture of its own per language, both
+		     as wide as the German line and set to its right edge. The button
+		     over it draws nothing, as over the other lines: with the picture
+		     on the button itself, it would be dimmed until pointed at. -->
+		<StaticImage name="LegalText" x="504" y="466" w="136" h="14">
+			<Deactivated />
+			<Image>$MM_LEGAL_FILENAME</Image>
+		</StaticImage>
+		<Button name="Legal" x="504" y="466" w="136" h="14">
 			<ExtendedStyle />
 			<Title></Title>
 		</Button>
