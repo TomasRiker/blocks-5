@@ -10,6 +10,11 @@ COPY OpenAL32.dll stage
 COPY ..\Release\pwencrypt.exe stage
 COPY readme.txt stage
 COPY ..\LICENSE.txt stage
+MKDIR stage\licenses
+COPY licenses\bsd.txt stage\licenses
+COPY libs\openal-soft-1.25.2\COPYING "stage\licenses\OpenAL Soft.txt"
+COPY libs\sdl-1.2.15\COPYING stage\licenses\SDL.txt
+COPY libs\shine\COPYING stage\licenses\shine.txt
 COPY ..\Release\showuserdir.exe stage
 COPY windowed.bat stage
 MKDIR stage\levels

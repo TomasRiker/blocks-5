@@ -61,7 +61,8 @@ Three of those libraries are covered by the GNU Lesser (or Library) General
 Public License, and this is the notice that license asks for. You may modify
 any of them and relink Blocks 5 against your own version; everything you need
 in order to do that is at the address above, each library in its own folder
-under Blocks5/libs with its own COPYING file.
+under Blocks5/libs with its own COPYING file. An installed game has
+the three texts in its "licenses" folder.
 
     SDL 1.2.15     LGPL 2.1   compiled into blocks5.exe
     shine          LGPL 2     compiled into blocks5.exe
@@ -70,7 +71,8 @@ under Blocks5/libs with its own COPYING file.
 The others are used under permissive licenses, and are named here with thanks
 to the people who wrote them: zlib and TinyXML (zlib license), libogg and
 libvorbis (BSD), the Mersenne Twister and StackWalker (BSD), and minih264,
-minimp4, stb_image and sigslot (public domain).
+minimp4, stb_image and sigslot (public domain). The BSD notices are in the
+"licenses" folder too.
 
 
 Changelog
