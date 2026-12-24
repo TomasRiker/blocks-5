@@ -161,6 +161,13 @@ are stdlib only:
 because the Windows build runs no Python, and the `windows_icon` check is what
 keeps it current.
 
+    python3 Tools/archive_current.py ARCHIVE SCRIPT --in DIRECTORY PATTERN ...
+
+`archive_current.py` tells `zip_data.bat`, `zip_skins.bat` and `zip_campaign.bat`
+whether an archive already holds just what packing would put into it, so that
+`Build.bat` packs only what changed. `find_python.bat` is how those three look
+for Python, and without it they pack every time.
+
     python3 Tools/strip_comments.py --out DIRECTORY Blocks5/data
 
 `strip_comments.py` puts the XML files and `languages.txt` without their
