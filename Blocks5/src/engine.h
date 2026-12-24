@@ -40,7 +40,9 @@ struct Action
 
 	int data;
 	int countDown;
-	int buffered;
+	// The presses still to be played out, by their numbers
+	// (Engine::keyPressNumber).
+	std::vector<uint> buffered;
 	// When it last reset the others, counted over all actions: of two that are
 	// held, the one with the larger number was pressed later.
 	uint resetNumber;
@@ -381,6 +383,7 @@ public:
 	void updateVKs();
 	void updateMouseDrag();
 	void updateActions(bool keysSpent);
+	uint getPressNumber(const Action& action);
 	void resetOpposingActions(Action& action);
 	void reenableOpposingAction(const Action& released);
 	// Wait for a key press, to bind an action. A state and not a loop of its
@@ -650,6 +653,9 @@ private:
 	// keyboard has it now. Not a bit in keyData either, which flushInput()
 	// clears and GS_Menu::onUpdate overwrites with the demo every tick.
 	bool keyHeld[NUM_KEY_SLOTS];
+	// The how-manieth press of any key a key's last one was.
+	uint keyPressNumber[NUM_KEY_SLOTS];
+	uint numPresses;
 	int buttonData[NUM_KEY_SLOTS];
 	// Press edges like buttonData's, cleared with them each tick.
 	bool fingerPress;
