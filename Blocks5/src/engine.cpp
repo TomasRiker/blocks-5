@@ -89,6 +89,7 @@ Engine::Engine()
 	{
 		keyData[i] = 0;
 		keyHeld[i] = false;
+		keyPressNumber[i] = 0;
 		buttonData[i] = 0;
 	}
 	fingerPress = false;
@@ -96,6 +97,7 @@ Engine::Engine()
 	fingerPending = false;
 	penPending = false;
 	inputTime = 0;
+	numPresses = 0;
 	numResets = 0;
 
 	time = 0;
@@ -3816,6 +3818,7 @@ void Engine::applyInput(const TimedInput& input)
 		const bool inRange = keySlot >= 0 && keySlot < NUM_KEY_SLOTS;
 		const bool repeat = inRange && keyHeld[keySlot];
 		if(inRange) keyHeld[keySlot] = true;
+		if(inRange && !repeat) keyPressNumber[keySlot] = ++numPresses;
 
 		// Alt as the event says, or as what was played out before it left it:
 		// the browser's SDL does not always say.
@@ -4046,7 +4049,6 @@ Action* Engine::registerAction(const std::string& name,
 	p_action->interval = 80;
 	p_action->data = 0;
 	p_action->countDown = 0;
-	p_action->buffered = 0;
 	p_action->resetNumber = 0;
 	p_action->defaultPrimary = primary;
 	p_action->defaultSecondary = secondary;
@@ -4280,9 +4282,25 @@ void Engine::clearActionEdges()
 	}
 }
 
+uint Engine::getPressNumber(const Action& action)
+{
+	// A keyboard key's virtual key is its own key code.
+	uint number = 0;
+	const int keys[] = {action.primary, action.secondary};
+	for(int i = 0; i < 2; i++)
+	{
+		if(keys[i] >= 0 && keys[i] < NUM_KEY_SLOTS && (keyData[keys[i]] & 2)) number = max(number, keyPressNumber[keys[i]]);
+	}
+
+	// A joystick is polled and makes no events. Pushed into a corner within one
+	// tick it goes by the order of the actions, up or down over left or right.
+	return number ? number : ++numPresses;
+}
+
 void Engine::resetOpposingActions(Action& action)
 {
 	action.resetNumber = ++numResets;
+	action.data &= ~8;
 	for(std::vector<std::string>::const_iterator it = action.resetsActions.begin();
 		it != action.resetsActions.end();
 		++it)
@@ -4310,11 +4328,17 @@ void Engine::reenableOpposingAction(const Action& released)
 
 void Engine::updateActions(bool keysSpent)
 {
-	for(std::unordered_map<std::string, Action*>::const_iterator it = actions.begin();
-		it != actions.end();
+	// The actions that reset others and start in this tick, each behind the
+	// number of its press.
+	std::vector<std::pair<uint, Action*> > started;
+
+	// In the order they were registered in: the map's is each standard
+	// library's own.
+	for(std::vector<Action*>::const_iterator it = actionsVector.begin();
+		it != actionsVector.end();
 		++it)
 	{
-		Action& a = *(it->second);
+		Action& a = **it;
 
 		// A key the game state took (Engine::update) fires nothing from that
 		// press and is not buffered, but it is held like any other: the
@@ -4342,6 +4366,7 @@ void Engine::updateActions(bool keysSpent)
 		if(down && !oldDown)
 		{
 			// pressed
+			const uint press = getPressNumber(a);
 			if(!a.countDown)
 			{
 				if(fires) a.data |= 2;
@@ -4349,12 +4374,12 @@ void Engine::updateActions(bool keysSpent)
 				// repeat, so a second press within the delay would be lost.
 				a.countDown = a.repeats ? a.delay : 0;
 
-				resetOpposingActions(a);
+				if(!a.resetsActions.empty()) started.push_back(std::make_pair(press, &a));
 			}
-			else if(fires && a.repeats && a.buffered < 5)
+			else if(fires && a.repeats && a.buffered.size() < 5)
 			{
 				// buffer it
-				++a.buffered;
+				a.buffered.push_back(press);
 				if(a.countDown > a.interval) a.countDown = a.interval;
 			}
 		}
@@ -4384,18 +4409,22 @@ void Engine::updateActions(bool keysSpent)
 				a.countDown = 0;
 
 				// Is anything still buffered?
-				if(a.buffered)
+				if(!a.buffered.empty())
 				{
-					--a.buffered;
+					if(!a.resetsActions.empty()) started.push_back(std::make_pair(a.buffered.front(), &a));
+					a.buffered.erase(a.buffered.begin());
 
 					a.data = 1 | 2 | 4;
 					a.countDown = a.interval;
-
-					resetOpposingActions(a);
 				}
 			}
 		}
 	}
+
+	// In the order of the presses, so that the last one resets the others and
+	// gets the step.
+	std::sort(started.begin(), started.end());
+	for(size_t i = 0; i < started.size(); i++) resetOpposingActions(*started[i].second);
 }
 
 void Engine::spendKeyPresses()

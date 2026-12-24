@@ -234,6 +234,12 @@ counts on. Letting go of a direction gives the way back to one alone, the latest
 stand to each other: opposite ones send him back and forth, or one drowns out the other where both fall into
 the same tick. A press that goes into the buffer resets the others only when it is played out.
 
+**Two directions that start in the same tick go by the order of their presses**, and not by where the
+actions stand in some list: the later one gets the step. `applyInput` numbers the key presses as it plays
+them out (`keyPressNumber`), and a press in the buffer keeps its number. The order the events come in says
+more than their times, which under Windows move in steps of about 16 ms. A joystick makes no events and
+goes by the order the actions are registered in, up or down over left or right.
+
 **An action either repeats while the key is held or fires once per press, and the restarts are the
 second kind.** `Action::repeats` decides, and with it a great deal more than auto-fire: a press that
 arrives while a repeating action's `countDown` is running does not fire — it goes into a **buffer five
