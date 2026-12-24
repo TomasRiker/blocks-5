@@ -379,21 +379,28 @@ int runTheGame(int argc,
 	// are taken and worth keeping, and a gesture is its own binding, never
 	// offered in the options dialog or written to config.xml. Player only
 	// asks for the action and never learns that a mouse can steer it.
+	//
+	// Each direction resets the other three, the opposite one as well: he walks
+	// one way at a time, and two that both fire send him back and forth.
 	Action* p_action = engine.registerAction("$A_LEFT", engine.getKeyboardVK(SDLK_LEFT), engine.getKeyboardVK(SDLK_KP4));
+	p_action->resetsActions.push_back("$A_RIGHT");
 	p_action->resetsActions.push_back("$A_UP");
 	p_action->resetsActions.push_back("$A_DOWN");
 	p_action->tertiary = engine.getMouseDragVK(Engine::MOUSE_DRAG_LEFT);
 	p_action = engine.registerAction("$A_RIGHT", engine.getKeyboardVK(SDLK_RIGHT), engine.getKeyboardVK(SDLK_KP6));
+	p_action->resetsActions.push_back("$A_LEFT");
 	p_action->resetsActions.push_back("$A_UP");
 	p_action->resetsActions.push_back("$A_DOWN");
 	p_action->tertiary = engine.getMouseDragVK(Engine::MOUSE_DRAG_RIGHT);
 	p_action = engine.registerAction("$A_UP", engine.getKeyboardVK(SDLK_UP), engine.getKeyboardVK(SDLK_KP8));
 	p_action->resetsActions.push_back("$A_LEFT");
 	p_action->resetsActions.push_back("$A_RIGHT");
+	p_action->resetsActions.push_back("$A_DOWN");
 	p_action->tertiary = engine.getMouseDragVK(Engine::MOUSE_DRAG_UP);
 	p_action = engine.registerAction("$A_DOWN", engine.getKeyboardVK(SDLK_DOWN), engine.getKeyboardVK(SDLK_KP2));
 	p_action->resetsActions.push_back("$A_LEFT");
 	p_action->resetsActions.push_back("$A_RIGHT");
+	p_action->resetsActions.push_back("$A_UP");
 	p_action->tertiary = engine.getMouseDragVK(Engine::MOUSE_DRAG_DOWN);
 	p_action = engine.registerAction("$A_PLANT_BOMB", engine.getKeyboardVK(SDLK_LSHIFT), engine.getKeyboardVK(SDLK_RSHIFT));
 	p_action->tertiary = engine.getMouseDragVK(Engine::MOUSE_DRAG_PLANT);

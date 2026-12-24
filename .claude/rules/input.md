@@ -227,6 +227,13 @@ a Windows tablet and has never run on one**: ROADMAP 22 step 10 is the try it ne
 change for each thing the log might report. The browser opens its text sheet for the same tap instead
 (`web.md`).
 
+**Of the directions held, the one pressed last walks.** Each of the four resets the other three
+(`Action::resetsActions`, `main.cpp`), which sets bit 8 on whatever is held and silences it while its repeat
+counts on. Letting go of a direction gives the way back to one alone, the latest of those still held
+(`resetNumber`). Two directions that both fire would take turns or not, depending on where their repeats
+stand to each other: opposite ones send him back and forth, or one drowns out the other where both fall into
+the same tick. A press that goes into the buffer resets the others only when it is played out.
+
 **An action either repeats while the key is held or fires once per press, and the restarts are the
 second kind.** `Action::repeats` decides, and with it a great deal more than auto-fire: a press that
 arrives while a repeating action's `countDown` is running does not fire — it goes into a **buffer five
