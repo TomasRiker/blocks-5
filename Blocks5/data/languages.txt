@@ -380,27 +380,21 @@ $O_SECONDARY_KEY
 
 $O_UPDATE_CHECK
 // Options: the box that has the game ask the Blocks 5 website at every
-// start whether there is a newer version. One line of at most 205 pixels in
-// the tooltip font.
-§en:Check for updates at every start
-§de:Bei jedem Start nach Updates suchen
+// start whether there is a newer version. The button $O_PRIVACY follows it as
+// the end of the sentence. One line of at most 210 pixels in the tooltip font.
+§en:Check for updates at every start, see:
+§de:Beim Start nach Updates suchen, siehe:
 
 $O_UPDATE_CHECK_TIP
-// Tooltip of the update check box: the check runs once, at the start.
-§en:Takes effect at the next start. You can turn it off here at any time.
-§de:Wirkt ab dem nächsten Start. Du kannst es hier jederzeit ausschalten.
-
-$O_UPDATE_CHECK_INFO
-// Under the update check box: what the check sends, and to whom. Ticking the
-// box is consent, so this has to stay true to updatecheck.cpp and to the
-// privacy policy (legal-de.html and legal-en.html). One line of at most 298 pixels in
-// the tooltip font.
-§en:Sends version and IP address to david-scherfgen.de
-§de:Sendet Version und IP-Adresse an david-scherfgen.de
+// Tooltip of the update check box: what the check sends, and to whom, which
+// has to stay true to updatecheck.cpp and to the privacy policy
+// (legal-de.html and legal-en.html), and that it runs once, at the start.
+§en:Sends version and IP address to david-scherfgen.de.¶Takes effect at the next start. You can turn it off here at any time.
+§de:Sendet Version und IP-Adresse an david-scherfgen.de.¶Wirkt ab dem nächsten Start. Du kannst es hier jederzeit ausschalten.
 
 $O_PRIVACY
 // The button beside the update check box that opens the privacy policy
-§en:Privacy
+§en:Privacy policy
 §de:Datenschutz
 
 $O_NOT_ASSIGNED

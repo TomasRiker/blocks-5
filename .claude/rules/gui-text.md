@@ -112,7 +112,7 @@ level.
 
 **A greyed-out target counts as near as it is.** It cannot win, so a finger nearest to it gets the dead
 tap a press on it would get; and it is a rival within the margin like any other. Left out of the search, it
-let a near miss of itself slide onto its neighbour - 1 pixel under the options' greyed-out *Reset
+let a near miss of itself slide onto its neighbour - 1 pixel off the options' greyed-out *Reset
 selected*, the press went to *Reset all*, which resets every key.
 
 The element the press went to keeps it while the finger stays within reach - a button fires on release

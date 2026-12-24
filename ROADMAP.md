@@ -2194,8 +2194,8 @@ the plain label of before stands in its place, the version and nothing else:
 `menu.xml` holds both and `GS_Menu::onEnter` hides one. The options' box is
 hidden there too, and nothing names the missing tools.
 
-Ticking the box is the player's consent, so what the check sends stands beside
-it, with a button to the privacy policy (`legal-de.html` and
+Ticking the box is the player's consent, so its line ends in a button to the
+privacy policy and its tooltip says what is sent (`legal-de.html` and
 `legal-en.html`, shipped with the game, also a line in the main menu and a link
 in the setup).
 

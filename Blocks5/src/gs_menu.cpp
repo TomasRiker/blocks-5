@@ -466,7 +466,7 @@ void GS_Menu::readOldUpdateCheckSwitch()
 {
 	// Not taken over into config.xml: it was on unless the player turned it
 	// off, and an automatic check needs a player who chose it, knowing what
-	// it sends, which the options say at the box. Where it was on, a message
+	// it sends, which the privacy policy beside the box says. Where it was on, a message
 	// says that it no longer is.
 	FileSystem& fs = FileSystem::inst();
 	const std::string path(fs.getAppHomeDirectory() + ".update_checker");

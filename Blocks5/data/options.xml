@@ -100,11 +100,11 @@
          columns of OK and Cancel. Whole sentences on them, because a label
          in front and two short words after it would work out in only one
          of the two languages. -->
-    <Button name="ResetSelected" x="10" y="362" w="155" h="20">
+    <Button name="ResetSelected" x="10" y="365" w="155" h="20">
       <Title>$O_RESET_SELECTED</Title>
       <Font>tooltip_font.xml</Font>
     </Button>
-    <Button name="ResetAll" x="175" y="362" w="155" h="20">
+    <Button name="ResetAll" x="175" y="365" w="155" h="20">
       <Title>$O_RESET_ALL</Title>
       <Font>tooltip_font.xml</Font>
     </Button>
@@ -124,27 +124,23 @@
       <Title/>
       <Font>tooltip_font.xml</Font>
     </Button>
-    <!-- The update check. What it sends stands at the box and not in its
-         tooltip, which a finger never sees: ticking it is the player's
-         consent, and that has to be an informed one. Options.cpp hides all
-         four in the browser, and under Linux where neither curl nor wget is
-         installed. The label is placed as a box places its own caption, 6
-         columns after the box (CAPTION_GAP in gui_element.cpp) and centred
-         on it. -->
-    <CheckBox name="UpdateCheck" x="10" y="389" w="16" h="16">
+    <!-- The update check, one line with the button to the privacy policy at
+         its end: ticking the box is the player's consent, so what it means
+         has to be a click away. Its tooltip says in short what is sent.
+         Options.cpp hides all three in the browser, and under Linux where
+         neither curl nor wget is installed. The label is placed as a box
+         places its own caption, 6 columns after the box (CAPTION_GAP in
+         gui_element.cpp) and centred on it. -->
+    <CheckBox name="UpdateCheck" x="10" y="397" w="16" h="16">
       <Title></Title>
       <ToolTip>$O_UPDATE_CHECK_TIP</ToolTip>
     </CheckBox>
-    <StaticText name="UpdateCheckLabel" x="32" y="392" w="205" h="13" for="UpdateCheck">
+    <StaticText name="UpdateCheckLabel" x="32" y="400" w="210" h="13" for="UpdateCheck">
       <Text>$O_UPDATE_CHECK</Text>
       <Font>tooltip_font.xml</Font>
       <ToolTip>$O_UPDATE_CHECK_TIP</ToolTip>
     </StaticText>
-    <StaticText name="UpdateCheckInfo" x="32" y="407" w="298" h="13">
-      <Text>$O_UPDATE_CHECK_INFO</Text>
-      <Font>tooltip_font.xml</Font>
-    </StaticText>
-    <Button name="Privacy" x="245" y="388" w="85" h="18">
+    <Button name="Privacy" x="246" y="395" w="84" h="20">
       <Title>$O_PRIVACY</Title>
       <Font>tooltip_font.xml</Font>
     </Button>

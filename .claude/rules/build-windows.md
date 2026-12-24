@@ -83,7 +83,7 @@ before and sat at 1.1.1 through the whole of 1.1.2.
 
 **The update check ships off, and its only switch is `<CheckForUpdates>` in `config.xml`**, the box in the
 options dialog. An automatic request to the website needs the player's informed consent, which decides the
-rest: what is sent stands in plain sight beside the box, the setup does not ask, since one answer would hold
+rest: the privacy policy is a button at the end of the box's line, the setup does not ask, since one answer would hold
 for every player on the computer, and what a version before 1.2.0 left behind is deleted rather than taken
 over - that switch was on unless turned off. It is `.update_checker`, `1` or `0`, beside the game
 (`[InstallDelete]`) and in the user directory, where the main menu deletes it and says once, in a toast, that

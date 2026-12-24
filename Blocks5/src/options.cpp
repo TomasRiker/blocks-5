@@ -67,7 +67,6 @@ Options::Options(GUI_Element* p_parent) : GUI_Element("OptionsPane", p_parent, V
 	// service worker, and updatecheck.h is empty there.
 	getChild("Options.UpdateCheck")->hide();
 	getChild("Options.UpdateCheckLabel")->hide();
-	getChild("Options.UpdateCheckInfo")->hide();
 	getChild("Options.Privacy")->hide();
 #endif
 
@@ -157,7 +156,7 @@ void Options::show(GUI_Element* p_focusWhenClosed)
 	// would do nothing: hidden then with all that belongs to it, as in the
 	// browser. Asked at every opening, so that a tool installed meanwhile
 	// counts.
-	static const char* p_names[] = { "UpdateCheck", "UpdateCheckLabel", "UpdateCheckInfo", "Privacy" };
+	static const char* p_names[] = { "UpdateCheck", "UpdateCheckLabel", "Privacy" };
 	const bool possible = UpdateCheck::isPossible();
 	for(uint i = 0; i < sizeof(p_names) / sizeof(p_names[0]); i++)
 	{

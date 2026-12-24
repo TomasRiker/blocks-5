@@ -389,7 +389,7 @@ sleep 1
 [ "$(requests)" -eq "$before" ] && b5_ok "and does not ask again" || b5_note "the click asked again"
 
 # The legal page, in the language of the game, from the menu and from beside the
-# update check's box, where what the check sends stands in plain sight.
+# update check's box, whose tooltip says what the check sends.
 : > "$WORK/opened"
 b5_click Menu.Legal
 sleep 1
@@ -398,7 +398,7 @@ sleep 1
 : > "$WORK/opened"
 b5_click Menu.Options
 b5_dump
-[ "$(b5_json "el('OptionsPane.Options.UpdateCheckInfo')['shown']")" = True ] \
+[ "$(b5_json "'IP address' in el('OptionsPane.Options.UpdateCheck').get('toolTip', '')")" = True ] \
 	&& b5_ok "the options say what the check sends" || b5_note "what the check sends is not shown"
 b5_shot options
 b5_click OptionsPane.Options.Privacy
@@ -523,7 +523,7 @@ b5_dump
 	|| b5_note "a click on the hidden button started a check (state $(b5_json "d['updateCheck']"))"
 b5_click Menu.Options
 b5_dump
-[ "$(b5_json "[n for n in ('UpdateCheck', 'UpdateCheckLabel', 'UpdateCheckInfo', 'Privacy') if el('OptionsPane.Options.' + n)['shown']]")" = "[]" ] \
+[ "$(b5_json "[n for n in ('UpdateCheck', 'UpdateCheckLabel', 'Privacy') if el('OptionsPane.Options.' + n)['shown']]")" = "[]" ] \
 	&& b5_ok "the options' box and what belongs to it are hidden" \
 	|| b5_note "the options still show part of the update check"
 [ "$(b5_json "[e['path'] for e in d['elements'] if 'curl' in e.get('toolTip', '') or 'wget' in e.get('toolTip', '')]")" = "[]" ] \

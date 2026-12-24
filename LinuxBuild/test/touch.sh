@@ -262,10 +262,13 @@ b5_dump
 [ "$(b5_json "el('OptionsPane.Options.UpdateCheck')['checked']")" != "$before" ] \
 	&& b5_ok "and a press there ticks it" || b5_note "a press beside the box did not tick it"
 
-# Above the box the greyed-out Reset selected is 4 pixels off, as near as the
-# box: a greyed-out target counts as near as it is, so that finger is torn
-# between two and gets nothing.
-expectTouch $((bx + bw / 2)) $((by - 4)) OptionsPane.Options stays "4 pixels above the box, 4 under the greyed-out Reset selected"
+# Between the greyed-out secondary key and Reset all under it: a greyed-out
+# target counts as near as it is, so that finger is torn between two and gets
+# nothing.
+read sx sy sw sh <<< "$(b5_json "' '.join(map(str, el('OptionsPane.Options.SecondaryKey')['rect']))")"
+read ax ay aw ah <<< "$(b5_json "' '.join(map(str, el('OptionsPane.Options.ResetAll')['rect']))")"
+[ "$(b5_json "el('OptionsPane.Options.SecondaryKey')['active']")" = False ] || b5_note "SecondaryKey is not greyed out"
+expectTouch $((sx + sw / 2)) $(((sy + sh + ay) / 2)) OptionsPane.Options stays "midway between the greyed-out secondary key and Reset all"
 
 # A greyed-out button under the finger keeps the press: nothing beside it gets
 # a tap that was on it.
@@ -276,7 +279,7 @@ expectTouch $((rx + 2)) $((ry + rh / 2)) OptionsPane.Options.ResetSelected stays
 # The nearest target is what the finger meant, greyed out or not: a near miss
 # of a greyed-out button does nothing, as a press on it does, and never slides
 # onto the button beside it - here Reset all, which would reset every key.
-expectTouch $((rx + rw / 2)) $((ry + rh)) OptionsPane.Options stays "1 pixel under the greyed-out button, 5 above Reset all"
+expectTouch $((rx + rw)) $((ry + rh / 2)) OptionsPane.Options stays "1 pixel right of the greyed-out button, 10 left of Reset all"
 
 # A slider taken hold of from beside its bar ends where one taken on it does:
 # the press lands right across from the finger, and the gesture after it is
