@@ -224,20 +224,21 @@ start finger
 sweep menu "0 0 639 479 8"
 
 # The menu's round buttons are hit on the square their disc fills, inset 8 in
-# an 80x80 cell, so the cell's corner is a near miss.
-expectTouch 471 55 Menu.Options moved "a corner of the options button's cell"
-pressAt 471 55
+# an 80x80 cell, so the cell's corner is a near miss. The lower left one, as
+# the upper left lies as close to the Donate button and so goes to neither.
+expectTouch 471 128 Menu.Options moved "a corner of the options button's cell"
+pressAt 471 128
 [ "$(shown OptionsPane.Options)" = True ] && b5_ok "a near miss opens the options" \
 	|| b5_note "a near miss did not open the options"
 closeOptions
 
 # A finger that wobbles while it presses keeps its button; one that slides out
 # of reach lets go of it, as a mouse dragged off a button does.
-pressMoveRelease 471 55 466 57
+pressMoveRelease 471 128 466 126
 [ "$(shown OptionsPane.Options)" = True ] && b5_ok "a press that wobbles within reach still opens them" \
 	|| b5_note "a wobble within reach lost the press"
 closeOptions
-pressMoveRelease 471 55 420 55
+pressMoveRelease 471 128 420 128
 [ "$(shown OptionsPane.Options)" = False ] && b5_ok "a press that slides away does not" \
 	|| b5_note "a press that slid out of reach still opened the options"
 closeOptions
@@ -953,13 +954,13 @@ b5_stop
 # --- 4. a mouse ------------------------------------------------------------------
 unset B5_FINGER
 start mouse
-pressAt 471 55
+pressAt 471 128
 [ "$(shown OptionsPane.Options)" = False ] && b5_ok "a mouse in the corner of the options button's cell misses it" \
 	|| b5_note "a mouse that missed the options button opened them"
 # Not vacuous: the mouse was there, and a press of it on the button does open
 # them.
 b5_dump
-[ "$(b5_json "d['cursor']")" = "[471, 55]" ] || b5_note "the mouse was at $(b5_json "d['cursor']"), not at 471,55"
+[ "$(b5_json "d['cursor']")" = "[471, 128]" ] || b5_note "the mouse was at $(b5_json "d['cursor']"), not at 471,128"
 read px py pw ph <<< "$(rect Menu.Options)"
 pressAt $((px + pw / 2)) $((py + ph / 2))
 [ "$(shown OptionsPane.Options)" = True ] && b5_ok "and a mouse on the button opens them, so its presses arrive" \

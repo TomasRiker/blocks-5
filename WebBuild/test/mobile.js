@@ -608,15 +608,15 @@ async function gameToPage(page, d, gx, gy) {
 			await wait(1500);
 		}
 
-		// A finger is not a point (GUI::pickTouchTarget). The corner of the
-		// options button's 80x80 cell lies outside the square, inset 8 in it,
-		// that the button is hit on: a mouse there misses, a finger there is
-		// moved onto the button. The picker's answer first, then a real touch
-		// and a real mouse.
+		// A finger is not a point (GUI::pickTouchTarget). The lower left
+		// corner of the options button's 80x80 cell lies outside the square,
+		// inset 8 in it, that the button is hit on: a mouse there misses, a
+		// finger there is moved onto the button. The picker's answer first,
+		// then a real touch and a real mouse.
 		d = await dump(page);
-		const corner = await gameToPage(page, d, 471, 55);
+		const corner = await gameToPage(page, d, 471, 128);
 		const picked = await page.evaluate(() => {
-			Module._blocks5_testTouchAt(471, 55);
+			Module._blocks5_testTouchAt(471, 128);
 			return Module.b5_touch;
 		});
 		if (/^Menu\.Options \d+ \d+ moved$/.test(picked))
@@ -649,8 +649,8 @@ async function gameToPage(page, d, gx, gy) {
 
 		// Not vacuous: the mouse was there, and a press of it on the button
 		// does open them.
-		if (!d.cursor || Math.abs(d.cursor[0] - 471) > 1 || Math.abs(d.cursor[1] - 55) > 1)
-			bad('the mouse was at ' + JSON.stringify(d.cursor) + ', not at 471,55');
+		if (!d.cursor || Math.abs(d.cursor[0] - 471) > 1 || Math.abs(d.cursor[1] - 128) > 1)
+			bad('the mouse was at ' + JSON.stringify(d.cursor) + ', not at 471,128');
 		const button = d.elements.find(e => e.path === 'Menu.Options');
 		const middle = await gameToPage(page, d, button.rect[0] + (button.rect[2] >> 1), button.rect[1] + (button.rect[3] >> 1));
 		await page.mouse.move(middle.x, middle.y);
