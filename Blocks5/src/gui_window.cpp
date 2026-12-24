@@ -1,5 +1,12 @@
 #include "pch.h"
 #include "gui_window.h"
+#include "engine.h"
+
+// The title bar is what a window is dragged by, and a drag leaves at least this
+// much of its width and all of its height on the screen, so the window can
+// always be taken hold of again.
+static const int MIN_GRAB_WIDTH = 20;
+static const int TITLE_BAR_HEIGHT = 20;
 
 IMPL_CTOR(GUI_Window)
 {
@@ -81,6 +88,7 @@ void GUI_Window::onMouseDown(const Vec2i& position,
 		moving = position.y <= 20;
 		if(moving)
 		{
+			grabPoint = position;
 			p_oldFocusElement = GUI::inst().getOldFocusElement();
 		}
 	}
@@ -128,7 +136,20 @@ void GUI_Window::onMouseMove(const Vec2i& position,
 		return;
 	}
 
-	if(moving) setPosition(getPosition() + movement);
+	if(moving)
+	{
+		// Placed by the point it was taken hold of, not by adding up the
+		// movement: stopped at the edge, the window would otherwise set off
+		// again as soon as the cursor turned back, and no longer lie under it.
+		const Vec2i target = getAbsPosition() + position - grabPoint;
+		const Vec2i& screen = Engine::inst().getScreenSize();
+		const int grabWidth = min(MIN_GRAB_WIDTH, size.x);
+
+		// The skin draws the title bar from 4 pixels above the window.
+		const int top = useSkin() ? 4 : 0;
+		setAbsPosition(Vec2i(clamp(target.x, grabWidth - size.x, screen.x - grabWidth),
+							 clamp(target.y, top, screen.y - TITLE_BAR_HEIGHT)));
+	}
 }
 
 void GUI_Window::readAttributes(TiXmlElement* p_element)

@@ -86,6 +86,34 @@ fi
 	&& b5_ok "the update check box and its label are $state: $why" \
 	|| b5_note "the update check box and its label are not $state, although $why"
 
+# The window dragged by its title bar against every corner of the screen: 20
+# pixels of the bar's width and all of its height stay there, the skin's bar
+# being drawn from 4 above the window. Held by the end of the bar that is to
+# leave the screen last, or the cursor stops before the window has to. Back
+# where the drag began the window is where it was, though it stopped at the
+# corners before the cursor did.
+rect() { b5_dump; b5_json "'%d %d %d %d' % tuple(el('OptionsPane.Options')['rect'])"; }
+before=$(rect)
+read -r x y w h <<< "$before"
+dragToCorners() # offset in the bar, then "cursor x, y, window x, y" each
+{
+	local offset=$1 corner toX toY want; shift
+	b5_mouseAt $((x + offset)) $((y + 10))
+	xdotool mousedown 1; sleep 0.4
+	for corner in "$@"; do
+		read -r toX toY want <<< "$corner"
+		b5_mouseAt "$toX" "$toY"
+		[ "$(rect)" = "$want $w $h" ] && b5_ok "dragged to $toX $toY the window stops at $want" \
+			|| b5_note "dragged to $toX $toY the window is at $(rect), expected $want $w $h"
+	done
+	b5_mouseAt $((x + offset)) $((y + 10))
+	xdotool mouseup 1; sleep 1.5
+	[ "$(rect)" = "$before" ] && b5_ok "back where the drag began, the window is where it was" \
+		|| b5_note "back where the drag began, the window is at $(rect) and was at $before"
+}
+dragToCorners 10 "639 0 620 4" "639 479 620 460"
+dragToCorners $((w - 10)) "0 0 $((20 - w)) 4" "0 479 $((20 - w)) 460"
+
 # Escape belongs to the dialog, not to the menu under it - otherwise it quits
 # the game instead of closing the dialog.
 b5_key Escape

@@ -28,6 +28,7 @@ public:
 private:
 	std::string title;
 	bool moving;
+	Vec2i grabPoint; // where the title bar was pressed, in the window's own coordinates
 	GUI_Element* p_oldFocusElement;
 };
 

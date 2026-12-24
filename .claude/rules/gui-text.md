@@ -144,6 +144,9 @@ under the options' title bar threw the window from y 7 to -120, its title bar of
 For a mouse that tick holds only the motion that came before the press, since a motion after a button's
 edge waits for the next tick (`input.md`), so a window dragged by its title bar loses none of the drag.
 
+**A dragged window keeps 20x20 pixels of its title bar on the screen** (`GUI_Window::onMouseMove`), so it
+can always be taken hold of again. `LinuxBuild/test/smoke.sh` drags the options into every corner.
+
 The reach (16) and the margin (4) are in reference pixels - the CSS pixel, and the 96-DPI pixel Windows
 hands a program that declares no DPI awareness, the window's DPI asked rather than assumed - converted by
 `Engine::getReferencePixelScale`, so they are about one physical length on a phone and on a tablet. Both
