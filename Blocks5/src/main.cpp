@@ -309,6 +309,9 @@ int runTheGame(int argc,
 		else if(equalsNoCase(p_arg, "-frameDelay") && i + 1 < argc && pp_argv[i + 1][0] != '-')
 			engine.setFrameDelay(static_cast<uint>(atoi(pp_argv[++i])));
 #ifndef __EMSCRIPTEN__
+		// In no readme: for -perf, whose times are then what a frame costs
+		// and not that rounded up to the next refresh.
+		else if(equalsNoCase(p_arg, "-noVsync")) engine.disableVsync();
 		// In no readme: the author's way to see an update offered without
 		// publishing one. The update check alone takes the version that
 		// follows for the one running; .initialized was written above with

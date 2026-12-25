@@ -175,6 +175,8 @@ public:
 	void setFrameDelay(uint ms) { frameDelay = ms; }
 	// -uncapped, see updateFrameCap().
 	void uncapFrameRate() { frameCapped = false; }
+	// -novsync, before init(). Nothing in the browser can do it.
+	void disableVsync() { vsync = false; }
 	void handleResize(int width, int height);   // on SDL_VIDEORESIZE
 	// Forget everything that has piled up in keys and mouse buttons: after
 	// anything that stopped the main loop, the input state is useless.
@@ -641,6 +643,7 @@ private:
 	bool splashSkipped;        // -nosplash
 	uint frameDelay;           // -framedelay, in ms
 	bool frameCapped;          // false under -uncapped
+	bool vsync;                // false under -novsync
 	uint refreshDivider;       // a frame every this many refreshes, 0 = not decided yet
 	uint frameCapCheckedAt;    // SDL_GetTicks() of the last look at the screen
 	void* p_frameCapMonitor;   // Win32: the HMONITOR whose rate the cap went by
