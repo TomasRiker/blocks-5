@@ -1585,6 +1585,12 @@ Renderer::ScissorScope::~ScissorScope()
 	renderer.scissorSize = previousSize;
 }
 
+ScreenRegion::Rect Renderer::getClip() const
+{
+	return scissorOn ? ScreenRegion::Rect(scissorPosition, scissorPosition + scissorSize)
+					 : ScreenRegion::Rect(Vec2i(0, 0), targetSize);
+}
+
 Renderer::RecordScope::RecordScope(ScreenRegion* p_region)
 {
 	Renderer& renderer = Renderer::inst();

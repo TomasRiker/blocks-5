@@ -236,6 +236,9 @@ public:
 		Vec2i previousSize;
 	};
 
+	// What a draw can reach of the target: that rectangle, or all of it
+	ScreenRegion::Rect getClip() const;
+
 	// Adds to a region what is drawn, all but the 3D quads, the weather and the
 	// night vision.
 	class RecordScope

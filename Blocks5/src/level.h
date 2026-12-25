@@ -159,6 +159,9 @@ public:
 	void countLava(int change);
 	bool showsLava(const Vec2i& where) const;
 	Texture* getBackground();
+	// How far down the screen there is any use in drawing the level. The panel,
+	// which GS_Game draws over it, hides the rest.
+	int getVisibleHeight() const;
 	Texture* getHint();
 	Font* getHintFont();
 
@@ -317,6 +320,8 @@ private:
 	Texture* p_clouds;
 	Texture* p_snow;
 	Texture* p_background;
+	ScreenRegion panelGaps;	// where the panel is see-through
+	int visibleHeight;	// down to the last of them
 	Texture* p_hint;
 	Font* p_hintFont;
 	bool hintScroll;
@@ -326,6 +331,8 @@ private:
 	// shadow samples and the picture are three draws of one array. A full
 	// layer is 1000 tiles, 64 KB; the editor's five palettes are nearly empty.
 	std::vector<QuadVertex> tileVertices[NUM_LAYERS];
+	// Where the tiles leave anything of the background to see, rebuilt as rarely
+	ScreenRegion openRegion;
 	Presets* p_presets;
 	std::vector<Object*> emptyObjectList;
 	std::vector<Object*>* p_objectsAt;
@@ -392,6 +399,8 @@ private:
 	static bool rainSoundOn;
 	static bool thunderstormSoundOn;
 
+	Vec2i getShake() const;
+	void renderBackground(const Vec2i& offset);
 	void renderNightVision(const Vec2i& offset, float fraction);
 	void renderDistortion(const Vec2i& offset, float fraction);
 	Vec4f lightChangeCover() const;
