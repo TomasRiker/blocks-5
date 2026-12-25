@@ -6,6 +6,9 @@
 // How long each picture of the embers takes to become the next
 static const int EMBER_TICKS = 12;
 
+// How long the embers take to fade out under the growing flames
+static const int EMBER_FADE_TICKS = 50;
+
 // How long the flames stay behind an object that has begun to burn up
 static const int BURN_TICKS = 40;
 
@@ -25,6 +28,7 @@ Fire::Fire(Level& level,
 	warpTo(position);
 	flags = OF_FIXED;
 	anim = position.x * 5 + position.y * 200;
+	emberFade = EMBER_FADE_TICKS;
 	burnTicks = 0;
 	particleId = nextParticleId();
 }
@@ -35,7 +39,10 @@ Fire::~Fire()
 
 void Fire::updateSprites()
 {
-	// The embers under the flames. Each picture fades into the next one.
+	// The embers. They are the whole fire where no tick runs, in the editor and
+	// the previews, and what stands in for the flames until those have built up
+	// (onRender). Their colours light the surroundings all the time. Each
+	// picture fades into the next one.
 	const float next = static_cast<float>(anim % EMBER_TICKS) / EMBER_TICKS;
 	const int picture = anim / EMBER_TICKS;
 	sprites.add(Vec2i((picture % 8) * 32, 320), Vec4f(1.0f, 1.0f, 1.0f, 0.5f * (1.0f - next)));
@@ -45,7 +52,13 @@ void Fire::updateSprites()
 void Fire::onRender(RenderLayer layer,
 					const Vec4f& color)
 {
-	if(layer == RL_FLOOR) Engine::inst().renderSprites(sprites, color);
+	if(layer == RL_FLOOR)
+	{
+		if(!emberFade) return;
+
+		const float left = (emberFade - level.getTickFraction()) / EMBER_FADE_TICKS;
+		Engine::inst().renderSprites(sprites, Vec4f(color.r, color.g, color.b, color.a * left));
+	}
 	else if(layer == RL_LIGHT)
 	{
 		level.renderShine(0.5f, 1.0f + 0.05f * sinf(anim / 5.0f) + 0.05f * glowJitter);
@@ -54,6 +67,8 @@ void Fire::onRender(RenderLayer layer,
 
 void Fire::onUpdate()
 {
+	if(emberFade) emberFade--;
+
 	ParticleSystem* p_particleSystem = level.getParticleSystem();
 	ParticleSystem* p_glowParticleSystem = level.getGlowParticleSystem();
 	const Vec2f corner = static_cast<Vec2f>(position * 16);
