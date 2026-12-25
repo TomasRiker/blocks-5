@@ -70,7 +70,7 @@ const float SHOCK_WAVE_RADIUS = 120.0f;
 const float SHOCK_WAVE_STRENGTH = 14.0f;
 const float SHOCK_WAVE_WIDTH = 28.0f;
 
-Level::Level() : lavaRegion(ScreenRegion::RC_DRAWN)
+Level::Level() : lavaRegion(ScreenRegion::RC_DRAWN), panelGaps(ScreenRegion::RC_DRAWN), openRegion(ScreenRegion::RC_DRAWN)
 {
 	tickedAt = ~0u;
 	heldFraction = 0.0f;
@@ -113,6 +113,7 @@ Level::Level() : lavaRegion(ScreenRegion::RC_DRAWN)
 	p_clouds = 0;
 	p_snow = 0;
 	p_background = 0;
+	visibleHeight = 480;
 	p_hint = 0;
 	p_hintFont = 0;
 	hintScroll = false;
@@ -718,24 +719,10 @@ void Level::render()
 				thunderstormSoundOn = false;
 			}
 		}
-
-		if(!inMenu)
-		{
-			// Render the background image. The frame still holds the last
-			// picture, which must not show through a skin's transparent one.
-			const Vec2f corners[4] = {Vec2f(0.0f, 0.0f), Vec2f(640.0f, 0.0f), Vec2f(640.0f, 480.0f), Vec2f(0.0f, 480.0f)};
-			renderer.quad(RenderState(p_background->ref(), BM_OVER_BLACK), corners, corners, Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
-		}
 	}
 
-	Vec2i offset;
-	if(cameraShake > 0.0f)
-	{
-		// shake the camera
-		offset.x = static_cast<int>(sinf(static_cast<float>(counter) * 1.5f) * cameraShake);
-		offset.y = static_cast<int>(cosf(static_cast<float>(counter) * 1.5f) * 5.0f * cameraShake);
-	}
-	else offset = Vec2i(0, 0);
+	const Vec2i offset = getShake();
+	if(!inCat && !inMenu) renderBackground(offset);
 
 	renderer.push();
 	renderer.translate(static_cast<float>(offset.x), static_cast<float>(offset.y));
@@ -2155,6 +2142,13 @@ Texture* Level::getBackground()
 	return p_background;
 }
 
+int Level::getVisibleHeight() const
+{
+	// All of a shaken field, since the distortion reads what has gone under the
+	// panel as well.
+	return max(visibleHeight, 400 + getShake().y);
+}
+
 Texture* Level::getHint()
 {
 	return p_hint;
@@ -2603,6 +2597,58 @@ void Level::addShockWave(const Vec2i& center)
 	shockWaves.push_back(wave);
 }
 
+// How far the camera shake moves the level on the screen
+Vec2i Level::getShake() const
+{
+	const float angle = static_cast<float>(counter) * 1.5f;
+	return Vec2i(static_cast<int>(sinf(angle) * cameraShake), static_cast<int>(cosf(angle) * 5.0f * cameraShake));
+}
+
+void Level::renderBackground(const Vec2i& offset)
+{
+	// Only where there is any of it to see, since nearly every level has a floor
+	// all over, and filling the screen is what an old graphics chip is short of.
+	if(layerDirty & ((1 << NUM_LAYERS) - 1))
+	{
+		openRegion.clear();
+		for(int i = 0; i < WIDTH * HEIGHT; i++)
+		{
+			const Vec2i cell(i % WIDTH, i / WIDTH);
+			bool hidden = false;
+			for(int layer = 0; p_tileSet && layer < NUM_LAYERS; layer++)
+			{
+				hidden |= p_tileSet->getTileInfo(getTileAt(layer, cell)).opaque;
+			}
+			const Vec2f corner = static_cast<Vec2f>(cell * 16);
+			if(!hidden) openRegion.add(corner, corner + Vec2f(16.0f, 16.0f));
+		}
+	}
+
+	// The camera shake moves the tiles, but not the picture under them, and
+	// uncovers it at the edges of the screen. The panel stays where it is.
+	ScreenRegion::Rects rects = openRegion.getRects();
+	for(ScreenRegion::Rects::iterator i = rects.begin(); i != rects.end(); ++i) i->from += offset, i->to += offset;
+	rects.push_back(ScreenRegion::Rect(Vec2i(0, 0), Vec2i(640, offset.y)));
+	rects.push_back(ScreenRegion::Rect(Vec2i(0, 400 + offset.y), Vec2i(640, 400)));
+	rects.push_back(ScreenRegion::Rect(Vec2i(0, 0), Vec2i(offset.x, 400)));
+	rects.push_back(ScreenRegion::Rect(Vec2i(640 + offset.x, 0), Vec2i(640, 400)));
+	const ScreenRegion::Rects& gaps = panelGaps.getRects();
+	rects.insert(rects.end(), gaps.begin(), gaps.end());
+
+	// The frame still holds the last picture, which must not show through a
+	// skin's transparent one. So what is there is replaced, and rectangles that
+	// overlap do no harm.
+	const RenderState state(p_background->ref(), BM_OVER_BLACK);
+	for(ScreenRegion::Rects::const_iterator i = rects.begin(); i != rects.end(); ++i)
+	{
+		const Vec2f from = static_cast<Vec2f>(Vec2i(max(i->from.x, 0), max(i->from.y, 0)));
+		const Vec2f to = static_cast<Vec2f>(Vec2i(min(i->to.x, 640), min(i->to.y, 480)));
+		if(from.x >= to.x || from.y >= to.y) continue;
+		const Vec2f corners[4] = {from, Vec2f(to.x, from.y), to, Vec2f(from.x, to.y)};
+		Renderer::inst().quad(state, corners, corners, Vec4f(1.0f));
+	}
+}
+
 void Level::renderNightVision(const Vec2i& offset,
 							  float fraction)
 {
@@ -2643,7 +2689,7 @@ void Level::renderNightVision(const Vec2i& offset,
 	}
 
 	Engine& engine = Engine::inst();
-	const TextureRef copy = engine.borrowFrameCopy(ScreenRegion::Rects(1, ScreenRegion::Rect(Vec2i(0, 0), Vec2i(640, 480))));
+	const TextureRef copy = engine.borrowFrameCopy(ScreenRegion::Rects(1, renderer.getClip()));
 	if(copy.id)
 	{
 		renderer.nightVision(copy, p_noise->ref(), corners, uv1, uv2);
@@ -2763,6 +2809,7 @@ void Level::loadSkin(bool forceReload)
 	// load the background image
 	Texture* p_oldBackground = p_background;
 	p_background = requestSkinFile<Texture>(SKIN_BACKGROUND, badSkins);
+	if(p_background) p_background->keepInMemory();
 	if(p_oldBackground) p_oldBackground->release();
 
 	// Load the hint note. A marker file hintscroll.txt beside the picture says
@@ -2829,6 +2876,21 @@ void Level::loadSkin(bool forceReload)
 		Manager<Texture>::inst().reload();
 		Manager<TileSet>::inst().reload();
 		Manager<Font>::inst().reload();
+	}
+
+	// The panel is the 80 rows below the background's picture, and the level
+	// shows wherever a cell of it has any see-through pixel.
+	panelGaps.clear();
+	visibleHeight = 400;
+	for(int y = 400; y < 480; y += 16)
+	{
+		for(int x = 0; x < 640; x += 16)
+		{
+			if(p_background && p_background->isOpaque(Vec2i(x, y + 80), Vec2i(16, 16))) continue;
+			const Vec2f corner = static_cast<Vec2f>(Vec2i(x, y));
+			panelGaps.add(corner, corner + Vec2f(16.0f, 16.0f));
+			visibleHeight = y + 16;
+		}
 	}
 
 	// Say what is missing. Not for the editor's palettes, which load the same

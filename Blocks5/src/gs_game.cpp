@@ -312,8 +312,11 @@ GS_Game::~GS_Game()
 
 void GS_Game::onRender()
 {
-	// render the level
-	p_level->render();
+	// render the level, all but what the panel hides
+	{
+		Renderer::ScissorScope clip(Vec2i(0, 0), Vec2i(640, p_level->getVisibleHeight()));
+		p_level->render();
+	}
 
 	// render the panel: the strip below the level's picture in the
 	// background image

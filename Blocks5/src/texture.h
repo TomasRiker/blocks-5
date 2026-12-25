@@ -70,7 +70,7 @@ public:
 	static Texture* createFromPixels(const Vec2i& size, const uchar* p_rgba, const std::string& name, WrapMode wrapMode = WM_CLAMP);
 
 	// Frees the decoded pixels of every texture not asked to keep them, once
-	// a logic tick from Engine::update(). Not at the end of reload(): both
+	// a logic tick from Engine::update(). Not at the end of reload(): the
 	// keepInMemory() callers ask right after their request(), which would then
 	// load twice. A sub-texture frees its own, since no sweep reaches it.
 	static void freeUnkeptPixels();
@@ -82,6 +82,9 @@ public:
 	// freed them, so that no caller has to ask before the first sweep.
 	void keepInMemory();
 	Vec4f getPixel(const Vec2i& where) const;
+	// Whether a part of the picture hides all that is under it. It reads the
+	// pixels, so keepInMemory() comes first.
+	bool isOpaque(const Vec2i& where, const Vec2i& size) const;
 
 	// Whether the pixels are still in memory. Without them getPixel() returns
 	// transparent black and no error, so anything that reads pixels asks first.

@@ -25,6 +25,7 @@ public:
 		Vec2i position;
 		int type;
 		int destroyTime;
+		bool opaque;	// drawn, and nothing under it shows
 
 		// The tile's image, which debris takes its colour from: one sprite,
 		// unrotated and untinted. Empty for a tile that cannot be destroyed,

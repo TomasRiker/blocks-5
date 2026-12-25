@@ -75,13 +75,15 @@ drawing, and a clear obeys the scopes as a draw does. A render target of another
 projection, an identity transform (or the caller's, with `keepTransform`) and no scissor, and
 `endTarget` puts all three back.
 
-**Filling pixels is what an old graphics chip is short of, so nothing goes over the whole screen for a picture
-that covers part of it.** `ScreenRegion` (`screenregion.h`) takes boxes and gives back a few rectangles that cover
-them and never overlap. `Engine::borrowFrameCopy` copies such rectangles, `Renderer::wipe` and `rects` clear and
-draw them, and a `RecordScope` adds up the boxes for whoever cannot know beforehand where it draws. Three use it: the
-lava's two layers, the copy `Distortion` reads, and the GUI, which is drawn onto a wiped part of the frame, copied off
-it and laid over the game at its opacity, and in a level is no more than the Menu button. Level 28, with lava, rain and
-a dim light, fills 2.3 million pixels a frame this way, and 5 million if each of them takes the whole screen.
+**Filling pixels is what an old graphics chip is short of, so nothing goes over the whole screen for a picture that
+covers part of it.** `ScreenRegion` (`screenregion.h`) takes boxes and gives back a few rectangles that cover them and
+never overlap. `Engine::borrowFrameCopy` copies such rectangles, `Renderer::wipe` and `rects` clear and draw them, and a
+`RecordScope` adds up the boxes for whoever cannot know beforehand where it draws. Four use it: the level's background,
+drawn only where neither the panel nor an opaque tile lies over it, which in most levels is nowhere, the lava's two
+layers, the copy `Distortion` reads, and the GUI, which is drawn onto a wiped part of the frame, copied off it and laid
+over the game at its opacity, and in a level is no more than the Menu button. And `GS_Game` clips the level where the
+panel hides it. Level 28, with lava, rain and a dim light, fills 2 million pixels a frame this way, and 5 million if
+each of them takes the whole screen.
 
 **The frame is not cleared for a game state, which draws over all of it**: natively the last picture and the GUI are
 still in it. A skin's background may be transparent, and `BM_OVER_BLACK` keeps them from showing through. A test-hooks

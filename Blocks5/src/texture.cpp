@@ -422,6 +422,15 @@ Vec4f Texture::getPixel(const Vec2i& where) const
 	return Vec4f(c * r, c * g, c * b, c * a);
 }
 
+bool Texture::isOpaque(const Vec2i& where, const Vec2i& size) const
+{
+	for(int y = 0; y < size.y; y++)
+	{
+		for(int x = 0; x < size.x; x++) if(getPixel(where + Vec2i(x, y)).a < 1.0f) return false;
+	}
+	return true;
+}
+
 void Texture::applyWrapMode() const
 {
 	Renderer::DirectGL direct;

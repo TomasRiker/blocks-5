@@ -11,6 +11,7 @@ TileSet::TileSet(const std::string& filename, int) : Resource(filename)
 	badTile.position = Vec2i(-1, -1);
 	badTile.type = -1;
 	badTile.destroyTime = 0;
+	badTile.opaque = false;
 
 	reload();
 }
@@ -128,6 +129,7 @@ void TileSet::reload()
 
 		// read the type
 		p_tileElement->Attribute("type", &info.type);
+		info.opaque = info.type != -1 && p_newTexture->isOpaque(info.position, Vec2i(TILE_SIZE, TILE_SIZE));
 
 		if(info.type == 2)
 		{
