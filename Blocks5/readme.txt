@@ -81,12 +81,26 @@ minimp4, stb_image and sigslot (public domain). The BSD notices are in the
 
 Changelog
 =========
-1.2.0 ... - The menus and dialogs have redrawn letters, and hint notes are
-            written in ink. Rock walls no longer lose their rim at an inner
-            corner, and tiles whose colors did not fit their skin have new ones,
-            such as frost in place of moss in the ice levels. Lava has soft
-            edges, no longer shows the tile grid, steams and erupts now and
-            then, and makes the air above it shimmer.
+1.2.0 ... - The game has a new logo, which a bomb blasts onto the screen at the
+            start. The menus and dialogs have redrawn letters, and hint notes
+            are written in ink. Rock walls no longer lose their rim at an inner
+            corner, walls that can be destroyed have cracks that tell them from
+            solid ones, and tiles whose colors did not fit their skin have new
+            ones, such as frost in place of moss in the ice levels.
+
+          - Many effects look better:
+              - Fires burn with swaying flames, and so does whatever fire or
+                lava destroys. Ice bursts into steam instead.
+              - Explosions are more fiery and send a ripple through the picture,
+                and burning fuses spit sparks.
+              - Lava has soft edges, flows smoothly round bends, steams and
+                erupts now and then, and makes the air above it shimmer.
+              - Toxic gas drifts in swirling clouds.
+              - Teleporters wind whatever they send round a beam of light.
+              - Night vision shows red and blue things clearly, which used to be
+                almost black in it. Toxic gas and teleporters glow in the dark.
+              - Collected items fly to whoever took them, and switches light up
+                when thrown.
 
           - Levels 14, 22, 23 and 27 are laboratories now, with goggles for
             their characters, and play as before. Your own levels can use the
@@ -111,30 +125,32 @@ Changelog
             and quitting shrinks the picture to a fading dot, as switching off
             an old monitor did.
 
-          - Drawing is much faster, above all in the browser and on phones. The
-            game now needs a graphics card that can run shaders - anything made
-            since about 2005 - and says so at the start if there is none; on
-            Windows that usually means a graphics driver is missing.
+          - The graphics engine has been modernized, and drawing is much faster.
+            The game no longer spends time on parts of the picture that are
+            hidden anyway. Even a laptop from around 2010 shows most levels at a
+            steady 60 pictures per second, with the CRT monitor too. The game
+            now needs a graphics card that can run shaders - anything made since
+            about 2005 - and says so at the start if there is none; on Windows
+            that usually means a graphics driver is missing.
 
-          - Movement is smooth on any screen: the game draws in step with the
-            monitor rather than 50 times a second, and characters walk at an
-            even pace. The game itself runs at the same speed as before, and key
-            presses take effect no later.
+          - The game is no longer limited to 50 pictures per second. It draws in
+            step with the monitor, so everything moves smoothly on any screen.
+            The game itself runs at the same speed as before, and key presses
+            take effect no later.
+
+          - Characters, enemies and elevators glide along at an even pace.
+            Until now they sped up and slowed down again on every single tile
+            of their way.
 
           - Corners and gaps are easier to take: hold the next direction before
             you get there, and the character walks on and turns as soon as the
             way is free. Until now it stopped until you let go of a key.
 
           - Drag a character with the mouse to walk it somewhere, and click
-            something it stands next to, such as a switch, to work it. Collected
-            items fly to whoever took them, switches light up when thrown,
-            teleporters wind whatever they send round a beam of light,
-            fires burn with swaying flames, and so does whatever they destroy,
-            toxic gas drifts in swirling clouds, burning fuses spit sparks,
-            explosions are more fiery and send a ripple through the picture,
-            and hint notes are sheets of paper that unroll with a rustle and
-            go away with a click or Space. Ending a pause with a key or a
-            click does nothing else.
+            something it stands next to, such as a switch, to work it. Hint
+            notes are sheets of paper that unroll with a rustle and go away with
+            a click or Space. Ending a pause with a key or a click does nothing
+            else.
 
           - The help and all messages name the keys you actually chose. In the
             level editor, Ctrl+Z now undoes and Ctrl+Y redoes on any keyboard,
