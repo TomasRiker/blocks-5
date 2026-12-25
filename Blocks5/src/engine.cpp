@@ -17,8 +17,10 @@ static EM_BOOL engineFullScreenHotkey(int, const EmscriptenKeyboardEvent*, void*
 // classes are called exactly that.
 #include "linux_window.h"
 #endif
-// For recoverOutput(): whether the output is still there, and moving to another.
+// For followOutput(): whether the output is still there, whether the system's
+// default is another by now, and moving to it.
 #include <AL/alext.h>
+#include <atomic>
 #include "engine.h"
 #include "inputtime.h"
 #include "glextensions.h"
@@ -1922,7 +1924,7 @@ void Engine::saveTimePlayed()
 
 void Engine::updateSounds()
 {
-	recoverOutput();
+	followOutput();
 
 	// update the sounds
 	const std::unordered_multimap<std::string, Sound*>& sounds = Manager<Sound>::inst().getItems();
@@ -1944,6 +1946,18 @@ void Engine::updateSounds()
 
 	if(volumeChanged) volumeChanged = false;
 }
+
+#ifndef __EMSCRIPTEN__
+// OpenAL calls back on a thread of its own and must not be called from there,
+// so this only leaves word for followOutput().
+static std::atomic<bool> defaultDeviceChanged(false);
+
+static void ALC_APIENTRY onDefaultDeviceChanged(ALCenum, ALCenum deviceType, ALCdevice*, ALCsizei, const ALCchar*, void*) noexcept
+{
+	// Not the microphone's default, which a headset changes as well.
+	if(deviceType == ALC_PLAYBACK_DEVICE_SOFT) defaultDeviceChanged = true;
+}
+#endif
 
 // False where there is no output to open, which on Windows can be as little as
 // a desktop with nothing plugged in. That must not keep the game from
@@ -2024,6 +2038,22 @@ bool Engine::openSound()
 	// finished mix gets quieter, before anything clamps it to [-1, 1].
 	alListenerf(AL_GAIN, MASTER_HEADROOM);
 
+#ifndef __EMSCRIPTEN__
+	// OpenAL Soft before 1.24, which a Linux system may still have, cannot do
+	// this. There the sound server moves the game's sound by itself.
+	const LPALCEVENTCALLBACKSOFT p_setCallback =
+		reinterpret_cast<LPALCEVENTCALLBACKSOFT>(alcGetProcAddress(p_audioDevice, "alcEventCallbackSOFT"));
+	const LPALCEVENTCONTROLSOFT p_enable =
+		reinterpret_cast<LPALCEVENTCONTROLSOFT>(alcGetProcAddress(p_audioDevice, "alcEventControlSOFT"));
+	const ALCenum eventType = ALC_EVENT_TYPE_DEFAULT_DEVICE_CHANGED_SOFT;
+	if(p_setCallback && p_enable)
+	{
+		p_setCallback(onDefaultDeviceChanged, 0);
+		p_enable(1, &eventType, ALC_TRUE);
+	}
+	else printfLog("  OpenAL does not tell when the default output changes.\n");
+#endif
+
 	return true;
 }
 
@@ -2055,30 +2085,42 @@ bool Engine::isOutputConnected() const
 	return connected != ALC_FALSE;
 }
 
-// The output can go away while the game runs: a headset is unplugged, or a
-// screen with the speakers in it is switched off. OpenAL stops everything then
-// and plays nothing until it is moved to another output. The one asked for is
-// the system's default, which may take a moment to become another, and there
-// may be none for now, so this goes on trying once a second. The loops and the
+// Keeps the sound on the system's default output, which changes in two ways
+// while the game runs. A headset is plugged in: the old output is still there,
+// and everything plays on at the new one. Where that one does not open, the
+// sound stays, and there is no second try, since each interrupts it. Or the
+// headset is unplugged, or a screen with the speakers in it is switched off:
+// OpenAL stops everything then and plays nothing until it is moved to another
+// output. The system may take a moment to name another default, and there may
+// be none for now, so this goes on trying once a second. The loops and the
 // music start again by themselves (SoundInstance::update,
 // StreamedSound::pumpBuffers).
-void Engine::recoverOutput()
+void Engine::followOutput()
 {
 #ifndef __EMSCRIPTEN__
 	const uint now = SDL_GetTicks();
 	if(!hasSound() || now - outputCheckedAt < 1000) return;
 	outputCheckedAt = now;
-	if(isOutputConnected()) return;
 
-	if(!outputLost) printfLog("+ WARNING: The sound output is gone.\n");
-	outputLost = true;
+	// On Windows a video records the output that was the default when it began,
+	// and would go silent if the game left that one before it is done.
+	const bool lost = !isOutputConnected();
+	if(!lost && (p_videoRecorder || !defaultDeviceChanged)) return;
+	defaultDeviceChanged = false;
+
+	if(lost && !outputLost) printfLog("+ WARNING: The sound output is gone.\n");
+	outputLost = lost;
 
 	// Asked for rather than linked against: a Linux system may have an OpenAL
 	// from before it.
 	const LPALCREOPENDEVICESOFT p_reopen =
 		reinterpret_cast<LPALCREOPENDEVICESOFT>(alcGetProcAddress(p_audioDevice, "alcReopenDeviceSOFT"));
 	// It says yes as well where the new output failed right after.
-	if(!p_reopen || !p_reopen(p_audioDevice, 0, 0) || !isOutputConnected()) return;
+	if(!p_reopen || !p_reopen(p_audioDevice, 0, 0) || !isOutputConnected())
+	{
+		if(!lost) printfLog("+ WARNING: Could not move to the new default output.\n");
+		return;
+	}
 
 	outputLost = false;
 	printfLog("  Selected output:  %s\n", alcGetString(p_audioDevice, ALC_ALL_DEVICES_SPECIFIER));

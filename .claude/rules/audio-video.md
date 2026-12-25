@@ -20,12 +20,17 @@ then, and here it is every time. `-nosound` (`?nosound=1`) is the same start by 
 
 **The output can go away while the game runs, too**: a headset is unplugged, or a screen with the speakers in it
 is switched off. OpenAL Soft stops every source then, and a source started again stops at once, until the device
-is moved to another output, which `Engine::recoverOutput` asks for once a second. Nobody is told when there is
+is moved to another output, which `Engine::followOutput` asks for once a second. Nobody is told when there is
 one: a looping `SoundInstance` knows what its owner last asked for (`state`) and starts its source again itself,
 and `StreamedSound::pumpBuffers` starts any it finds stopped. So **a looping instance is deleted only once its
-owner has stopped it**, never because its source has, since the owners keep the pointer in a static. The game
-does not follow the system's default output where that changes while the old one is still there.
-`LinuxBuild/test/lostsound.sh` is the check.
+owner has stopped it**, never because its source has, since the owners keep the pointer in a static.
+
+**The sound also moves where the system's default output becomes another while the old one is still there**, as
+when a headset is plugged in. OpenAL Soft tells the game so from 1.24 on, on a thread of its own
+(`ALC_SOFT_system_events`), `Engine::followOutput` moves the device, and every source plays on where it was. It
+waits for the end of a video that is being made, because WASAPI goes on recording the output the video began
+with; on Linux the sound server moves the game's sound and the recording by itself. `LinuxBuild/test/lostsound.sh`
+is the check for both.
 
 **Video recording** writes H.264 Baseline video and MP3 audio into an MP4, with no DLL involved:
 `libs/minih264` encodes video, `libs/shine` audio, `libs/minimp4` writes the container, all vendored source.
