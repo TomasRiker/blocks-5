@@ -20,17 +20,16 @@ public:
 	~U_Crt();
 
 	const char* getName() const { return "Crt"; }
-	// Sharp-fit remaps the texture coordinate such that the hardware
-	// interpolation gives the nearest result; the CRT filter does the same,
-	// only softer. Both need GL_LINEAR for it.
+	// The halation and the convergence read between the pixels.
 	GLint getTextureFilter() const { return GL_LINEAR; }
 
-	// Three programs: the tube, the tube going dark, and the halation, with
-	// the texture that one draws into.
+	// Two builds of the tube, on and going dark, and what is drawn ahead of it
+	// into textures: the halation and the raster, whose edge has a build of its
+	// own.
 	bool createGL();
 	void destroyGL();
 
-	// Draws the halation.
+	// Draws the halation and the raster.
 	void prepare(const PresentContext& context);
 	void present(const PresentContext& context);
 
@@ -75,47 +74,97 @@ protected:
 	const char* getFragmentSource() const;
 
 private:
-	// The uniform locations of the tube's shader, one set for each of its two
-	// builds. One per line: the constructor check in Tools/verify.py reads
-	// "Type name;" and misses a combined declaration.
+	// The uniform locations of the raster's shader and of the tube's, one set for
+	// each of their two builds. One per line: the constructor check in
+	// Tools/verify.py reads "Type name;" and misses a combined declaration.
+	struct RasterUniforms
+	{
+		RasterUniforms();
+		void locate(uint program);
+
+		int halation;
+		int margin;
+		int fringe;
+		int glow;
+		int tone;
+		int corner;
+	};
+
 	struct TubeUniforms
 	{
 		TubeUniforms();
 		void locate(uint program);
 
-		int halation;
-		int pixelSize;
+		int rectMiddle;
+		int rectExtent;
 		int raster;
 		int curve;
 		int centre;
-		int inside;
-		int corner;
-		int fringe;
-		int ramp;
-		int rowBlend;
-		int glow;
-		int crawl;
-		int lineShape;
+		int sag;
+		int shine;
 		int vignette;
 		int humRoll;
 		int hum;
-		int stripe;
-		int tone;
+		int stripes;
+		int slope;
+		int level;
+		int margin;
+		int crawl;
 		int turnOff;
+		int range;
 	};
 
-	// Of a pixel of the frame, in its texture's coordinates.
-	static Vec2f getPixelSize(const PresentContext& context);
+	// Cells of two triangles each, in buffers of their own.
+	struct Shape
+	{
+		Shape();
+		void create(const std::vector<Vec2f>& vertices, const std::vector<ushort>& indices);
+		void destroy();
+		// Draws through the bound program and cleans up the state.
+		void draw(int firstCell, int numCells) const;
+
+		uint vertexBuffer;
+		uint indexBuffer;
+	};
+
+	// A framebuffer object that draws into the texture, 0 where the driver
+	// can't.
+	static uint createBuffer(uint textureID);
+	void createShapes();
+	static void addCell(std::vector<ushort>& indices, int x, int y, int verticesPerRow);
+	void updateStripes(float lineDepth);
+	static void bindSecondTexture(uint textureID);
+
+	// How deep the scan lines are, 0..1, and the factor they are on the colours
+	// that far from a line's middle, in line periods.
+	float getLineDepth() const;
+	static float lineBrightness(float lineDepth, float distance);
+	// From the tube's gamma to the screen's: the factor on a colour is x plus y
+	// times the colour. And the most that can come of it, halation included.
+	static Vec2f getTone();
+	float getRange() const;
 
 	TubeUniforms tube;
 	PresentProgram turnOffProgram;
 	TubeUniforms turnOffTube;
+	Shape tubeShape;
 
 	PresentProgram halationProgram;
-	int locHalationPixelSize;
 	int locHalationLastPixel;
 	uint halationTextureID;
 	uint halationBufferID;
+
+	PresentProgram rasterProgram;
+	RasterUniforms raster;
+	PresentProgram edgeProgram;
+	RasterUniforms edge;
+	Shape rasterShape;
+	uint rasterTextureID;
+	uint rasterBufferID;
+
+	uint stripesTextureID;
+	// The scan lines' depth the texture was made for.
+	float stripesDepth;
 
 	// The frame size as it last stood in the PresentContext; getOverscan() uses
 	// it to convert source rows and columns into fractions of the picture.

@@ -3088,7 +3088,26 @@ void Engine::presentFrame()
 	p_upscaler->prepare(context);
 
 	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+#ifdef __EMSCRIPTEN__
+	// All of it, or a phone's tiled GPU would load the canvas back into its tiles
+	// before it draws over them.
 	glClear(GL_COLOR_BUFFER_BIT);
+#else
+	// Only the bars round the picture. It covers the rest, which a slow chip
+	// would have to fill twice.
+	const int bars[4][4] = {{0,     0,     x,                     displaySize.y},
+							{x + w, 0,     displaySize.x - x - w, displaySize.y},
+							{x,     0,     w,                     y},
+							{x,     y + h, w,                     displaySize.y - y - h}};
+	glEnable(GL_SCISSOR_TEST);
+	for(int i = 0; i < 4; i++)
+	{
+		if(bars[i][2] <= 0 || bars[i][3] <= 0) continue;
+		glScissor(bars[i][0], bars[i][1], bars[i][2], bars[i][3]);
+		glClear(GL_COLOR_BUFFER_BIT);
+	}
+	glDisable(GL_SCISSOR_TEST);
+#endif
 
 	p_upscaler->present(context);
 
