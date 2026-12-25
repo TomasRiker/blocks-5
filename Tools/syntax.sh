@@ -10,8 +10,9 @@
 #     sh Tools/syntax.sh engine.cpp only this one
 #
 # Output only on an error; exit code 1 as soon as one file does not go through.
-# One warning counts as an error: an integer handed to a float. MSVC reports
-# that as C4244 at the project's level 3, this compiler only under
+# Two kinds of warning count as errors. One is a call this compiler settles
+# although "ISO C++ says that these are ambiguous": MSVC refuses it. The other
+# is an integer or a double handed to a float. MSVC reports that as C4244 at the project's level 3, this compiler only under
 # -Wconversion, and it arrived one line per build as the files happened to
 # recompile - an int vector's component given to a float vector's
 # constructor every time. static_cast<Vec2f>(v) is the spelling that says it
@@ -76,10 +77,15 @@ for f in $FILES; do
     rc=$?
     narrowed=$(echo "$out" | grep -E "conversion from '[^']*(char|short|int|long)[^']*' to 'float'" | grep -v 'long double')
     widened=$(echo "$out" | grep -E "conversion from 'double' to 'float'")
+    ambiguous=$(echo "$out" | grep "ISO C++ says that these are ambiguous" | sort -u)
     if [ $rc -ne 0 ]; then
         # Once more with the warnings off, so that what is printed is the error.
         echo "### $f"
         (cd "$SRC" && i686-w64-mingw32-g++ $FLAGS -w $INC "$f" 2>&1)
+        fail=1
+    elif [ -n "$ambiguous" ]; then
+        echo "### $f: an ambiguous call, which is an error in MSVC"
+        echo "$ambiguous"
         fail=1
     elif [ -n "$narrowed" ]; then
         echo "### $f: an integer handed to a float, which MSVC reports as C4244"
@@ -94,7 +100,7 @@ done
 
 if [ $fail -eq 0 ]; then
     if [ "$n" -eq 1 ]; then what="1 source file compiles"; else what="$n source files compile"; fi
-    echo "$what without errors, and none hands an integer to a float"
+    echo "$what without errors, with no ambiguous call and no integer handed to a float"
 else
     echo "### ERROR ###"
 fi
