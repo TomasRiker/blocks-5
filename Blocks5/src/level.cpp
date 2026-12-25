@@ -39,7 +39,7 @@ const char* p_defaultSkin = "blocks_01";
 const char* p_errorLevelFilename = "level_error.xml";
 bool loadingErrorLevel = false;
 
-const char* p_skinFilenames[] = {"tileset.xml", "sprites.png", "particles.png", "background.png", "hint.png", "hintfont.xml", "noise.png", "shine.png", "rain.png", "clouds.png", "snow.png"};
+const char* p_skinFilenames[] = {"tileset.xml", "sprites.png", "particles.png", "background.png", "hint.png", "hintfont.xml", "noise.png", "shine.png", "rain.png", "clouds.png", "snow.png", "gas.png"};
 
 // How long the cover of changeNightVision() takes to close over the old light
 // and to open over the new one, in ticks: 140 ms and 1.26 s. In between, the
@@ -2880,8 +2880,8 @@ void Level::invalidate()
 void Level::loadSkin(bool forceReload)
 {
 	// Which skins were unusable - by name, not by file. Where an archive is
-	// missing altogether, all eleven files inside it are missing, and nobody
-	// wants to read eleven messages about the same skin.
+	// missing altogether, all twelve files inside it are missing, and nobody
+	// wants to read twelve messages about the same skin.
 	std::set<std::string> badSkins;
 
 	// check that every needed skin is there
@@ -2991,7 +2991,7 @@ void Level::loadSkin(bool forceReload)
 	ParticleSystem* p_oldBackParticleSystem = p_backParticleSystem;
 	p_backParticleSystem = new ParticleSystem(p_particleSprites);
 	if(p_oldBackParticleSystem) delete p_oldBackParticleSystem;
-	Texture* p_gasSprites = Manager<Texture>::inst().request("gas.png");
+	Texture* p_gasSprites = requestSkinFile<Texture>(SKIN_GAS, badSkins);
 	ParticleSystem* p_oldGasParticleSystem = p_gasParticleSystem;
 	p_gasParticleSystem = new ParticleSystem(p_gasSprites);
 	if(p_oldGasParticleSystem) delete p_oldGasParticleSystem;

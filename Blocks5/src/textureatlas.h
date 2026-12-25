@@ -50,7 +50,7 @@ public:
 	bool reserve(Texture* p_texture, const Vec2i& size, Slot* p_slot);
 
 	// Give a picture's rectangle back to its page's free list. Nothing moves
-	// here: a skin change releases eleven pictures in a row and reloads them,
+	// here: a skin change releases twelve pictures in a row and reloads them,
 	// and compacting after each would be eleven repacks for the same answer.
 	void giveBack(Texture* p_texture);
 

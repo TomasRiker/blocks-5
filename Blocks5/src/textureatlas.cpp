@@ -215,7 +215,7 @@ void TextureAtlas::giveBack(Texture* p_texture)
 		entries.erase(entries.begin() + i);
 
 		// No compacting here: a hole costs nothing until something needs the
-		// room, and a skin change gives eleven pictures back only to ask for
+		// room, and a skin change gives twelve pictures back only to ask for
 		// eleven of the same sizes.
 		return;
 	}
