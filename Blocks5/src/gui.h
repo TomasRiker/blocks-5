@@ -16,7 +16,6 @@ public:
 	bool init();
 	void exit();
 	void render();
-	void renderToolTip();
 	void display();
 	void update();
 
@@ -80,16 +79,22 @@ private:
 	GUI();
 	~GUI();
 
+	void renderElements();
+
 	bool initialized;
 	GUI_Element* p_root;
 	Font* p_font;
 	Font* p_toolTipFont;
 	float opacity;
-	// The copy of the GUI on its way from render() to display(), where in it the
-	// GUI is, and what of the frame was wiped for it and copied
-	TextureRef copy;
+	// The GUI's picture, a texture of its own, and where in it the GUI is. All
+	// else in it is empty.
+	uint pictureID;
 	ScreenRegion region;
-	ScreenRegion wiped;
+	// To find out whether it is still right: what it was drawn from, what it
+	// would be drawn from now, and how many textures were loaded by then.
+	Renderer::Recording drawn;
+	Renderer::Recording wanted;
+	uint numLoads;
 	Texture* p_skin;
 
 	// Valid only during an onKeyEvent(); isKeyRepeat() reads it.

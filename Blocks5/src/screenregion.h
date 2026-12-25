@@ -40,8 +40,6 @@ public:
 	// changed since the last time, so one that lives on costs next to nothing.
 	const Rects& getRects();
 
-	bool contains(const ScreenRegion& other) const;
-
 private:
 	enum { CELL = 16, COLUMNS = 640 / CELL, ROWS = 480 / CELL };
 

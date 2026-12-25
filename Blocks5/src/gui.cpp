@@ -142,13 +142,15 @@ namespace
 	const int BACKDROP_CORE = 2;
 }
 
-GUI::GUI() : region(ScreenRegion::RC_COPIED), wiped(ScreenRegion::RC_COPIED)
+GUI::GUI() : region(ScreenRegion::RC_DRAWN)
 {
 	initialized = false;
 	p_root = 0;
 	p_font = 0;
 	p_toolTipFont = 0;
 	p_skin = 0;
+	pictureID = 0;
+	numLoads = 0;
 	p_elementAtCursor = 0;
 	p_oldElementAtCursor = 0;
 	p_focusElement = 0;
@@ -239,7 +241,9 @@ void GUI::exit()
 	delete p_root;
 	p_root = 0;
 
-	// release the skin and the fonts
+	// release the picture, the skin and the fonts
+	Engine::inst().releaseOffscreenTexture(pictureID);
+	pictureID = 0;
 	if(p_skin) p_skin->release();
 	p_font->release();
 	p_toolTipFont->release();
@@ -254,30 +258,40 @@ void GUI::render()
 {
 	if(opacity == 1.0f || opacity == 0.0f) return;
 
-	// Drawn onto a frame that is wiped for it and copied off it, so that
-	// display() can put it back over the game at the chosen opacity. Only
-	// where there is any of it, which in a level is no more than a button.
-	// The place is known once it is drawn, so what is wiped is where it was
-	// the last time, and a GUI that has come to reach further is drawn again.
-	Renderer& renderer = Renderer::inst();
-	do
+	// A picture of its own, so that display() can lay the GUI over the game at
+	// the chosen opacity. It is drawn only when something in it has changed,
+	// which in a level, with nothing but a button to show, is nearly never.
+	wanted.clear();
 	{
-		std::swap(wiped, region);
-		renderer.wipe(wiped.getRects());
-		renderer.setBlend(BM_NORMAL);
-		region.clear();
-		Renderer::RecordScope record(&region);
-		p_root->render();
-		renderToolTip();
-	} while(!wiped.contains(region));
+		Renderer::RecordScope dryRun(&wanted);
+		renderElements();
+	}
+	if(wanted == drawn && numLoads == Texture::getNumLoads()) return;
 
-	// All that was wiped: the new region's rectangles may take in cells that
-	// were not, with the last picture still in them.
-	copy = Engine::inst().borrowFrameCopy(wiped.getRects());
+	Engine& engine = Engine::inst();
+	Renderer& renderer = Renderer::inst();
+	if(!pictureID) pictureID = engine.acquireOffscreenTexture(Vec2i(1024, 512));
+	if(!engine.beginRenderToTexture(pictureID, engine.getScreenSize())) return;
+
+	// A new texture can hold anything at all. Later on only the old GUI has to go.
+	if(region.getRects().empty()) renderer.clear(Vec4f(0.0f));
+	else renderer.wipe(region.getRects());
+	renderElements();
+	engine.endRenderToTexture();
+
+	std::swap(wanted, drawn);
+	numLoads = Texture::getNumLoads();
+	region.clear();
+	drawn.addTo(&region);
 }
 
-void GUI::renderToolTip()
+void GUI::renderElements()
 {
+	Renderer& renderer = Renderer::inst();
+	renderer.setBlend(BM_NORMAL);
+	p_root->render();
+
+	// render the tool tip
 	if(p_elementAtCursor && noMoveCounter >= 20)
 	{
 		if(!p_elementAtCursor->getToolTip().empty())
@@ -292,7 +306,6 @@ void GUI::renderToolTip()
 			if(ttPos.x + ttDim.x > screenSize.x - 1) ttPos.x = screenSize.x - ttDim.x - 1;
 			if(ttPos.y + ttDim.y > screenSize.y) ttPos.y = screenSize.y - ttDim.y;
 
-			Renderer& renderer = Renderer::inst();
 			const Vec2f min = static_cast<Vec2f>(ttPos), max = static_cast<Vec2f>(ttPos + ttDim);
 			renderer.rect(min, max, Vec4f(1.0f, 1.0f, 0.5f, 0.9f));
 			renderer.hairlineRect(min, max, Vec4f(0.0f, 0.0f, 0.0f, 0.9f));
@@ -304,18 +317,11 @@ void GUI::renderToolTip()
 
 void GUI::display()
 {
-	if(opacity == 1.0f)
+	if(opacity == 1.0f) renderElements();
+	else if(opacity > 0.0f)
 	{
-		Renderer::inst().setBlend(BM_NORMAL);
-		p_root->render();
-		renderToolTip();
-	}
-	else if(copy.id)
-	{
-		// The copy render() took, over the game
-		Renderer::inst().rects(RenderState(copy, BM_NORMAL), wiped.getRects(), Vec4f(1.0f, 1.0f, 1.0f, opacity));
-		Engine::inst().releaseOffscreenTexture(copy.id);
-		copy = TextureRef();
+		const RenderState picture(Engine::inst().getOffscreenRef(pictureID), BM_NORMAL);
+		Renderer::inst().rects(picture, region.getRects(), Vec4f(1.0f, 1.0f, 1.0f, opacity));
 	}
 }
 

@@ -1731,17 +1731,21 @@ void Engine::render()
 	Renderer& renderer = Renderer::inst();
 	renderer.frameBegin(screenSize);
 
+	// The GUI's picture first, before anything is drawn into the frame: it has a
+	// target of its own.
+	GUI::inst().render();
+
 #ifdef BLOCKS5_TEST_HOOKS
 	// Loud wherever the game state leaves a hole: the last frame would show
 	// there, which on most frames nobody would notice.
 	renderer.clear(Vec4f(1.0f, 0.0f, 1.0f, 1.0f));
+#elif defined(__EMSCRIPTEN__)
+	// Free on a phone, whose GPU would otherwise load the last picture back into
+	// its tiles.
+	renderer.clear(Vec4f(0.0f));
 #endif
 
-	// render the GUI
-	GUI::inst().render();
-
-	// Render the game, over all of the frame: what is in it is the last
-	// picture and the GUI.
+	// Render the game, over all of the frame, which still holds the last picture.
 	GameState* p_gs = getGameState();
 	if(p_gs) p_gs->onRender();
 
@@ -2284,17 +2288,23 @@ TextureRef Engine::borrowFrameCopy(const ScreenRegion::Rects& rects)
 	const uint id = rects.empty() ? 0 : acquireOffscreenTexture(screenPow2Size);
 	if(!id) return TextureRef();
 
-	// Every pixel stays where it is in the frame, whose rows GL counts from the
-	// bottom up: hence the origin at the picture's top and the negative scale.
+	// Every pixel stays where it is in the frame.
 	for(ScreenRegion::Rects::const_iterator i = rects.begin(); i != rects.end(); ++i)
 	{
 		const Vec2i lower(i->from.x, screenSize.y - i->to.y);
 		Renderer::inst().copyRegion(id, lower, lower, i->to - i->from);
 	}
 
+	return getOffscreenRef(id);
+}
+
+TextureRef Engine::getOffscreenRef(uint textureID) const
+{
+	// GL counts the rows from the bottom up: hence the origin at the picture's
+	// top and the negative scale.
 	const Vec2f texel(1.0f / static_cast<float>(screenPow2Size.x), 1.0f / static_cast<float>(screenPow2Size.y));
 	const Vec2f extent(texel.x * static_cast<float>(screenSize.x), texel.y * static_cast<float>(screenSize.y));
-	return TextureRef(id, Vec2f(texel.x, -texel.y), Vec2f(0.0f, extent.y), Vec2f(extent.x, -extent.y), false);
+	return TextureRef(textureID, Vec2f(texel.x, -texel.y), Vec2f(0.0f, extent.y), Vec2f(extent.x, -extent.y), false);
 }
 
 bool Engine::beginRenderToTexture(uint textureID,

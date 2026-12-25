@@ -87,6 +87,8 @@ Texture::~Texture()
 
 namespace
 {
+	uint numLoads = 0;
+
 	// A 32-bit SDL surface has tight rows (SDL pads a row to four bytes, and
 	// Emscripten's SDL makes the pitch width * 4), so the upload needs no
 	// GL_UNPACK_ROW_LENGTH, which WebGL 1 lacks. Checked anyway: a padded row
@@ -207,6 +209,7 @@ void Texture::reload()
 
 void Texture::place()
 {
+	numLoads++;
 	TextureAtlas& atlas = TextureAtlas::inst();
 	TextureAtlas::Slot slot;
 	if(!neverPack && wrapMode != WM_REPEAT && atlas.reserve(this, size, &slot))
@@ -372,6 +375,11 @@ void Texture::freePixels()
 	SDL_UnlockSurface(p_rgba);
 	SDL_FreeSurface(p_rgba);
 	p_rgba = 0;
+}
+
+uint Texture::getNumLoads()
+{
+	return numLoads;
 }
 
 void Texture::freeUnkeptPixels()
