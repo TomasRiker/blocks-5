@@ -49,15 +49,17 @@ their shaders, with `EDGE` and `TURN_OFF` defined, so that the edge is paid for 
 running game pays nothing for the effect it quits with. `prepare()` comes before the window is cleared, or a
 phone's tiled GPU would write the window out and read it back for it. The tube is written for the slowest
 chip the game runs on, where every instruction at an output pixel counts: whatever is the same all over the
-picture is worked out in `U_Crt::present` and handed over as a uniform, whatever bends slowly over it is
-worked out at the corners of a mesh, and nothing at a pixel calls `sqrt()`, `pow()`, `exp()` or `sin()`. So
-an effect of the source picture belongs in the raster's pass, which has a fraction of the pixels.
+picture is worked out in `U_Crt::present` and handed over as a uniform, whatever runs straight across it or
+bends only slowly is worked out at the corners of a mesh, and nothing at a pixel calls `sqrt()`, `pow()`,
+`exp()` or `sin()`. So an effect of the source picture belongs in the raster's pass, which has a fraction of
+the pixels. The three steps have a mesh each (`createShapes`), and what is held at a limit, such as a read at
+the picture's last pixel, needs a border between two of its cells where that begins.
 
 Everything that gives it its character is a `const` in
 that file, meant to be edited, and that file carries the reasoning and the measurements for all of it:
 which monitor it imitates (`SCANLINE_PERIOD` — a VGA set at 1.0, the 240p console look at the shipped
 2.0), why the mask sits in output and not source pixels, what `getOverscan()` is the sum of and why it
-is exactly zero at curvature 0, the convergence model and its per-channel `rasterMask`, the halation's
+is exactly zero at curvature 0, the convergence model and its soft edge per channel, the halation's
 taps, the flicker terms, and what each of them measured.
 
 Three things about it are not that file's business and live here:

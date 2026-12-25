@@ -2,9 +2,8 @@
 #include "upscaler.h"
 #include "glextensions.h"
 
-/* The vertex shader of the two filters that bring none, and of the CRT filter's
-   halation. The vertices arrive from drawQuad() ready in clip coordinates; there
-   is nothing to transform.
+/* The vertex shader of every filter but the CRT one. The vertices arrive from
+   drawQuad() ready in clip coordinates; there is nothing to transform.
 
    No #version: 110 on the desktop, 100 on the embedded shading language, and
    the source compiles as both. */
