@@ -132,8 +132,10 @@ pressed, and the two counters at the bottom left give the same one when a diamon
 **Three positions, and only two are the game's.** `position` is the cell, `shownPosition` eases towards it
 once a tick and is read by the logic too (collecting, the beams' hit tests, the elevator snap, the
 sort), and the *drawn* position (`getDrawnPosition`, `Object::updateGlide`) is the shown one evened out
-into a steady pace while an object walks step after step. What an elevator carries is drawn along with it
-(`Object::rideElevator`) rather than at a pace of its own. Nothing but drawing may read the drawn one:
+into a steady pace while an object walks step after step. An elevator keeps a pace of its own
+(`steadyInterval`), so it is drawn at one from its first step on, where everything else eases into a lone step.
+What it carries is drawn along with it (`Object::rideElevator`) rather than at a pace of its own. Nothing but
+drawing may read the drawn one:
 `Object::render`'s translation, `Pin::getScreenPosition` for the wires, the beam emitters' and the hint's
 undoing of that translation, a beam as drawn (each traced point keeps its place relative to the objects
 it took its x and y from, `BeamAnchor` and `Level::getDrawnBeam`), the collect flight's start and target, and the particles an object

@@ -63,6 +63,14 @@ static const float GLIDE_PACE_WEIGHT = 0.5f;
 // taken for a pace it would cover most of a cell in one tick.
 static const float GLIDE_MIN_INTERVAL = 4.0f;
 
+// How far behind the cell an object with a pace of its own (steadyInterval) is
+// drawn at the end of every step, in ticks at that pace. At 1 it arrives in the
+// very tick the next step is due in, and stops there at once if none comes.
+// More makes the stop softer and the drawing trail further behind the shown
+// position, which decides whether Bob still gets onto an elevator. Less than 1
+// makes it wait on every cell.
+static const float GLIDE_STEADY_LAG = 1.0f;
+
 // How far an object that burns up is drawn towards its cell per tick, in cells,
 // before it goes up in flames there: the pace of a walk. Taste, but the object
 // is gone ten ticks after it died, so much less and it would never arrive.
@@ -128,6 +136,7 @@ Object::Object(Level& level,
 	glide.decay = 0.0f;
 	glide.carrier = 0;
 	glide.before = Vec2f(0.0f, 0.0f);
+	steadyInterval = 0;
 }
 
 Object::~Object()
@@ -1840,6 +1849,11 @@ Vec2f Object::glidePoint(const Glide& g, float behind)
 // constant factor per tick that ends exactly on the cell, and follows again.
 // Whatever the trail cannot account for - the corner the shown position cut
 // before a run began - is a correction that dies away like the easing.
+//
+// What keeps a pace of its own (steadyInterval, the elevators) RUNs from its
+// first step on, since more are to come. It does not ease into the first one:
+// the shown position is at its fastest at the start of a step, and an elevator
+// that seemed to set off slowly would drop Bob while it still looked near.
 void Object::updateGlide(Glide& g,
 						 const Vec2f& shown,
 						 const Vec2f& drawnBefore,
@@ -1899,7 +1913,8 @@ void Object::updateGlide(Glide& g,
 		// last hundredth of a cell, and a step after it is a step of its own.
 		// So is the first there has been, wherever an elevator took the
 		// object before it.
-		if(firstStep || (drawnBefore - Vec2f(g.trail[numSteps])).length() < GLIDE_MIN_LAG) g.mode = GLIDE_FOLLOW;
+		if(!steadyInterval &&
+		   (firstStep || (drawnBefore - Vec2f(g.trail[numSteps])).length() < GLIDE_MIN_LAG)) g.mode = GLIDE_FOLLOW;
 		else
 		{
 			// Where on the new trail the drawn position is. A projection
@@ -1937,25 +1952,35 @@ void Object::updateGlide(Glide& g,
 
 			g.correction = drawnBefore - glidePoint(g, g.behind);
 
-			// No longer than the longest that is a pace: a pause taken for one
-			// would plan a crawl over the whole of it.
-			const float longest = longestInterval(decay);
-			float paced = interval < longest ? interval : longest;
-			if(paced < GLIDE_MIN_INTERVAL) paced = GLIDE_MIN_INTERVAL;
-			if(g.mode == GLIDE_RUN) g.interval += GLIDE_PACE_WEIGHT * (paced - g.interval);
-			else g.interval = paced;
+			if(steadyInterval)
+			{
+				// A step that starts with the lag the one before it ended
+				// with has exactly a cell to go, the first the lag less.
+				g.interval = static_cast<float>(steadyInterval);
+				g.speed = (g.behind - GLIDE_STEADY_LAG / g.interval) / g.interval;
+			}
+			else
+			{
+				// No longer than the longest that is a pace: a pause taken for
+				// one would plan a crawl over the whole of it.
+				const float longest = longestInterval(decay);
+				float paced = interval < longest ? interval : longest;
+				if(paced < GLIDE_MIN_INTERVAL) paced = GLIDE_MIN_INTERVAL;
+				if(g.mode == GLIDE_RUN) g.interval += GLIDE_PACE_WEIGHT * (paced - g.interval);
+				else g.interval = paced;
 
-			// How far behind the shown position will be when the next step
-			// is due, and never so little that the stop would be abrupt.
-			const float shownLag = (Vec2f(position) - shown).length() * powf(decay, g.interval - 1.0f);
-			const float stopLag = GLIDE_STOP_LAG * g.behind / (g.interval + GLIDE_STOP_LAG);
-			// Nor more than the easing would leave from here, or the speed
-			// can come out as nothing and the run stand still.
-			const float easedLag = g.behind * powf(decay, g.interval);
-			float targetLag = shownLag > stopLag ? shownLag : stopLag;
-			if(targetLag > easedLag) targetLag = easedLag;
-			g.speed = (g.behind - targetLag) / g.interval;
-			if(g.speed < 0.0f) g.speed = 0.0f;
+				// How far behind the shown position will be when the next step
+				// is due, and never so little that the stop would be abrupt.
+				const float shownLag = (Vec2f(position) - shown).length() * powf(decay, g.interval - 1.0f);
+				const float stopLag = GLIDE_STOP_LAG * g.behind / (g.interval + GLIDE_STOP_LAG);
+				// Nor more than the easing would leave from here, or the speed
+				// can come out as nothing and the run stand still.
+				const float easedLag = g.behind * powf(decay, g.interval);
+				float targetLag = shownLag > stopLag ? shownLag : stopLag;
+				if(targetLag > easedLag) targetLag = easedLag;
+				g.speed = (g.behind - targetLag) / g.interval;
+				if(g.speed < 0.0f) g.speed = 0.0f;
+			}
 			g.mode = GLIDE_RUN;
 		}
 	}
@@ -1968,8 +1993,12 @@ void Object::updateGlide(Glide& g,
 		return;
 	}
 
-	// Half a tick of slack, since the expected interval is an average.
-	if(g.mode == GLIDE_RUN && static_cast<float>(g.sinceStep) + 0.5f >= g.interval)
+	// Half a tick of slack, since the expected interval is an average. A steady
+	// one is exact, and its run goes on for the tick the next step is due in:
+	// the frames before that tick are drawn towards it without knowing whether
+	// the step comes, and would brake a little ahead of every one.
+	const float slack = steadyInterval ? -0.5f : 0.5f;
+	if(g.mode == GLIDE_RUN && static_cast<float>(g.sinceStep) + slack >= g.interval)
 	{
 		// v, vk, vk^2 ... adds up to exactly behind.
 		g.decay = (g.behind + g.speed > 0.0f) ? g.behind / (g.behind + g.speed) : 0.0f;

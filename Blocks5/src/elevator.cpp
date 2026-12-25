@@ -4,6 +4,9 @@
 #include "soundinstance.h"
 #include "engine.h"
 
+// The ticks an elevator waits between two steps.
+static const int STEP_WAIT = 15;
+
 uint Elevator::numInstances = 0;
 SoundInstance* Elevator::p_soundInst = 0;
 bool Elevator::soundChanged = false;
@@ -17,6 +20,7 @@ Elevator::Elevator(Level& level,
 	flags = OF_FIXED | OF_ELEVATOR;
 	this->dir = wrapIndex(dir, 4);
 	this->interpolation = 0.12;
+	this->steadyInterval = STEP_WAIT + 1;
 	moveCounter = 0;
 	newDir = this->dir;
 	origDir = this->dir;
@@ -91,7 +95,7 @@ void Elevator::onUpdate()
 		return;
 	}
 
-	moveCounter = 15;
+	moveCounter = STEP_WAIT;
 	origDir = dir;
 	dir = newDir;
 	blink = false;
