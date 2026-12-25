@@ -100,15 +100,6 @@ namespace
 		"    gl_FragColor = vec4(seen * vec3(0.16, 1.0, 0.16), 1.0);\n"
 		"}\n";
 
-	const char* getNightFragmentSource()
-	{
-#ifdef BLOCKS5_TEST_HOOKS
-		// A driver that will not compile it, for nonight.sh.
-		if(getenv("B5_BREAK_NIGHT")) return "void main() { gl_FragColor = broken; }\n";
-#endif
-		return p_nightFragmentShader;
-	}
-
 	uint compileStage(GLenum type, const char* p_source, const char* p_what, std::string* p_log)
 	{
 		const uint shader = glExtCreateShader(type);
@@ -267,38 +258,33 @@ void Renderer::init()
 				   "and every later version have. Please install the graphics driver.");
 	}
 
-	// The program.
+	// The programs, one for the night vision and one for everything else.
+	// The game needs both.
 	std::string log;
 	program = buildProgram(p_fragmentShader, &log);
-	if(!program)
+	nightProgram = program ? buildProgram(p_nightFragmentShader, &log) : 0;
+	if(!nightProgram)
 	{
 		const char* p_version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
 		const char* p_renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
-		fatalError("Blocks 5", "The renderer's shader program could not be built (" + log + ").\n\n"
+		fatalError("Blocks 5", std::string(program ? "The night vision's" : "The renderer's") +
+				   " shader program could not be built (" + log + ").\n\n"
 				   "OpenGL reports version \"" + std::string(p_version ? p_version : "?") +
 				   "\" on \"" + std::string(p_renderer ? p_renderer : "?") +
 				   "\". Blocks 5 needs OpenGL 2.0; please install the graphics driver.");
 	}
 	uniformProjection = glExtGetUniformLocation(program, "u_projection");
 	uniformTexture = glExtGetUniformLocation(program, "u_texture");
+	uniformNightProjection = glExtGetUniformLocation(nightProgram, "u_projection");
 
-	// The sampler is unit 0 for good. Uniforms
-	// live in the program, not in the context, so nothing outside this file
-	// can change them.
+	// The picture is on unit 0 and the night vision's grain on unit 1, for
+	// good. Uniforms live in the program, not in the context, so nothing
+	// outside this file can change them.
 	glExtUseProgram(program);
 	glExtUniform1i(uniformTexture, 0);
-
-	// The night vision's program, and the grain on unit 1. Without it the game
-	// goes on, and what is dark is shown in daylight.
-	nightProgram = buildProgram(getNightFragmentSource(), &log);
-	if(nightProgram)
-	{
-		uniformNightProjection = glExtGetUniformLocation(nightProgram, "u_projection");
-		glExtUseProgram(nightProgram);
-		glExtUniform1i(glExtGetUniformLocation(nightProgram, "u_texture"), 0);
-		glExtUniform1i(glExtGetUniformLocation(nightProgram, "u_grain"), 1);
-	}
-	else printfLog("- WARNING: Going on without the night vision (%s).\n", log.c_str());
+	glExtUseProgram(nightProgram);
+	glExtUniform1i(glExtGetUniformLocation(nightProgram, "u_texture"), 0);
+	glExtUniform1i(glExtGetUniformLocation(nightProgram, "u_grain"), 1);
 	glExtUseProgram(0);
 
 	// The buffers. The index buffer is built once: 0 1 2, 0 2 3 a quad, split
@@ -911,8 +897,6 @@ void Renderer::quads3D(const RenderState& s, const Mat4& transform, const Vertex
 void Renderer::nightVision(const TextureRef& copy, const TextureRef& grain, const Vec2f* p_corners,
 						   const Vec2f* p_grainUvs1, const Vec2f* p_grainUvs2)
 {
-	if(!nightProgram) return;
-
 	// One draw of its own, as in quads3D().
 	flush(FR_EXPLICIT);
 	applyRareState();

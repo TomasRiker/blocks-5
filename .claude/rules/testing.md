@@ -213,10 +213,6 @@ game's.
 compiler a wrong source, so the failure takes the path a driver's own would, and the game has to start and
 stay on `SharpFit`. It clicks the greyed-out buttons by position, because `b5_click` refuses a disabled one.
 
-**`LinuxBuild/test/nonight.sh` breaks the night vision's** the same way with `B5_BREAK_NIGHT`: the game has to
-start, say so in the log and show a dark level in daylight, by the mean colour round Bob. It plays the level with
-the program first, which has to turn it green, or daylight would be no answer.
-
 **`LinuxBuild/test/quit.sh` presses the round Quit** in the level editor's menu and in the menu of a level
 played from it. Where the editor's level holds changes not saved it has to ask the question Leave Editor
 asks, and No - and Escape, in the level's menu - leave everything standing; Yes quits, and so does Quit at

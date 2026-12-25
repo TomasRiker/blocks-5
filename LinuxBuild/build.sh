@@ -14,8 +14,8 @@
 # translation unit, engine.cpp and renderer.cpp lose the readback checks that
 # say the renderer's record is being lied to, the update check no longer takes
 # its address from B5_UPDATE_URL, B5_UTF8_NAMES no longer converts file names
-# as Windows does under its UTF-8 code page, and B5_BREAK_CRT and B5_BREAK_NIGHT
-# no longer break the CRT filter's shader and the night vision's.
+# as Windows does under its UTF-8 code page, and B5_BREAK_CRT no longer breaks
+# the CRT filter's shader.
 #
 # Needed: g++, SDL 1.2 (sdl12-compat everywhere today, hence SDL 2 underneath),
 # OpenAL and OpenGL. On Debian and Ubuntu:

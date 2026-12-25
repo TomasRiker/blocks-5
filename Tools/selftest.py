@@ -16,6 +16,7 @@ helps - every file involved is under version control.
 
 import io
 import os
+import re
 import subprocess
 import sys
 
@@ -300,12 +301,11 @@ def c_raw_gl_owner(p):
 
 
 # An owner with nothing left to own is reported: the entry would otherwise
-# read as a considered exception while standing for nothing. u_crt.cpp owns
-# raw GL for its uniform lookups and nothing else.
+# read as a considered exception while standing for nothing. So every GL call
+# in the file gets another name, whichever they are.
 @case('raw_gl', 'Blocks5/src/u_crt.cpp')
 def c_raw_gl_idle_owner(p):
-    for i in range(p.original.count(b'glExtGetUniformLocation(')):
-        p.replace('glExtGetUniformLocation(', 'lookupUniform(')
+    p.raw(re.sub(br'\bgl(?=[A-Z])', b'no', p.original))
 
 
 # --- direct_gl_scope: raw GL in the two owners that run while the renderer
