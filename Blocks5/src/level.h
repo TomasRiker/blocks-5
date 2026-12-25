@@ -70,7 +70,7 @@ public:
 	// the object is drawn in, inside the caller's matrix, so that the many
 	// glows along a beam (renderBeamShines) need no matrix bracket each.
 	// One lava layer, through a texture, see render().
-	void renderLava(RenderLayer layer, Texture* p_texture, BlendMode bakeBlend, BlendMode composeBlend);
+	void renderLava(RenderLayer layer, Texture* p_texture, BlendMode composeBlend);
 	void renderShine(float intensity, float size, const Vec2f& offset = Vec2f(0.0f));
 	// Dims every shine until it is set back to 1. Object::render() puts it
 	// round onRender(), so that no class has to know that its light fades.
@@ -299,6 +299,7 @@ private:
 	Texture* p_lava[3];   // back, front, the back's second bake
 	bool secondLavaBake;
 	uint numLavas;
+	bool lavaChanged;     // lava has come, gone or moved since Lava::mixFlows()
 	Texture* p_noise;
 
 	// Where the two night-vision noise quads are cut from, drawn once a tick
