@@ -82,7 +82,8 @@ Changelog
             written in ink. Rock walls no longer lose their rim at an inner
             corner, and tiles whose colors did not fit their skin have new ones,
             such as frost in place of moss in the ice levels. Lava has soft
-            edges and no longer shows the tile grid.
+            edges, no longer shows the tile grid, and steams and erupts now and
+            then.
 
           - Levels 14, 22, 23 and 27 are laboratories now, with goggles for
             their characters, and play as before. Your own levels can use the
@@ -126,10 +127,10 @@ Changelog
             items fly to whoever took them, switches light up when thrown,
             teleporters wind whatever they send round a beam of light,
             fires burn with swaying flames, and so does whatever they destroy,
-            lava erupts now and then, burning fuses spit sparks, explosions are
-            more fiery and send a ripple through the picture, and hint notes are
-            sheets of paper that unroll with a rustle and go away with a click
-            or Space. Ending a pause with a key or a click does nothing else.
+            burning fuses spit sparks, explosions are more fiery and send a
+            ripple through the picture, and hint notes are sheets of paper that
+            unroll with a rustle and go away with a click or Space. Ending a
+            pause with a key or a click does nothing else.
 
           - The help and all messages name the keys you actually chose. In the
             level editor, Ctrl+Z now undoes and Ctrl+Y redoes on any keyboard,
