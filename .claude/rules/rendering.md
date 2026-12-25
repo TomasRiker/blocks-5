@@ -77,17 +77,22 @@ projection, an identity transform (or the caller's, with `keepTransform`) and no
 
 **Filling pixels is what an old graphics chip is short of, so nothing goes over the whole screen for a picture that
 covers part of it.** `ScreenRegion` (`screenregion.h`) takes boxes and gives back a few rectangles that cover them and
-never overlap. `Engine::borrowFrameCopy` copies such rectangles, `Renderer::wipe` and `rects` clear and draw them, and a
-`RecordScope` adds up the boxes for whoever cannot know beforehand where it draws. Four use it: the level's background,
-drawn only where neither the panel nor an opaque tile lies over it, which in most levels is nowhere, the lava's two
-layers, the copy `Distortion` reads, and the GUI, which is drawn onto a wiped part of the frame, copied off it and laid
-over the game at its opacity, and in a level is no more than the Menu button. And `GS_Game` clips the level where the
-panel hides it. Level 28, with lava, rain and a dim light, fills 2 million pixels a frame this way, and 5 million if
-each of them takes the whole screen.
+never overlap. `Engine::borrowFrameCopy` copies such rectangles, `Renderer::wipe` and `rects` clear and draw them. Four
+use it: the level's background, drawn only where neither the panel nor an opaque tile lies over it, which in most levels
+is nowhere, the lava's two layers, the copy `Distortion` reads, and the GUI, which in a level is no more than the Menu
+button. And `GS_Game` clips the level where the panel hides it. Level 28, with lava, rain and a dim light, fills 2
+million pixels a frame this way, and 5 million if each of them takes the whole screen.
 
-**The frame is not cleared for a game state, which draws over all of it**: natively the last picture and the GUI are
-still in it. A skin's background may be transparent, and `BM_OVER_BLACK` keeps them from showing through. A test-hooks
-build fills the frame with magenta first, so a hole that a state leaves shows in `frames.sh`.
+**The GUI keeps its picture from one frame to the next**, in a texture of its own that `GUI::display` lays over the game
+at the GUI's opacity, and is drawn again only when something in it has changed. No widget has to report that, be it for a
+caret, a tooltip or another language: every frame the GUI is drawn inside a `Renderer::RecordScope`, where the quads go
+into a `Recording` and not onto the target, and that is compared with the recording the picture was drawn from. What the
+quads cannot show is a picture loaded into the place where another was, hence `Texture::getNumLoads`. So whatever a widget
+draws has to be quads of the 2D batch from loaded pictures: a texture that is drawn into changes without a trace.
+
+**The frame is not cleared for a game state, which draws over all of it**: natively the last picture is still in it. A
+skin's background may be transparent, and `BM_OVER_BLACK` keeps that from showing through. A test-hooks build fills the
+frame with magenta first, so a hole that a state leaves shows in `frames.sh`.
 
 **Nothing uses a stencil, and the framebuffer has none.** An Intel HD Graphics on GL 2.1 (driver
 8.15.10.2900) completes an FBO with a packed or a stencil-only renderbuffer and then fails every stencil

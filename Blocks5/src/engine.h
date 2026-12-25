@@ -155,7 +155,8 @@ public:
 	// and the lava borrows one too. acquire gives 0 where it does not work.
 	uint acquireOffscreenTexture(const Vec2i& size);
 	void releaseOffscreenTexture(uint textureID);
-	// Parts of the frame copied into one of them, to draw them back changed.
+	// Such a texture of 1024x512 as a picture in the frame's own pixels
+	TextureRef getOffscreenRef(uint textureID) const;
 	TextureRef borrowFrameCopy(const ScreenRegion::Rects& rects);
 	// Where in the window the 640x480 picture goes: centred, aspect kept, y its
 	// bottom edge counted up as GL counts, or for the window its top edge counted

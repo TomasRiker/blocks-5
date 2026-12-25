@@ -239,15 +239,38 @@ public:
 	// What a draw can reach of the target: that rectangle, or all of it
 	ScreenRegion::Rect getClip() const;
 
-	// Adds to a region what is drawn, all but the 3D quads, the weather and the
-	// night vision.
+	// What was drawn inside a RecordScope: enough to tell whether it is the same
+	// as another time, and where on the target it would be.
+	class Recording
+	{
+	public:
+		void clear();
+		bool operator == (const Recording& rhs) const;
+		void addTo(ScreenRegion* p_region) const;
+
+	private:
+		friend class Renderer;
+
+		struct Batch
+		{
+			uint textureID;
+			BlendMode blend;
+			ScreenRegion::Rect clip;
+			uint end;	// of its vertices
+		};
+		std::vector<Batch> batches;
+		std::vector<Vertex> vertices;
+	};
+
+	// A dry run: what is drawn goes into the recording and not onto the target,
+	// all but the 3D quads, the weather and the night vision.
 	class RecordScope
 	{
 	public:
-		RecordScope(ScreenRegion* p_region);
+		RecordScope(Recording* p_recording);
 		~RecordScope();
 	private:
-		ScreenRegion* p_previous;
+		Recording* p_previous;
 	};
 
 	// Raw GL for the length of a bracket: the constructor flushes, so that
@@ -354,7 +377,7 @@ private:
 
 	Vec2i targetSize;
 	std::vector<Target> targets;
-	ScreenRegion* p_record;	// the RecordScope's, or 0
+	Recording* p_recording;	// the RecordScope's, or 0
 
 	// GL objects, and what GL is believed to hold. glKnown covers the program,
 	// its buffers and arrays; the rest is known on its own.

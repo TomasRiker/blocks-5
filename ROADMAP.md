@@ -2531,8 +2531,8 @@ What is missing:
 
 - the renderer's shaders, its two buffers and its built-in picture, all made in
   `Renderer::init`, and its record of what GL holds
-- what is drawn or worked out once and then kept: the lava (`Lava::bake`) and an
-  open hint note (`Hint`)
+- what is drawn or worked out once and then kept: the lava (`Lava::bake`), an
+  open hint note (`Hint`) and the GUI's picture (`GUI::render`)
 - the copies of the frame: a running crossfade has lost its old picture and
   should end at once, and the credits have a copy of their own for the trails
 

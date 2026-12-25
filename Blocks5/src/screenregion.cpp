@@ -47,12 +47,6 @@ const ScreenRegion::Rects& ScreenRegion::getRects()
 	return rects;
 }
 
-bool ScreenRegion::contains(const ScreenRegion& other) const
-{
-	for(int y = 0; y < ROWS; y++) if(other.rows[y] & ~rows[y]) return false;
-	return true;
-}
-
 // Every run of covered cells in a row, together with the rows below it that have
 // the very same one
 void ScreenRegion::findRects()

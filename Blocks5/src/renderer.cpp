@@ -359,7 +359,7 @@ Renderer::Renderer()
 	projection = Mat4::identity();
 	projectionDirty = true;
 	flushAll = false;
-	p_record = 0;
+	p_recording = 0;
 	queued = 0;
 	resetStats();
 
@@ -1464,9 +1464,15 @@ void Renderer::flush(FlushReason reason)
 	counters.flushes++;
 	if(!queued) return;
 
+	if(p_recording)
+	{
+		record();
+		queued = 0;
+		return;
+	}
+
 	applyState();
 	draw();
-	if(p_record) record();
 
 	counters.draws++;
 	counters.drawsByReason[reason]++;
@@ -1481,23 +1487,10 @@ void Renderer::flush(FlushReason reason)
 
 void Renderer::record()
 {
-	for(uint q = 0; q < queued; q += 4)
-	{
-		Vec2f from = stream[q].position, to = from;
-		for(uint i = q + 1; i < q + 4; i++)
-		{
-			const Vec2f& p = stream[i].position;
-			from = Vec2f(min(from.x, p.x), min(from.y, p.y));
-			to = Vec2f(max(to.x, p.x), max(to.y, p.y));
-		}
-		if(scissorOn)
-		{
-			const Vec2f lower = static_cast<Vec2f>(scissorPosition), upper = static_cast<Vec2f>(scissorPosition + scissorSize);
-			from = Vec2f(max(from.x, lower.x), max(from.y, lower.y));
-			to = Vec2f(min(to.x, upper.x), min(to.y, upper.y));
-		}
-		if(from.x < to.x && from.y < to.y) p_record->add(from, to);
-	}
+	std::vector<Vertex>& vertices = p_recording->vertices;
+	vertices.insert(vertices.end(), stream.begin(), stream.begin() + queued);
+	const Recording::Batch batch = {streamState.texture.id, streamState.blend, getClip(), static_cast<uint>(vertices.size())};
+	p_recording->batches.push_back(batch);
 }
 
 void Renderer::clear(const Vec4f& color)
@@ -1591,19 +1584,54 @@ ScreenRegion::Rect Renderer::getClip() const
 					 : ScreenRegion::Rect(Vec2i(0, 0), targetSize);
 }
 
-Renderer::RecordScope::RecordScope(ScreenRegion* p_region)
+void Renderer::Recording::clear()
+{
+	batches.clear();
+	vertices.clear();
+}
+
+bool Renderer::Recording::operator == (const Recording& rhs) const
+{
+	if(batches.size() != rhs.batches.size() || vertices.size() != rhs.vertices.size()) return false;
+	return batches.empty() || (!memcmp(&batches[0], &rhs.batches[0], batches.size() * sizeof(Batch)) &&
+							   !memcmp(&vertices[0], &rhs.vertices[0], vertices.size() * sizeof(Vertex)));
+}
+
+void Renderer::Recording::addTo(ScreenRegion* p_region) const
+{
+	uint q = 0;
+	for(std::vector<Batch>::const_iterator batch = batches.begin(); batch != batches.end(); ++batch)
+	{
+		const Vec2f lower = static_cast<Vec2f>(batch->clip.from), upper = static_cast<Vec2f>(batch->clip.to);
+		for(; q < batch->end; q += 4)
+		{
+			Vec2f from = vertices[q].position, to = from;
+			for(uint i = q + 1; i < q + 4; i++)
+			{
+				const Vec2f& p = vertices[i].position;
+				from = Vec2f(min(from.x, p.x), min(from.y, p.y));
+				to = Vec2f(max(to.x, p.x), max(to.y, p.y));
+			}
+			from = Vec2f(max(from.x, lower.x), max(from.y, lower.y));
+			to = Vec2f(min(to.x, upper.x), min(to.y, upper.y));
+			if(from.x < to.x && from.y < to.y) p_region->add(from, to);
+		}
+	}
+}
+
+Renderer::RecordScope::RecordScope(Recording* p_recording)
 {
 	Renderer& renderer = Renderer::inst();
 	renderer.flush(FR_SCOPE);
-	p_previous = renderer.p_record;
-	renderer.p_record = p_region;
+	p_previous = renderer.p_recording;
+	renderer.p_recording = p_recording;
 }
 
 Renderer::RecordScope::~RecordScope()
 {
 	Renderer& renderer = Renderer::inst();
 	renderer.flush(FR_SCOPE);
-	renderer.p_record = p_previous;
+	renderer.p_recording = p_previous;
 }
 
 Renderer::DirectGL::DirectGL()

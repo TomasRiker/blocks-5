@@ -75,6 +75,11 @@ public:
 	// load twice. A sub-texture frees its own, since no sweep reaches it.
 	static void freeUnkeptPixels();
 
+	// How many pictures have been loaded, reloads included: a new one can lie
+	// exactly where another was, so what is drawn from it looks the same to a
+	// Renderer::Recording.
+	static uint getNumLoads();
+
 	Texture* createSubTexture(const Vec2i& offset, const Vec2i& size, WrapMode wrapMode);
 	void loadSubTexture(Texture* p_parent, const Vec2i& offset, const Vec2i& size);
 
