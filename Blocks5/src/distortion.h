@@ -20,6 +20,10 @@ public:
 	// reaches as far as width to either side of radius, all in pixels.
 	void addRing(const Vec2f& center, float radius, float strength, float width);
 
+	// The hot air over a cell of lava, which flickers: on the cell itself, and
+	// less and less for two cells above it and half a cell to its other sides.
+	void addHeat(const Vec2i& cell);
+
 	// The sway of the toxic gas. It lies half transparent over the picture and
 	// changes its colours as well, more so the higher amount is.
 	void addHaze(float amount);
@@ -38,11 +42,13 @@ private:
 	void unfold();
 	void addCell(int x, int y, bool ofHaze);
 
-	// The grid's corners: how far from its place each reads, and for the rings
-	// the sum of their pushes with its weight. All zero until something bends.
+	// The grid's corners: how far from its place each reads, for the rings the
+	// sum of their pushes with its weight, and how hot it is there, from 0 to 1.
+	// All zero until something bends.
 	Vec2f shift[COLUMNS + 1][ROWS + 1];
 	Vec2f push[COLUMNS + 1][ROWS + 1];
 	float weight[COLUMNS + 1][ROWS + 1];
+	float heat[COLUMNS + 1][ROWS + 1];
 	bool bent;
 	int numRings;
 

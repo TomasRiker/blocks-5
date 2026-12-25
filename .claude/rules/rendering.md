@@ -300,12 +300,14 @@ framebuffer. `captureOldImage()` calls `bindFrameBuffer()` first and runs before
 after the ticks that started the transition, so the FBO still holds the last frame shown, which is exactly
 the screen being faded out.
 
-**What bends the picture goes through `Distortion`** (`distortion.cpp`), one grid for the toxic haze and the
-explosions' shock waves alike: `Level::renderDistortion` calls `begin`, an `add...` for each effect that is going
-on, and `render`, which copies the part of the frame that is read, once, and draws the cells that bend, once. A new
-effect that bends is one more `add...`, never a copy and a grid of its own. What it costs is the cells, not the copy:
-under llvmpipe the copy takes 0.1 ms and the field's 4000 cells take 5, so a cell that nothing moves is left out.
-Only the haze needs them all, and larger ones for it would save too little to be worth a second grid.
+**What bends the picture goes through `Distortion`** (`distortion.cpp`), one grid for the toxic haze, the hot air
+over the lava and the explosions' shock waves alike: `Level::renderDistortion` calls `begin`, an `add...` for each
+effect that is going on, and `render`, which copies the part of the frame that is read, once, and draws the cells
+that bend, once. A new effect that bends is one more `add...`, never a copy and a grid of its own. What it costs is
+the cells, not the copy: under llvmpipe the copy takes 0.1 ms and the field's 4000 cells take 5, so a cell that
+nothing moves is left out. Only the haze needs them all, and larger ones for it would save too little to be worth a
+second grid. The hot air, which is there all the time in a level with lava, leaves out the inside of a lake and is
+off at low details.
 
 The copy (`Engine::borrowFrameCopy`) is of the screen, with the camera shake in it, so a grid drawn under the
 level's transform and read in the level's coordinates would show the shake twice: a corner's uv is
@@ -388,8 +390,8 @@ edge first, and free rectangles are joined back together when they make one. Two
 set — `data/` and one skin, 8.7 Mtexel of which 6.2 can be packed — where one 4096 page would allocate
 64 MB to keep 25 MB of pictures. Draws a frame when the atlas went in: **menu 29 to 6, plain 16.4 to 7.4,
 toxic 21 to 10, night and lava 24 to 14**. Two later changes took them further and the figures are worth
-re-reading rather than carrying — measured on the oracle at seed 12345, **menu 5.0, plain 3.4, toxic 7.0,
-night 11.0, lava 12.0**. What moved them is the lava's masking pass, skipped where a level has no lava,
+re-reading rather than carrying — measured on the oracle at seed 12345, **menu 5.0, plain 3.3, toxic 5.0,
+night 12.9, lava 18.0**. What moved them is the lava's masking pass, skipped where a level has no lava,
 and the renderer's own block and disc going into a page: the first flushes the renderer in every level
 that runs it, and the second stopped every crossing between flat and textured drawing from
 ending a batch.
