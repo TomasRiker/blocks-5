@@ -2,7 +2,7 @@
 #include "upscaler.h"
 #include "glextensions.h"
 
-/* The vertex shader of every present filter. The vertices arrive from
+/* The vertex shader of every present filter but the CRT one. The vertices arrive from
    drawQuad() ready in clip coordinates; there is nothing to transform.
 
    No #version: 110 on the desktop, 100 on the embedded shading language, and
@@ -94,12 +94,13 @@ PresentProgram::PresentProgram()
 	prescale = -1;
 }
 
-bool PresentProgram::create(const char* p_fragmentSource,
+bool PresentProgram::create(const char* p_vertexSource,
+							const char* p_fragmentSource,
 							const char* p_name)
 {
 	destroy();
 
-	const uint vs = compileShaderStage(GL_VERTEX_SHADER, p_presentVertexShader, "present vertex");
+	const uint vs = compileShaderStage(GL_VERTEX_SHADER, p_vertexSource, "present vertex");
 	if(!vs) return false;
 	const uint fs = compileShaderStage(GL_FRAGMENT_SHADER, p_fragmentSource, p_name);
 	if(!fs) { glExtDeleteShader(vs); return false; }
@@ -149,6 +150,18 @@ void PresentProgram::setUniform(int location,
 	if(location >= 0) glExtUniform1f(location, value);
 }
 
+void PresentProgram::setUniform(int location,
+								const Vec2f& value)
+{
+	if(location >= 0) glExtUniform2f(location, value.x, value.y);
+}
+
+Vec2f PresentProgram::getPrescale(const PresentContext& context)
+{
+	return Vec2f(max(1.0f, ceilf(static_cast<float>(context.rectSize.x) / context.frameSize.x)),
+				 max(1.0f, ceilf(static_cast<float>(context.rectSize.y) / context.frameSize.y)));
+}
+
 void PresentProgram::use(const PresentContext& context) const
 {
 	glExtUseProgram(id);
@@ -164,17 +177,9 @@ void PresentProgram::use(const PresentContext& context) const
 		glExtUniform2f(frameSize, static_cast<float>(context.frameSize.x),
 								  static_cast<float>(context.frameSize.y));
 	}
-	if(prescale >= 0)
-	{
-		// The smallest integer factor with which the 640x480 frame fills the
-		// destination rectangle. That is exactly what one would nearest-upscale
-		// by before going back down - the shader does both.
-		const float x = static_cast<float>(max(1, static_cast<int>(
-			ceilf(static_cast<float>(context.rectSize.x) / context.frameSize.x))));
-		const float y = static_cast<float>(max(1, static_cast<int>(
-			ceilf(static_cast<float>(context.rectSize.y) / context.frameSize.y))));
-		glExtUniform2f(prescale, x, y);
-	}
+	// The factor by which one would nearest-upscale the frame before going back
+	// down to the actual size - the shader does both.
+	setUniform(prescale, getPrescale(context));
 }
 
 void PresentProgram::drawQuad(const PresentContext& context) const
@@ -230,7 +235,7 @@ Upscaler::~Upscaler()
 
 bool Upscaler::createGL()
 {
-	return program.create(getFragmentSource(), getName());
+	return program.create(getVertexSource(), getFragmentSource(), getName());
 }
 
 void Upscaler::destroyGL()
@@ -238,9 +243,19 @@ void Upscaler::destroyGL()
 	program.destroy();
 }
 
+const char* Upscaler::getVertexSource() const
+{
+	return p_presentVertexShader;
+}
+
 const char* Upscaler::getFragmentSource() const
 {
 	return p_plainFragmentShader;
+}
+
+void Upscaler::prepare(const PresentContext& context)
+{
+	// Most filters read nothing but the frame.
 }
 
 void Upscaler::present(const PresentContext& context)
