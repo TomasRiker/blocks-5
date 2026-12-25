@@ -63,6 +63,11 @@ static const float GLIDE_PACE_WEIGHT = 0.5f;
 // taken for a pace it would cover most of a cell in one tick.
 static const float GLIDE_MIN_INTERVAL = 4.0f;
 
+// How far an object that burns up is drawn towards its cell per tick, in cells,
+// before it goes up in flames there: the pace of a walk. Taste, but the object
+// is gone ten ticks after it died, so much less and it would never arrive.
+static const float BURN_ARRIVAL_PACE = 0.25f;
+
 int Object::nextFallingDepth = 1000000;
 
 Object::Object(Level& level,
@@ -75,6 +80,8 @@ Object::Object(Level& level,
 	ghost = false;
 	destroyTime = 0;
 	deathCountDown = 1.0f;
+	fadeFrom = 1.0f;
+	burnsOnArrival = false;
 	collectFlight = false;
 	collectorUID = 0;
 	collectTarget = Vec2f(0.0f, 0.0f);
@@ -144,6 +151,11 @@ void Object::render(RenderLayer layer,
 		if(newDeathTime == -1) shownDeathCountDown -= deathSpeed * 0.02f * fraction;
 		if(falling > 0.0f) shownFalling += 0.02f * fraction;
 	}
+
+	// Still on its way into the fire it is whole, and fades from there on in
+	// what is left of its countdown.
+	if(burnsOnArrival) shownDeathCountDown = 1.0f;
+	else shownDeathCountDown /= fadeFrom;
 
 	// A block being converted fades towards CONVERSION_GHOST.
 	const float converting = 1.0f - conversionProgress * (1.0f - CONVERSION_GHOST);
@@ -506,6 +518,9 @@ void Object::update()
 	}
 
 	deathCountDown -= deathSpeed * 0.02f;
+
+	// At the latest in its last tick, wherever it is drawn by then.
+	if(burnsOnArrival && (hasArrived() || toBeRemoved())) goUpInFlames();
 
 	// The flight's target, in cells like shownPosition, is read every tick
 	// because the collector walks on during the ten ticks. One removed in the
@@ -1135,11 +1150,27 @@ static const int NUM_FLARE_FLAMES = 90;
 static const float FLARE_TICKS = 26.0f;
 static const float FLARE_HEIGHT = 66.0f;
 
-// Destroyed by fire or lava. What puts a fire out does not burn, it turns to
-// steam.
+// Destroyed by fire or lava. That happens in the tick it steps onto the cell,
+// when it is still drawn almost where it came from, so the flames wait until it
+// is drawn in the middle of the fire (updateGlide). The logic waits for nothing.
 void Object::burnUp()
 {
 	disappear(0.2f);
+
+	if(hasArrived()) goUpInFlames();
+	else burnsOnArrival = true;
+}
+
+bool Object::hasArrived() const
+{
+	return (Vec2f(position) - (shownPosition + glide.offset)).length() < 0.01f;
+}
+
+// What puts a fire out does not burn, it turns to steam.
+void Object::goUpInFlames()
+{
+	burnsOnArrival = false;
+	fadeFrom = max(deathCountDown, 0.1f);
 
 	// the sound of both, the flames and the steam
 	Engine::inst().playSound("vaporize.ogg", false, 0.15f);
@@ -1816,11 +1847,20 @@ void Object::updateGlide(Glide& g,
 {
 	// What is dying stays where it was drawn: its fade and its debris belong
 	// to that spot, while the logic may still carry it on into the cell a
-	// step had already reached.
+	// step had already reached. What burns up is the exception: the fire is in
+	// that cell, so it is still drawn all the way there.
 	if(!isAlive())
 	{
+		Vec2f drawn = drawnBefore;
+		if(burnsOnArrival)
+		{
+			const Vec2f way = Vec2f(position) - drawn;
+			const float l = way.length();
+			drawn = l > BURN_ARRIVAL_PACE ? drawn + way * (BURN_ARRIVAL_PACE / l) : Vec2f(position);
+		}
+
 		resetGlide(g);
-		g.offset = drawnBefore - shown;
+		g.offset = drawn - shown;
 		return;
 	}
 

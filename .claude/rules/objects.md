@@ -149,6 +149,11 @@ alone** and moves no position, not even the shown one — the item was taken the
 returned and the cell is free, so none of this is visible to anything that decides anything.
 `COLLECT_EASE`, `COLLECT_SHRINK` and `COLLECT_SPIN` at the top of `object.cpp` are the three numbers.
 
+**What burns up is drawn into the fire first.** Fire and lava destroy an object in the tick it steps onto their
+cell, when it is still drawn almost a cell away. So `Object::burnUp` only starts the countdown, `updateGlide`
+goes on drawing the object to its cell although it is dead (anything else that dies stays where it was drawn),
+and `goUpInFlames` adds the sound and the particles there. The object is gone in the same tick either way.
+
 **An object's light fades with its sprites**, however it goes: `Object::render` puts `Level::setShineScale` round
 `onRender` with the alpha the sprites get, so no class fades a shine by `deathCountDown` itself, or it would
 fade twice. A fall and a teleport dim it further, and a fall shrinks it as well.

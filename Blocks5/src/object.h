@@ -262,6 +262,12 @@ protected:
 	float deathCountDown;
 	float deathSpeed;
 
+	// Burning up (burnUp): whether it is still being drawn into the fire, and
+	// what was left of deathCountDown when the flames took it. The fade is
+	// drawn from there.
+	bool burnsOnArrival;
+	float fadeFrom;
+
 	// The flight a collected item makes to whoever took it (object.cpp).
 	bool collectFlight;
 	uint collectorUID;
@@ -311,7 +317,10 @@ protected:
 private:
 	void takeFromPasser();
 
-	// The two ways burnUp() can look, particles alone.
+	// burnUp()'s second half, where the object is drawn in its cell: the sound
+	// and one of the two looks, particles alone.
+	bool hasArrived() const;
+	void goUpInFlames();
 	void addFlames();
 	void addSteam();
 
