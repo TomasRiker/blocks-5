@@ -148,12 +148,12 @@ browser they are core and the header `#define`s them through.
   draw anywhere else would land underneath what was queued before it and a raw state change would
   fool the renderer's record; in `texture.cpp` and `engine.cpp` a raw call stands inside a
   `Renderer::DirectGL` bracket, which flushes first and forgets what GL holds after (`rendering.md`).
-- **A picture declares at its request whether it tiles** (`Texture::WM_CLAMP`, `WM_WRAP`, `WM_REPEAT`),
+- **A picture declares at its request whether it tiles** (`Texture::WM_CLAMP`, `WM_REPEAT`),
   because that decides whether it can share an atlas page with others - `GL_REPEAT` wraps at the
-  texture's edge, and in a page the texture is the page. Only the weather needs a texture of its own,
-  and `Texture::NEVER_PACK` beside the mode keeps one out for any other reason.
-  A quad's uv stays inside its own picture unless it came from `Renderer::tiledQuad`, and a test-hooks
-  build fails every quad that does not (`rendering.md`).
+  texture's edge, and in a page the texture is the page. Only the weather and the lava need textures of
+  their own, and `Texture::NEVER_PACK` beside the mode keeps one out for any other reason.
+  A quad's uv stays inside its own picture, and a test-hooks build fails every quad whose uv does not
+  (`rendering.md`).
 - **A class whose ancestor already put bits in `renderLayers` adds with `|=`** — the `Electronics`
   parts, whose base sets `RL_WIRE`; assigning wipes the bit and nothing says so — and a render layer is
   an `RL_*` name, never a number (`rendering.md`).

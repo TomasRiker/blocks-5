@@ -13,18 +13,16 @@
 // stores a layer, so the values can be renumbered freely.
 enum RenderLayer
 {
-	RL_LAVA_EDGE	= 0x001,	// the lava outline, cut out of the lava
-	RL_LAVA_BACK	= 0x002,	// the lava itself
-	RL_LAVA_FRONT	= 0x004,	// and its second, additive pass
-	RL_FLOOR		= 0x008,	// panels lying on the ground, under everything
-	RL_WIRE			= 0x010,	// the electronics connections
-	RL_MAIN			= 0x020,	// the middle ground, where nearly every object is
-	RL_EFFECT		= 0x040,	// beams and shots, drawn over the middle ground
-	RL_EDITOR		= 0x080,	// what only the level editor shows
-	RL_LIGHT		= 0x100,	// the lights night vision accumulates
-	RL_SPARKLE		= 0x200,	// the glints it adds to the picture and to them
-	RL_OVERLAY		= 0x400,	// speech balloons and the hint note
-	RL_HINT_PREVIEW	= 0x800		// the hint editor's own preview of a note
+	RL_LAVA			= 0x001,	// the lava, all of it in one draw (Level::renderLava)
+	RL_FLOOR		= 0x002,	// panels lying on the ground, under everything
+	RL_WIRE			= 0x004,	// the electronics connections
+	RL_MAIN			= 0x008,	// the middle ground, where nearly every object is
+	RL_EFFECT		= 0x010,	// beams and shots, drawn over the middle ground
+	RL_EDITOR		= 0x020,	// what only the level editor shows
+	RL_LIGHT		= 0x040,	// the lights night vision accumulates
+	RL_SPARKLE		= 0x080,	// the glints it adds to the picture and to them
+	RL_OVERLAY		= 0x100,	// speech balloons and the hint note
+	RL_HINT_PREVIEW	= 0x200		// the hint editor's own preview of a note
 };
 
 #endif

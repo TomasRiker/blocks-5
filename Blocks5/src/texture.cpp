@@ -109,10 +109,9 @@ namespace
 	// The same picture into a rectangle of a page, with a texel of gutter all
 	// round. Linear filtering reaches one texel past the edge and no further
 	// (there are no mipmaps), so a copy of the picture's own edge samples
-	// exactly as GL_CLAMP_TO_EDGE did, and a copy of the opposite edge as
-	// GL_REPEAT did. One padded block and one upload, since the edge columns
-	// would have to be gathered into a buffer anyway.
-	bool uploadPadded(uint pageID, const Vec2i& origin, const SDL_Surface* p_rgba, bool wrap, const char* p_name)
+	// exactly as GL_CLAMP_TO_EDGE did. One padded block and one upload, since
+	// the edge columns would have to be gathered into a buffer anyway.
+	bool uploadPadded(uint pageID, const Vec2i& origin, const SDL_Surface* p_rgba, const char* p_name)
 	{
 		if(p_rgba->pitch != p_rgba->w * 4)
 		{
@@ -130,14 +129,10 @@ namespace
 		const uint* p_source = reinterpret_cast<const uint*>(p_rgba->pixels);
 		for(int y = 0; y < paddedH; y++)
 		{
-			int sy = y - g;
-			if(wrap) sy = (sy + h) % h;
-			else sy = (sy < 0) ? 0 : ((sy >= h) ? h - 1 : sy);
+			const int sy = min(max(y - g, 0), h - 1);
 			for(int x = 0; x < paddedW; x++)
 			{
-				int sx = x - g;
-				if(wrap) sx = (sx + w) % w;
-				else sx = (sx < 0) ? 0 : ((sx >= w) ? w - 1 : sx);
+				const int sx = min(max(x - g, 0), w - 1);
 				padded[y * paddedW + x] = p_source[sy * w + sx];
 			}
 		}
@@ -221,7 +216,7 @@ void Texture::place()
 		const float edge = static_cast<float>(atlas.getPageEdge());
 		texelScale = Vec2f(1.0f / edge, 1.0f / edge);
 		uvOrigin = Vec2f(static_cast<float>(slot.origin.x) / edge, static_cast<float>(slot.origin.y) / edge);
-		if(!uploadPadded(texID, slot.origin, p_rgba, wrapMode == WM_WRAP, filename.c_str())) error = 1;
+		if(!uploadPadded(texID, slot.origin, p_rgba, filename.c_str())) error = 1;
 		return;
 	}
 
@@ -442,11 +437,10 @@ bool Texture::isOpaque(const Vec2i& where, const Vec2i& size) const
 void Texture::applyWrapMode() const
 {
 	Renderer::DirectGL direct;
-	// GL_REPEAT, a fresh texture's default, only for WM_REPEAT: the weather
-	// scrolls without end, and scrollOffset() and wrapTextureOffset() reduce
-	// it to whole periods because REPEAT makes one an exact no-op. Everything
-	// else is clamped, WM_WRAP too: the renderer cuts it at its edges, and in
-	// a page REPEAT would wrap at the page's edge, not the picture's.
+	// GL_REPEAT, a fresh texture's default, only for WM_REPEAT: the weather and
+	// the lava scroll without end, and scrollOffset() and wrapTextureOffset()
+	// reduce it to whole periods because REPEAT makes one an exact no-op.
+	// Everything else is clamped.
 	//
 	// So is a WM_REPEAT picture that is not a power of two, since WebGL 1
 	// samples one as black, with no GL error, unless it is clamped. The game's

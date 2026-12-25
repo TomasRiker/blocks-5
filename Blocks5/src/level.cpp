@@ -92,8 +92,8 @@ static std::vector<Shadow> getShadows()
 	return shadows;
 }
 
-Level::Level() : lavaRegion(ScreenRegion::RC_DRAWN), panelGaps(ScreenRegion::RC_DRAWN), floorRegion(ScreenRegion::RC_DRAWN),
-				 wallRegion(ScreenRegion::RC_DRAWN), openRegion(ScreenRegion::RC_DRAWN)
+Level::Level() : panelGaps(ScreenRegion::RC_DRAWN), floorRegion(ScreenRegion::RC_DRAWN), wallRegion(ScreenRegion::RC_DRAWN),
+				 openRegion(ScreenRegion::RC_DRAWN)
 {
 	tickedAt = ~0u;
 	heldFraction = 0.0f;
@@ -126,8 +126,7 @@ Level::Level() : lavaRegion(ScreenRegion::RC_DRAWN), panelGaps(ScreenRegion::RC_
 	bakedDetails = 0;
 	bakedLoads = 0;
 	p_sprites = 0;
-	p_lava[0] = p_lava[1] = p_lava[2] = 0;
-	secondLavaBake = false;
+	memset(p_lava, 0, sizeof(p_lava));
 	numLavas = 0;
 	lavaChanged = false;
 	p_noise = 0;
@@ -205,7 +204,7 @@ void Level::clear()
 	p_tileSet = 0;
 	if(p_sprites) p_sprites->release();
 	p_sprites = 0;
-	for(int i = 0; i < 3; i++)
+	for(int i = 0; i < NUM_LAVA_PICTURES; i++)
 	{
 		if(p_lava[i]) p_lava[i]->release();
 		p_lava[i] = 0;
@@ -765,32 +764,7 @@ void Level::render()
 	// render the floor
 	renderTiles(TL_FLOOR);
 
-	// The lava goes through a texture of the frame's size: drawn there, its
-	// outline punched out wherever the edge sprites have any alpha at all,
-	// then laid over the frame. Both layers are baked by adding up shares, of
-	// the flow directions and, in the back, of the two bakes, which gives a
-	// premultiplied picture. The back is laid over the frame, the front added.
-	// Only where there is lava, since filling the whole texture and the whole
-	// frame for each pass would cost an old graphics chip more than the lava.
-	if(renderLayersPresent & (RL_LAVA_BACK | RL_LAVA_FRONT))
-	{
-		if(lavaChanged)
-		{
-			Lava::mixFlows(*this);
-			lavaChanged = false;
-		}
-
-		lavaRegion.clear();
-		for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
-		{
-			if(!((*i)->getRenderLayers() & RL_LAVA_BACK)) continue;
-			const Vec2f corner = static_cast<Vec2f>((*i)->getPosition() * 16);
-			lavaRegion.add(renderer.transformed(corner), renderer.transformed(corner + Vec2f(16.0f, 16.0f)));
-		}
-
-		renderLava(RL_LAVA_BACK, p_lava[0], BM_PREMULTIPLIED);
-		renderLava(RL_LAVA_FRONT, p_lava[1], BM_ADD_ALL);
-	}
+	renderLava();
 
 	// render the background objects
 	renderObjects(RL_FLOOR, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
@@ -1347,10 +1321,8 @@ void Level::renderObjects(RenderLayer layer,
 						  const Vec4f& color,
 						  bool shadow)
 {
-	// The passes that bring a texture of their own: the wires draw untextured
-	// and the three lava passes bind lava_edges or the lava itself.
-	const uint ownTexture = RL_WIRE | RL_LAVA_EDGE | RL_LAVA_BACK | RL_LAVA_FRONT;
-	if(!(layer & ownTexture)) Renderer::inst().setTexture(p_sprites->ref());
+	// The wires draw untextured.
+	if(layer != RL_WIRE) Renderer::inst().setTexture(p_sprites->ref());
 
 	// Nothing on this layer, nothing to walk. The bind above comes first on
 	// purpose: the renderer's current texture outlives the call and every
@@ -1362,7 +1334,7 @@ void Level::renderObjects(RenderLayer layer,
 	// an object in the middle of it changes the texture or the blend.
 	for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
 	{
-		// Most objects draw on one or two of the twelve layers, so most of
+		// Most objects draw on one or two of the ten layers, so most of
 		// this walk is a matrix bracket and a virtual call that would draw
 		// nothing. The mask is a plain member, so asking costs a load.
 		if(!((*i)->getRenderLayers() & layer)) continue;
@@ -1379,69 +1351,28 @@ void Level::sortObjects()
 {
 	sortIntoWalkOrder(objects);
 
-	// Which layers have anything on them at all: renderObjects() skips the
-	// walk of an empty one, and render() the lava's passes through a texture,
-	// which the renderer must flush for.
+	// Which layers have anything on them at all: renderObjects() and
+	// renderLava() skip the walk of an empty one.
 	renderLayersPresent = 0;
 	for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
 		renderLayersPresent |= (*i)->getRenderLayers();
 }
 
-void Level::renderLava(RenderLayer layer,
-						Texture* p_texture,
-						BlendMode composeBlend)
+void Level::renderLava()
 {
-	Engine& engine = Engine::inst();
-	Renderer& renderer = Renderer::inst();
-
-	// A power of two like the frame's own texture, since WebGL 1 restricts
-	// the others. Under the caller's transform, so a texel lands on the
-	// frame pixel it stands for.
-	const Vec2i size(1024, 512);
-	const uint target = engine.acquireOffscreenTexture(size);
-	if(!engine.beginRenderToTexture(target, size, true))
+	if(!(renderLayersPresent & RL_LAVA)) return;
+	if(lavaChanged)
 	{
-		if(target) engine.releaseOffscreenTexture(target);
-		return;
+		Lava::mixFlows(*this);
+		lavaChanged = false;
 	}
 
-	renderer.wipe(lavaRegion.getRects());
-	renderer.setBlend(BM_ADDITIVE);
-	renderer.setTexture(p_texture->ref());
-	renderObjects(layer, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
-	if(layer == RL_LAVA_BACK)
+	std::vector<LavaVertex> vertices;
+	for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
 	{
-		// The second bake over the first, by an amount that drifts in time
-		// and across the level (Lava::onRender), so the surface boils.
-		secondLavaBake = true;
-		renderer.setTexture(p_lava[2]->ref());
-		renderObjects(layer, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
-		secondLavaBake = false;
+		if((*i)->getRenderLayers() & RL_LAVA) static_cast<const Lava*>(*i)->writeQuads(vertices);
 	}
-
-	if(renderLayersPresent & RL_LAVA_EDGE)
-	{
-		// The edge's alpha takes that much of the lava away, all four
-		// channels, so the frame shows through by as much and a soft edge
-		// gives a soft cut. Where two pieces overlap, both take their share.
-		Texture* p_lavaEdges = Manager<Texture>::inst().request("lava_edges.png");
-		renderer.setTexture(p_lavaEdges->ref());
-		renderer.setBlend(BM_ERASE);
-		renderObjects(RL_LAVA_EDGE, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
-		p_lavaEdges->release();
-	}
-
-	renderer.setBlend(BM_NORMAL);
-	engine.endRenderToTexture();
-
-	// The texture's rows run bottom up, as GL draws them, and the picture
-	// fills its top left 640x480.
-	const TextureRef picture(target, Vec2f(1.0f / size.x, -1.0f / size.y), Vec2f(0.0f, 1.0f), Vec2f(1.0f, -1.0f), false);
-	renderer.rects(RenderState(picture, composeBlend), lavaRegion.getRects(), Vec4f(1.0f));
-
-	// Back in the pool while the quads still wait in the batch: the next
-	// beginRenderToTexture flushes before it draws into the texture again.
-	engine.releaseOffscreenTexture(target);
+	Renderer::inst().lava(p_lava[LP_BACK1]->ref(), p_lava[LP_BACK2]->ref(), p_lava[LP_FRONT]->ref(), p_lava[LP_EDGES]->ref(), vertices);
 }
 
 void Level::renderShine(float intensity,
@@ -2194,11 +2125,6 @@ Texture* Level::getSpritesTexture()
 	return p_sprites;
 }
 
-bool Level::isSecondLavaBake() const
-{
-	return secondLavaBake;
-}
-
 uint Level::getNumLavas() const
 {
 	return numLavas;
@@ -2440,7 +2366,7 @@ void Level::hashObject(Object* p_obj)
 
 		p_obj->lastHashedAt = index;
 		p_objectsAt[index].push_back(p_obj);
-		if(p_obj->getRenderLayers() & RL_LAVA_BACK) lavaChanged = true;
+		if(p_obj->getRenderLayers() & RL_LAVA) lavaChanged = true;
 	}
 }
 
@@ -2448,7 +2374,7 @@ void Level::unhashObject(Object* p_obj)
 {
 	if(p_obj->lastHashedAt != -1)
 	{
-		if(p_obj->getRenderLayers() & RL_LAVA_BACK) lavaChanged = true;
+		if(p_obj->getRenderLayers() & RL_LAVA) lavaChanged = true;
 
 		// remove the object from its list
 		std::vector<Object*>& oldList = p_objectsAt[p_obj->lastHashedAt];
@@ -2835,11 +2761,12 @@ void Level::loadSkin(bool forceReload)
 	if(p_oldSprites) p_oldSprites->release();
 
 	// bake the lava: the back twice, from two seeds, for the boil
-	for(int i = 0; i < 3; i++)
+	for(int i = 0; i < NUM_LAVA_PICTURES; i++)
 		if(p_lava[i]) p_lava[i]->release();
-	p_lava[0] = Lava::bake(p_sprites, Vec2i(0, 480), 1);
-	p_lava[1] = Lava::bake(p_sprites, Vec2i(32, 480), 2);
-	p_lava[2] = Lava::bake(p_sprites, Vec2i(0, 480), 3);
+	p_lava[LP_BACK1] = Lava::bake(p_sprites, Vec2i(0, 480), 1);
+	p_lava[LP_BACK2] = Lava::bake(p_sprites, Vec2i(0, 480), 3);
+	p_lava[LP_FRONT] = Lava::bake(p_sprites, Vec2i(32, 480), 2);
+	p_lava[LP_EDGES] = Lava::bakeEdges();
 
 	// load the noise
 	Texture* p_oldNoise = p_noise;

@@ -29,6 +29,18 @@ struct Vertex3
 	Vec4f color;
 };
 
+// A corner of a cell of lava, for Renderer::lava: its places in the pictures, in
+// their texels, and how much there is of each. The place in the back is one in
+// both of its pictures. The alpha hides what is under the lava.
+struct LavaVertex
+{
+	Vec2f position;
+	Vec2f edges;
+	Vec2f back;
+	Vec2f front;
+	Vec4f shares;	// the back's two pictures, the front, the alpha
+};
+
 // The cached vertex: position and uv in texels, no colour, 16 bytes, so one
 // built array can be drawn several times under another colour and offset.
 struct QuadVertex
@@ -77,9 +89,9 @@ public:
 
 	// A target of another size for the length of a bake, which
 	// Engine::beginRenderToTexture binds the framebuffer around: its
-	// projection, an identity transform (or the caller's), no scissor.
-	// endTarget puts all three back. Both flush.
-	void beginTarget(const Vec2i& size, bool keepTransform = false);
+	// projection, an identity transform, no scissor. endTarget puts all three
+	// back. Both flush.
+	void beginTarget(const Vec2i& size);
 	void endTarget();
 
 	// --- the state a quad is drawn under ---------------------------------
@@ -126,13 +138,6 @@ public:
 	// Quads with a colour per vertex: the particle systems, the distortion grid.
 	void quads(const RenderState& s, const Vertex* p_vertices, uint count);
 
-	// A quad that samples more than one copy of its picture, cut at the
-	// picture's edges into quads that each sample one, so that a tiling
-	// picture can live in an atlas page. size is the picture's own size in
-	// texels; renderer.cpp has what the uv may and may not be.
-	void tiledQuad(const RenderState& s, const Vec2f& size, const Vec2f* p_corners,
-				   const Vec2f* p_uvs, const Vec4f* p_colors);
-
 	// One quad from four corners in order, one colour or a colour a corner;
 	// the last is flat with a colour a corner, the GUI's gradients.
 	void quad(const RenderState& s, const Vec2f* p_corners, const Vec2f* p_uvs, const Vec4f& color);
@@ -177,6 +182,12 @@ public:
 	// snow, clouds) with the same number of layers each, up to three, from the
 	// bottom up. light, from 0 to 1, dims them and what they are drawn over.
 	void weather(const std::vector<WeatherLayer>& layers, int layersPerEffect, const Vec2f* p_corners, float light);
+
+	// The lava, one draw of a program of its own. It adds up the back's two pictures
+	// and the front's, cuts that by the alpha of the picture of the edges and lays it
+	// over what is there. Where quads overlap, only the first may have an alpha.
+	void lava(const TextureRef& back1, const TextureRef& back2, const TextureRef& front, const TextureRef& edges,
+			  const std::vector<LavaVertex>& vertices);
 
 	// Flat geometry, all under the current blend; a point is the disc of
 	// the built-in texture.
@@ -263,7 +274,7 @@ public:
 	};
 
 	// A dry run: what is drawn goes into the recording and not onto the target,
-	// all but the 3D quads, the weather and the night vision.
+	// all but the 3D quads, the weather, the lava and the night vision.
 	class RecordScope
 	{
 	public:
@@ -348,6 +359,7 @@ private:
 	void useProgram(uint id);
 	void initWeatherProgram(int effects, int layersPerEffect);
 	void drawOwnQuad(const Vertex* p_vertices);
+	void drawOwnQuads(uint count);
 	void applyState();
 	void draw();
 	void record();
@@ -383,6 +395,7 @@ private:
 	// its buffers and arrays; the rest is known on its own.
 	uint program;
 	uint nightProgram;
+	uint lavaProgram;
 	WeatherProgram weatherPrograms[MAX_EFFECTS][MAX_LAYERS];	// [effects - 1][layers - 1]
 	uint vertexBuffer;
 	uint indexBuffer;
@@ -392,6 +405,7 @@ private:
 	int uniformProjection;
 	int uniformTexture;
 	int uniformNightProjection;
+	int uniformLavaProjection;
 	bool glKnown;
 	bool glRareKnown;
 	uint glBinding;

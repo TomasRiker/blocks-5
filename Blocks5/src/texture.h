@@ -19,15 +19,8 @@ public:
 		// gutter copies its own edge, which is what GL_CLAMP_TO_EDGE returned.
 		WM_CLAMP = 0,
 
-		// Tiled by Renderer::tiledQuad, which cuts the quad at the picture's
-		// edges, so it packs like a clamped one. Its gutter copies the
-		// *opposite* edge, which is what GL_REPEAT returned there.
-		WM_WRAP,
-
 		// Tiled by GL_REPEAT, which wraps at the texture's edge, so this gets
-		// a GL texture of its own. The weather: the rain's and the clouds' uv
-		// is rotated, so the cuts tiledQuad would need are not axis-aligned;
-		// the snow, only scaled and scrolled, is declared the same way.
+		// a GL texture of its own: the weather and the lava.
 		WM_REPEAT
 	};
 
