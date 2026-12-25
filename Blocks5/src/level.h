@@ -144,6 +144,7 @@ public:
 	ParticleSystem* getParticleSystem();
 	ParticleSystem* getFireParticleSystem();
 	ParticleSystem* getGlowParticleSystem();
+	ParticleSystem* getBackParticleSystem();
 
 	Texture* getSpritesTexture();
 	Texture* getParticlesTexture();
@@ -329,6 +330,7 @@ private:
 	ParticleSystem* p_particleSystem;
 	ParticleSystem* p_fireParticleSystem;
 	ParticleSystem* p_glowParticleSystem;	// additive like the fire, but drawn over the others, and a light in night vision
+	ParticleSystem* p_backParticleSystem;	// behind the objects, for the flames of a fire that something stands in
 	ParticleSystem* p_rainParticleSystem;
 	Texture* p_particleSprites;
 	uint numDiamondsNeeded;

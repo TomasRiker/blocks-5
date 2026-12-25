@@ -114,6 +114,7 @@ Level::Level()
 	p_particleSystem = 0;
 	p_fireParticleSystem = 0;
 	p_glowParticleSystem = 0;
+	p_backParticleSystem = 0;
 	p_rainParticleSystem = 0;
 	p_particleSprites = 0;
 	renderLayersPresent = 0;
@@ -202,6 +203,8 @@ void Level::clear()
 	p_fireParticleSystem = 0;
 	if(p_glowParticleSystem) delete p_glowParticleSystem;
 	p_glowParticleSystem = 0;
+	if(p_backParticleSystem) delete p_backParticleSystem;
+	p_backParticleSystem = 0;
 	if(p_rainParticleSystem) delete p_rainParticleSystem;
 	p_rainParticleSystem = 0;
 	if(p_particleSprites) p_particleSprites->release();
@@ -773,6 +776,7 @@ void Level::render()
 
 	// render the middle ground
 	renderTiles(1, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
+	p_backParticleSystem->render(fraction);
 	renderObjects(RL_MAIN, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
 
 	// render the particle systems
@@ -1052,6 +1056,7 @@ void Level::update()
 	p_particleSystem->update();
 	p_fireParticleSystem->update();
 	p_glowParticleSystem->update();
+	p_backParticleSystem->update();
 	p_rainParticleSystem->update();
 
 	// Let the AI traces fade, one step per tick off every cell that still
@@ -2119,6 +2124,11 @@ ParticleSystem* Level::getGlowParticleSystem()
 	return p_glowParticleSystem;
 }
 
+ParticleSystem* Level::getBackParticleSystem()
+{
+	return p_backParticleSystem;
+}
+
 Texture* Level::getParticlesTexture()
 {
 	return p_particleSprites;
@@ -2943,6 +2953,9 @@ void Level::loadSkin(bool forceReload)
 	ParticleSystem* p_oldGlowParticleSystem = p_glowParticleSystem;
 	p_glowParticleSystem = new ParticleSystem(p_particleSprites);
 	if(p_oldGlowParticleSystem) delete p_oldGlowParticleSystem;
+	ParticleSystem* p_oldBackParticleSystem = p_backParticleSystem;
+	p_backParticleSystem = new ParticleSystem(p_particleSprites);
+	if(p_oldBackParticleSystem) delete p_oldBackParticleSystem;
 	ParticleSystem* p_oldRainParticleSystem = p_rainParticleSystem;
 	p_rainParticleSystem = new ParticleSystem(p_particleSprites);
 	if(p_oldRainParticleSystem) delete p_oldRainParticleSystem;

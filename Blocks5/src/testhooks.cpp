@@ -1078,17 +1078,18 @@ void pollRequests()
 	}
 	else if(!strncmp(line, "particles", 9))
 	{
-		// Every live particle of the played level's three systems, one per
+		// Every live particle of the played level's four systems, one per
 		// line: system, position, ticks left, size, colour. When two oracle
 		// frames differ in a cloud, this says which particle and, from its
 		// lifetime, since when.
 		GameState* p_state = Engine::inst().getGameState();
 		Level* p_level = (p_state && p_state->getName() == "GS_Game")
 						 ? static_cast<GS_Game*>(p_state)->getLevel() : 0;
-		ParticleSystem* systems[3] = {p_level ? p_level->getParticleSystem() : 0,
+		ParticleSystem* systems[4] = {p_level ? p_level->getParticleSystem() : 0,
 									  p_level ? p_level->getFireParticleSystem() : 0,
-									  p_level ? p_level->getGlowParticleSystem() : 0};
-		for(int s = 0; s < 3; s++)
+									  p_level ? p_level->getGlowParticleSystem() : 0,
+									  p_level ? p_level->getBackParticleSystem() : 0};
+		for(int s = 0; s < 4; s++)
 		{
 			if(!systems[s]) continue;
 			for(ParticleSystem::ParticleList::iterator i = systems[s]->begin(); i != systems[s]->end(); ++i)

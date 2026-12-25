@@ -18,6 +18,7 @@ public:
 	void updateSprites();
 	void onUpdate();
 	void onElectricitySwitch(bool on);
+	void onFire();
 	void frameBegin();
 	bool changeInEditor(int mod);
 	void saveAttributes(TiXmlElement* p_target);
@@ -26,6 +27,7 @@ private:
 	int dir;
 	int counter;
 	float on;
+	bool inFire;	// whether fire or lava reached it since its last update
 	std::list<Vec2f> beam;
 	// One per point of beam, for drawing it where its objects are drawn.
 	std::vector<BeamAnchor> beamAnchors;

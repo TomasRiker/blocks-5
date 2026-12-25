@@ -207,3 +207,15 @@ void ParticleSystem::clear()
 {
 	particles.clear();
 }
+
+void ParticleSystem::moveParticles(ushort id,
+								   ParticleSystem* p_target)
+{
+	for(ParticleList::iterator i = particles.begin(); i != particles.end();)
+	{
+		ParticleList::iterator next = i;
+		++next;
+		if(i->id == id) p_target->particles.splice(p_target->particles.end(), particles, i);
+		i = next;
+	}
+}

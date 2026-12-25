@@ -20,6 +20,7 @@ Laser::Laser(Level& level,
 	this->dir = wrapIndex(dir, 4);
 	counter = 0;
 	on = 0.0f;
+	inFire = false;
 
 	if(!level.isInEditor())
 	{
@@ -158,7 +159,8 @@ void Laser::onUpdate()
 	// the rest of the countdown itself and bursts on reaching 0 - once, on
 	// the step that gets there, and the count stops.
 	const bool burst = destroyTime > 0 && destroyTime < 5 && --destroyTime == 0;
-	if(burst)
+	if(burst && inFire) burnUp();
+	else if(burst)
 	{
 		Engine::inst().playSound("vaporize.ogg", false, 0.15f);
 
@@ -192,6 +194,7 @@ void Laser::onUpdate()
 
 		disappear(0.2f);
 	}
+	inFire = false;
 
 	beam.clear();
 	beamAnchors.clear();
@@ -462,6 +465,11 @@ void Laser::frameBegin()
 		// enemies should avoid lasers ...
 		level.setAIFlag((*it) / 16, 1);
 	}
+}
+
+void Laser::onFire()
+{
+	inFire = true;
 }
 
 bool Laser::changeInEditor(int mod)
