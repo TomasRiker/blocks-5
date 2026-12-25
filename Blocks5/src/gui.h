@@ -85,8 +85,8 @@ private:
 	Font* p_font;
 	Font* p_toolTipFont;
 	float opacity;
-	// The copy of the GUI on its way from render() to display(), what it is of,
-	// and what of the frame was wiped for it
+	// The copy of the GUI on its way from render() to display(), where in it the
+	// GUI is, and what of the frame was wiped for it and copied
 	TextureRef copy;
 	ScreenRegion region;
 	ScreenRegion wiped;

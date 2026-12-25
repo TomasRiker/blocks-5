@@ -1783,8 +1783,8 @@ void Engine::update()
 #endif
 
 	// Nothing needs a texture's decoded pixels after the tick it was loaded in:
-	// the two callers that do ask to keep them (the tile set and the level's
-	// sprites, for the debris sampling) ask before this runs.
+	// the callers that do ask to keep them (the tile set, and the level for its
+	// sprites and its background) ask before this runs.
 	Texture::freeUnkeptPixels();
 
 	// The atlas closes its holes here, where the renderer holds nothing, so
