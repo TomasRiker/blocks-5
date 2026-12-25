@@ -373,7 +373,6 @@ private:
 	float actualFlash;
 	Vec3i lightColor;
 	std::string musicFilename;
-	uint bufferID;
 	float toxic;
 
 	struct ShockWave
@@ -391,8 +390,7 @@ private:
 	static bool rainSoundOn;
 	static bool thunderstormSoundOn;
 
-	void renderToxicEffect();
-	void renderShockWaves(const Vec2i& offset, float fraction);
+	void renderDistortion(const Vec2i& offset, float fraction);
 	Vec4f lightChangeCover() const;
 };
 

@@ -79,6 +79,9 @@
     <ClCompile Include="src\lightning.cpp">
       <Filter>Game</Filter>
     </ClCompile>
+    <ClCompile Include="src\distortion.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
     <ClCompile Include="src\main.cpp">
       <Filter>Game</Filter>
     </ClCompile>
@@ -835,6 +838,9 @@
       <Filter>Game</Filter>
     </ClInclude>
     <ClInclude Include="src\lightning.h">
+      <Filter>Game</Filter>
+    </ClInclude>
+    <ClInclude Include="src\distortion.h">
       <Filter>Game</Filter>
     </ClInclude>
     <ClInclude Include="src\options.h">

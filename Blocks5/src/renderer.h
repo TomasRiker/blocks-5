@@ -122,7 +122,7 @@ public:
 	// The same from positions alone, flat: the font's keycap frames.
 	void quads(const Vec2f* p_positions, uint count, const Vec4f& color);
 
-	// Quads with a colour per vertex: the particle systems, the toxic grid.
+	// Quads with a colour per vertex: the particle systems, the distortion grid.
 	void quads(const RenderState& s, const Vertex* p_vertices, uint count);
 
 	// A quad whose uv goes through a matrix first, as GL's texture matrix

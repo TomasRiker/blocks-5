@@ -530,7 +530,7 @@ new level's first tick was seeded on the previous level's last — a gas cloud's
 different slots from one run to the next, and alpha-blended particles are drawn in slot order. And one
 table was built from the shared generator on the first frame that needed it: the toxic effect's noise,
 which therefore depended on how many frames the process had rendered by then — it now comes from a
-generator of its own with a fixed seed (`Level::renderToxicEffect`), the one place a render path still
+generator of its own with a fixed seed (`Distortion`'s constructor), the one place a render path still
 drew from `random()`. The last one hid behind the audio clock: `Sound::createInstance` drops a one-shot
 that follows the same sound within ten milliseconds of *wall* time, and `Engine::playSound` drew its
 random pitch only when the instance came — so two ticks the machine bunched into one iteration consumed

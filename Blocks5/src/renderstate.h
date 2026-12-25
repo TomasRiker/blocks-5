@@ -26,8 +26,10 @@
 // the texture's, and checkTiling needs it.
 //
 // Only Texture::ref() hands out a ref into a page, through the constructor
-// with an extent. The shorter ones leave (1, 1), right for their users: a
-// render target read back, and a picture with a texture to itself.
+// with an extent, which Engine::borrowFrameCopy() uses as well, as the frame
+// fills only part of its texture. The shorter ones leave (1, 1), right for
+// their users: a render target read back, and a picture with a texture to
+// itself.
 struct TextureRef
 {
 	TextureRef() : id(0), texelScale(1.0f, 1.0f), uvOrigin(0.0f, 0.0f), uvExtent(1.0f, 1.0f), tiles(false) {}
