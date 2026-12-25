@@ -133,10 +133,14 @@ Changelog
             about 2005 - and says so at the start if there is none; on Windows
             that usually means a graphics driver is missing.
 
-          - Movement is smooth on any screen: the game draws in step with the
-            monitor rather than 50 times a second, and characters and
-            elevators move at an even pace. The game itself runs at the same
-            speed as before, and key presses take effect no later.
+          - The game is no longer limited to 50 pictures per second. It draws in
+            step with the monitor, so everything moves smoothly on any screen.
+            The game itself runs at the same speed as before, and key presses
+            take effect no later.
+
+          - Characters, enemies and elevators glide along at an even pace.
+            Until now they sped up and slowed down again on every single tile
+            of their way.
 
           - Corners and gaps are easier to take: hold the next direction before
             you get there, and the character walks on and turns as soon as the
