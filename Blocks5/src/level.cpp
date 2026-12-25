@@ -53,6 +53,12 @@ const char* p_skinFilenames[] = {"tileset.xml", "sprites.png", "particles.png", 
 const int LIGHT_CLOSE_TICKS = 7;
 const int LIGHT_OPEN_TICKS = 63;
 
+// The toxic gas in the night vision: how much brighter it is drawn, and how
+// strongly it glows where no light falls. 0 for the glow shows it only in the
+// light of something else.
+const float NIGHT_GAS_BRIGHTNESS = 0.4f;
+const float NIGHT_GAS_GLOW = 0.6f;
+
 // The ring an explosion sends through the picture: how long it lives in ticks,
 // how far it runs, how far it moves what is under it at the start (it fades to
 // nothing), and how far it reaches to either side of its radius, all in
@@ -791,6 +797,14 @@ void Level::render()
 	p_fireParticleSystem->render(fraction);
 	renderer.setBlend(BM_NORMAL);
 	p_gasParticleSystem->render(fraction);
+	if(shownNightVision && !inEditor)
+	{
+		// The night vision leaves only shades of green, in which the gas would
+		// hardly stand out from the floor, so there it is brighter.
+		renderer.setBlend(BM_ADDITIVE);
+		p_gasParticleSystem->render(fraction, NIGHT_GAS_BRIGHTNESS);
+		renderer.setBlend(BM_NORMAL);
+	}
 	p_particleSystem->render(fraction);
 	renderer.setBlend(BM_ADDITIVE);
 	p_glowParticleSystem->render(fraction);
@@ -930,6 +944,7 @@ void Level::render()
 			renderer.setBlend(BM_ADD_ALL);
 			renderObjects(RL_LIGHT, Vec2i(0, 0), Vec4f(1.0f), false);
 			p_glowParticleSystem->render(fraction);
+			p_gasParticleSystem->render(fraction, NIGHT_GAS_GLOW);
 			if(thunderstorm) lightning.render();
 		}
 		{

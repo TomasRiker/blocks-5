@@ -64,7 +64,8 @@ public:
 
 	// fraction is how far past the last tick the frame stands
 	// (Engine::getTickFraction), 0 for the tick's own picture.
-	void render(float fraction);
+	// strength scales every particle's alpha.
+	void render(float fraction, float strength = 1.0f);
 	void update();
 	void addParticle(const Particle& particle);
 	Particle* getNewParticle();
