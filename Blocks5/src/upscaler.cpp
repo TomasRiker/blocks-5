@@ -2,15 +2,14 @@
 #include "upscaler.h"
 #include "glextensions.h"
 
-/* The vertex shader of every present filter but the CRT one. The vertices arrive from
-   drawQuad() ready in clip coordinates; there is nothing to transform.
+/* The vertex shader of the two filters that bring none, and of the CRT filter's
+   halation. The vertices arrive from drawQuad() ready in clip coordinates; there
+   is nothing to transform.
 
    No #version: 110 on the desktop, 100 on the embedded shading language, and
    the source compiles as both. */
 static const char* p_presentVertexShader =
-	"#ifdef GL_ES\n"
-	"precision highp float;\n"
-	"#endif\n"
+	PRESENT_PRECISION
 	"attribute vec2 aPosition;\n"
 	"attribute vec2 aTexCoord;\n"
 	"varying vec2 texCoord;\n"
@@ -22,18 +21,9 @@ static const char* p_presentVertexShader =
 
 /* The fragment shader of the two filters that bring none: the texel as the
    texture filter delivers it, opaque. Sharp and Smooth are that filter and
-   nothing else, and it is set on the texture before present() runs. The
-   precision preamble is the one every present shader uses: highp where the
-   browser has it, since a texel of a 1024-wide texture is 1/1024 and a
-   mediump coordinate has ten bits. */
+   nothing else, and it is set on the texture before present() runs. */
 static const char* p_plainFragmentShader =
-	"#ifdef GL_ES\n"
-	"#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
-	"precision highp float;\n"
-	"#else\n"
-	"precision mediump float;\n"
-	"#endif\n"
-	"#endif\n"
+	PRESENT_PRECISION
 	"uniform sampler2D decal;\n"
 	"varying vec2 texCoord;\n"
 	"void main()\n"
@@ -89,7 +79,7 @@ PresentProgram::PresentProgram()
 {
 	id = 0;
 	decal = -1;
-	textureSize = -1;
+	pixelSize = -1;
 	frameSize = -1;
 	prescale = -1;
 }
@@ -130,7 +120,7 @@ bool PresentProgram::create(const char* p_vertexSource,
 	}
 
 	decal       = glExtGetUniformLocation(id, "decal");
-	textureSize = glExtGetUniformLocation(id, "TextureSize");
+	pixelSize   = glExtGetUniformLocation(id, "PixelSize");
 	frameSize   = glExtGetUniformLocation(id, "FrameSize");
 	prescale    = glExtGetUniformLocation(id, "Prescale");
 	return true;
@@ -156,6 +146,11 @@ void PresentProgram::setUniform(int location,
 	if(location >= 0) glExtUniform2f(location, value.x, value.y);
 }
 
+Vec2f PresentProgram::getPixelSize(const PresentContext& context)
+{
+	return Vec2f(1.0f / context.textureSize.x, 1.0f / context.textureSize.y);
+}
+
 Vec2f PresentProgram::getPrescale(const PresentContext& context)
 {
 	return Vec2f(max(1.0f, ceilf(static_cast<float>(context.rectSize.x) / context.frameSize.x)),
@@ -167,16 +162,8 @@ void PresentProgram::use(const PresentContext& context) const
 	glExtUseProgram(id);
 
 	if(decal >= 0) glExtUniform1i(decal, 0);
-	if(textureSize >= 0)
-	{
-		glExtUniform2f(textureSize, static_cast<float>(context.textureSize.x),
-									static_cast<float>(context.textureSize.y));
-	}
-	if(frameSize >= 0)
-	{
-		glExtUniform2f(frameSize, static_cast<float>(context.frameSize.x),
-								  static_cast<float>(context.frameSize.y));
-	}
+	setUniform(pixelSize, getPixelSize(context));
+	setUniform(frameSize, static_cast<Vec2f>(context.frameSize));
 	// The factor by which one would nearest-upscale the frame before going back
 	// down to the actual size - the shader does both.
 	setUniform(prescale, getPrescale(context));

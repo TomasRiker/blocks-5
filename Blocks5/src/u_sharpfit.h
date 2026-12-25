@@ -21,6 +21,7 @@ public:
 	GLint getTextureFilter() const { return GL_LINEAR; }
 
 protected:
+	const char* getVertexSource() const;
 	const char* getFragmentSource() const;
 };
 

@@ -26,10 +26,10 @@ the test hook. `SharpFit` is the default.
 - `Crt` is a CRT monitor: beam profile, scan lines, phosphor mask, halation, barrel distortion, rounded
   corners, vignette.
 
-All four are a `PresentProgram`: a vertex shader (`upscaler.cpp`'s, or the CRT filter's own), the filter's
+All four are a `PresentProgram`: a vertex shader (`upscaler.cpp`'s, or the filter's own), the filter's
 fragment shader — the base class's pass-through for `Sharp` and `Smooth`, their own for the other two — the
-shared vertex buffer and `PresentProgram`'s four uniforms. `U_Crt` has two programs more, below, and uniforms
-of its own on top. **No name in
+shared vertex buffer and `PresentProgram`'s four uniforms. `U_Crt` has four programs more, below, with
+uniforms and vertex buffers of its own on top. **No name in
 a shader may be a keyword of any later GLSL version**, the layout qualifiers included: a Windows
 driver reserves them in the versionless source too and stops at a variable called `lines`, which every
 compiler here takes. **No filter carries a uniform it
@@ -41,19 +41,24 @@ asks, the menu makes no offer, and the options dialog greys out its radio button
 they stand — no show/hide/reflow loop. The next `config.xml` written names `SharpFit`. `test/nocrt.sh`
 drives all of it, with `B5_BREAK_CRT` for the driver.
 
-**The CRT filter** (`src/u_crt.cpp`) is three programs: the halation, drawn at half size into a texture of its
-own in `prepare()`; the tube; and the tube going dark, the same source with `TURN_OFF` defined, so that a
+**The CRT filter** (`src/u_crt.cpp`) draws in three steps, the first two in `prepare()` into textures of its
+own: the halation at half size; the raster at the frame's 640x480, which is the frame with the halation, the
+convergence and the raster's soft rounded edge in it; and the tube, which reads that once per output pixel and
+multiplies in the mask and the scan lines. The raster's edge and the tube going dark are second builds of
+their shaders, with `EDGE` and `TURN_OFF` defined, so that the edge is paid for only in the cells along it and a
 running game pays nothing for the effect it quits with. `prepare()` comes before the window is cleared, or a
 phone's tiled GPU would write the window out and read it back for it. The tube is written for the slowest
-chip the game runs on: whatever is the same all over the picture is worked out in `U_Crt::present` and
-handed over as a uniform, and nothing at a pixel calls `pow()`, `exp()` or `sin()`.
+chip the game runs on, where every instruction at an output pixel counts: whatever is the same all over the
+picture is worked out in `U_Crt::present` and handed over as a uniform, whatever bends slowly over it is
+worked out at the corners of a mesh, and nothing at a pixel calls `sqrt()`, `pow()`, `exp()` or `sin()`. So
+an effect of the source picture belongs in the raster's pass, which has a fraction of the pixels.
 
 Everything that gives it its character is a `const` in
 that file, meant to be edited, and that file carries the reasoning and the measurements for all of it:
 which monitor it imitates (`SCANLINE_PERIOD` — a VGA set at 1.0, the 240p console look at the shipped
 2.0), why the mask sits in output and not source pixels, what `getOverscan()` is the sum of and why it
-is exactly zero at curvature 0, the convergence model and its per-channel `rasterMask`, the halation
-rings, the flicker terms, and what each of them measured.
+is exactly zero at curvature 0, the convergence model and its per-channel `rasterMask`, the halation's
+taps, the flicker terms, and what each of them measured.
 
 Three things about it are not that file's business and live here:
 
@@ -68,8 +73,8 @@ Three things about it are not that file's business and live here:
   use, and it suppresses the donation window for that one start so the two never stack.
 - **The barrel distortion goes through the mouse**, so it reaches `Engine`: `Engine::warpToSource` and
   `warpToOutput` forward to the filter, and the base class returns what it was given, so no caller asks
-  what kind of filter is on. `CRT_CURVE_X`/`CRT_CURVE_Y` are `#define`d once and stringified into the
-  GLSL *and* read as C++ floats, so the shader and the cursor cannot drift apart.
+  what kind of filter is on. `CURVE_X`/`CURVE_Y` are one pair of constants, handed to the
+  shader as a uniform and read by the cursor's mapping, so the two cannot drift apart.
 
 **Restarting a level rewinds the tape**, but only with the CRT filter on: `CF_Rewind` (`cf_rewind.cpp`)
 instead of `CF_Slices`, chosen by `crossfadeRestart` in `gs_game.cpp`. On sharp or sharp-fit the game does

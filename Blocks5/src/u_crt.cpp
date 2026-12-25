@@ -48,21 +48,22 @@
    pow() goes eight rounds through a slow unit of its own and a texture read is
    no bargain either. So:
 
-   - Light is added up in a scale that needs no pow(), see CRT_GAMMA_IN: a
-     colour comes in as a square and goes out as a square root.
-   - What is the same for the whole picture is worked out once, in present(),
-     and handed over ready to multiply with. Curves the shader needs at every
-     pixel (the beam's profile, the output gamma) are fitted there with
-     polynomials, from the constants below.
-   - The halation is drawn first, into a texture of half the size (prepare()),
-     and costs the filter itself one read.
-   - The switching off is a build of the shader of its own (TURN_OFF), so that
-     a running game does not even ask about it.
+   - The raster is drawn ahead at the frame's own size, with the halation, the
+     convergence and its soft edge in it (prepare()). Rows and columns then mix
+     in the texture unit, and the tube gets by with one read of it.
+   - It holds colours and not their light, so nothing the tube does needs a
+     pow() or a root, see CRT_GAMMA_IN.
+   - What is the same for the whole picture is worked out once, in C++, and
+     handed over ready to multiply with.
+   - What only bends slowly over the picture, the curved geometry, the vignette
+     and the hum, is worked out at the corners of a mesh and interpolated.
+   - The stripes of the mask and the scan lines come out of a small texture
+     (updateStripes()).
+   - What only a few pixels need is a build of the shader of its own: the
+     raster's edge (EDGE) and the switching off (TURN_OFF).
 
-   Compiled by Mesa for that chip (Ironlake), a pixel in the middle of the
-   picture takes 165 instructions, 3 square roots and 5 texture reads. On a
-   software rasterizer one present takes three times as long as sharp-fit's,
-   the halation included.
+   Compiled by Mesa for that chip (Ironlake), a pixel takes 46 instructions and
+   2 texture reads.
 
    No #version: the source compiles as GLSL 110 on the desktop and as GLSL ES
    100, which has no array constants and no loops with a variable bound. */
@@ -72,17 +73,15 @@
    suffix, since the same characters compile as GLSL, which has none. */
 
 /* Gamma. A tube had about 2.4, so a colour's light is its 2.4th power, and
-   light is what the shader has to add up, or the halo turns into grey haze.
+   light is what has to be added up, or the halo turns into grey haze. The
+   player's screen has about 2.2, so light goes out as its 2.2nd root.
 
-   It adds up light^(2 / GAMMA_IN) instead, which for a colour from the picture
-   is its square. A factor on the light, such as the mask's or the vignette's,
-   becomes that factor to the same power (lightFactor()), and that is exact.
-   Sums are not: where two colours mix, between two rows or with the halo, the
-   result is a little off, by up to 12 of 255 in the middle of an edge between
-   black and white. Everything here that is not exact, the polynomials, the
-   halation's half size and the shared reads included, puts a finished frame off
-   by 1 on average, and by some 20 at one value in a thousand. */
+   That root is what the tube works with from the start. A factor on the light,
+   such as the mask's or the vignette's, becomes that factor's 2.2nd root
+   (colourFactor()), and that is exact. Where two pixels meet, it mixes their
+   colours and not their light, as every other filter does. */
 #define CRT_GAMMA_IN 2.4
+#define CRT_GAMMA_OUT 2.2
 /* Switching off: when the picture has collapsed to a line, as a share of
    U_Crt::TURN_OFF_SECONDS. Explained at the shader's other OFF_* constants. */
 #define CRT_OFF_V_END 0.30
@@ -113,7 +112,7 @@ namespace
 
 	/* Halation: light scatters in the glass and comes back as a soft halo.
 	   This is how much of it a point gets back that has nothing but white
-	   around it, with the Bloom slider at full. Threshold and radii are in
+	   around it, with the Bloom slider at full. Threshold and radius are in
 	   the halation's shader. */
 	const float BLOOM_STRENGTH = 0.31f;
 
@@ -133,13 +132,9 @@ namespace
 	   reached one or two triads in the corners, one or two source pixels
 	   here. getOverscan() makes room for it.
 
-	   Measured at the slider's default, the outermost output column keeps
-	   89% of its red; at full slider the outermost three keep 49%, 76% and
-	   95%, with green and blue untouched - rasterMask evaluated at each
-	   channel's own source point. How far red lags blue on a finished frame:
-	   within a tenth of a pixel at 0; at full slider -5.3 output pixels at
-	   the left edge, -0.3 in the middle and +4.4 at the right, the
-	   antisymmetric ramp asked for. */
+	   Measured on a finished frame of 1280x960 with the slider at full, red
+	   lies 6.4 output pixels to the right of blue at the left edge, as many to
+	   its left at the right edge, and on top of it in the middle. */
 	const float CONVERGENCE_MAX = 1.6f;
 
 	/* Curvature with the slider at full. Lottes takes 1/32 and 1/24; this may
@@ -183,41 +178,28 @@ namespace
 	const float CRAWL_SPEED  = 1.2f;
 	const float CRAWL_JITTER = 0.05f;
 
-	/* The other half of GAMMA_IN at the top of the file: what the player's
-	   screen makes of the picture. */
-	const float GAMMA_OUT = 2.2f;
 	/* Purely a matter of taste: 1.0 is as bright as with no filter. The light
 	   mask and stripes take away is given back from the constants, so changing
 	   them needs nothing here. Measured, the scan-line slider moves a frame's
-	   mean brightness by 0.5% over its whole travel. */
+	   mean brightness by less than 2% over its whole travel, and that much only
+	   where a bright frame's stripes reach white. */
 	const float BRIGHTNESS = 1.0f;
 
 	/* ------------------------------------------------------------------ */
 
 	const float GAMMA_IN = static_cast<float>(CRT_GAMMA_IN);
+	const float GAMMA_OUT = static_cast<float>(CRT_GAMMA_OUT);
 
-	// A factor on the light as the shader has to multiply it in, see
-	// CRT_GAMMA_IN.
-	float lightFactor(float factor)
+	// What a factor on the light is on the colour, see CRT_GAMMA_IN.
+	float colourFactor(float factor)
 	{
-		return powf(factor, 2.0f / GAMMA_IN);
+		return powf(factor, 1.0f / GAMMA_OUT);
 	}
 }
 
-/* What all three shaders begin with. */
-#define CRT_PRECISION \
-	"#ifdef GL_ES\n" \
-	"#ifdef GL_FRAGMENT_PRECISION_HIGH\n" \
-	"precision highp float;\n" \
-	"#else\n" \
-	"precision mediump float;\n" \
-	"#endif\n" \
-	"#endif\n"
-
 /* The halation, drawn at half the frame's size.
 
-   Eight taps on two rings, four axial on the inner and four diagonal on the
-   outer: eight on one radius make a hard-edged ring, two radii fall off softly.
+   Four taps, the corners of a tilted square five source pixels from the middle.
    Each tap is squared before the average, where light actually adds; averaged
    first, the ring round a bright spot is a mix of bright and dark whose light
    falls far below the threshold, and no halo shows.
@@ -226,71 +208,168 @@ namespace
    pixels, and with a whole number of source pixels for an offset so does every
    tap: it reads the mean of four, and all taps together read every source pixel
    equally often. An even offset and an odd one see an edge a source pixel apart,
-   which is half a pixel here, so there are both of them: a halo would otherwise
-   grow and shrink with every pixel that what casts it moves.
+   which is half a pixel here, so the square is tilted for either axis to have
+   both: a halo would otherwise grow and shrink with every pixel that what casts
+   it moves.
 
    Eight bits for the light are few in the dark, but what shows them there is
    a halo's last trace on black, interpolated at that. */
 static const char* p_crtHalationShader =
-	CRT_PRECISION
+	PRESENT_PRECISION
 	/* Only what is brighter than this glows, so dark areas stay sharp - the
 	   asymmetry that tells halation from a blur. */
 	"const float BLOOM_THRESHOLD = 0.22;\n"
-	/* Offsets of the taps, in whole source pixels: the inner ring, and one
-	   diagonal and the other of the outer. */
-	"const float BLOOM_INNER = 3.0;\n"
-	"const float BLOOM_OUTER = 5.0;\n"
-	"const float BLOOM_OUTER2 = 4.0;\n"
+	/* A corner of the square, in whole source pixels. The others are this one
+	   turned by 90 degrees. */
+	"const vec2 BLOOM_TAP = vec2(4.0, 3.0);\n"
 
 	"uniform sampler2D decal;\n"
 	"uniform vec2 PixelSize;\n"     /* of a source pixel, in texture coordinates */
 	"uniform vec2 LastPixel;\n"     /* centre of the top right one in use */
 	"varying vec2 texCoord;\n"
 
-	"vec3 light(float x, float y)\n"
+	/* The texture clamps at its left and bottom edge by itself. At the other
+	   two the unused part of it lies beyond. */
+	"vec3 light(vec2 tap)\n"
 	"{\n"
-	"    vec3 c = texture2D(decal, vec2(x, y)).rgb;\n"
+	"    vec3 c = texture2D(decal, min(texCoord + tap * PixelSize, LastPixel)).rgb;\n"
 	"    return c * c;\n"
 	"}\n"
 
 	"void main()\n"
 	"{\n"
-	/* The texture clamps at its left and bottom edge by itself. At the other
-	   two the unused part of it lies beyond. */
-	"    vec2 a0 = texCoord - PixelSize * BLOOM_INNER;\n"
-	"    vec2 a1 = min(texCoord + PixelSize * BLOOM_INNER, LastPixel);\n"
-	"    vec2 b0 = texCoord - PixelSize * BLOOM_OUTER;\n"
-	"    vec2 b1 = min(texCoord + PixelSize * BLOOM_OUTER, LastPixel);\n"
-	"    vec2 c0 = texCoord - PixelSize * BLOOM_OUTER2;\n"
-	"    vec2 c1 = min(texCoord + PixelSize * BLOOM_OUTER2, LastPixel);\n"
-	"    vec3 sum = light(a0.x, texCoord.y) + light(a1.x, texCoord.y)\n"
-	"             + light(texCoord.x, a0.y) + light(texCoord.x, a1.y)\n"
-	"             + light(b0.x, b0.y) + light(b1.x, b1.y)\n"
-	"             + light(c0.x, c1.y) + light(c1.x, c0.y);\n"
-	"    vec3 halo = max(sum * 0.125 - BLOOM_THRESHOLD, vec3(0.0));\n"
+	"    vec3 sum = light(BLOOM_TAP) + light(-BLOOM_TAP)\n"
+	"             + light(vec2(-BLOOM_TAP.y, BLOOM_TAP.x)) + light(vec2(BLOOM_TAP.y, -BLOOM_TAP.x));\n"
+	"    vec3 halo = max(sum * 0.25 - BLOOM_THRESHOLD, vec3(0.0));\n"
 	"    gl_FragColor = vec4(halo / (1.0 - BLOOM_THRESHOLD), 1.0);\n"
 	"}\n";
 
-/* The tube's vertex shader: the point on the glass, -1..1 from the centre. */
-static const char* p_crtVertexShader =
-	"#ifdef GL_ES\n"
-	"precision highp float;\n"
-	"#endif\n"
-	"uniform vec2 TextureSize;\n"   /* whole texture, power of two */
-	"uniform vec2 FrameSize;\n"     /* the part of it in use, 640x480 */
-	"attribute vec2 aPosition;\n"
-	"attribute vec2 aTexCoord;\n"
-	"varying vec2 glass;\n"
+/* The raster, drawn at the frame's size for the tube to read, with some room
+   around it for its soft edge.
+
+   A colour squared is near enough to its light to add the halation there. Its
+   root then takes the tube's gamma to the screen's, a power near 1, and that is
+   the value times something close to a straight line.
+
+   Red reads fringe further right, which puts its picture that much further
+   left, and blue as much the other way. Green stays put as the reference a set
+   was converged on. Horizontal only: a vertical offset would need rows and a
+   beam profile per channel, and the line structure all but hides it.
+
+   Between two columns, red and blue come out halfway between the mean of the
+   colours and the mean of their light. The first has too little light, and
+   white letters turn green; the second has all of it, but puts a purple rim
+   round them. Further out than one column, which the slider only reaches
+   beyond its middle, the texture unit mixes the colours. */
+static const char* p_crtRasterVertexShader =
+	PRESENT_PRECISION
+	"uniform vec2 PixelSize;\n"     /* of a source pixel, in texture coordinates */
+	"uniform vec2 FrameSize;\n"     /* 640x480 */
+	"uniform float Margin;\n"       /* the room around the picture, in source pixels */
+	"uniform float Fringe;\n"       /* offset of red and blue, per source pixel from the middle */
+	"attribute vec2 aPosition;\n"   /* in source pixels from the picture's corner */
+	"varying vec3 place;\n"         /* where green reads, and how many source pixels further right red does */
 	"void main()\n"
 	"{\n"
-	"    glass = aTexCoord * TextureSize / FrameSize * 2.0 - 1.0;\n"
-	"    gl_Position = vec4(aPosition, 0.0, 1.0);\n"
+	"    place = vec3(aPosition * PixelSize, Fringe * (aPosition.x - 0.5 * FrameSize.x));\n"
+	"    gl_Position = vec4((aPosition + Margin) * PixelSize * 2.0 - 1.0, 0.0, 1.0);\n"
+	"}\n";
+
+static const char* p_crtRasterShader =
+	PRESENT_PRECISION
+	"uniform sampler2D decal;\n"
+	"uniform sampler2D halation;\n"
+	"uniform float Glow;\n"         /* strength of the halation */
+	"uniform vec2 Tone;\n"          /* from the tube's gamma to the screen's, see getTone() */
+	"uniform vec2 PixelSize;\n"
+	"varying vec3 place;\n"
+
+	"#ifdef EDGE\n"
+	"uniform vec2 FrameSize;\n"
+	"uniform vec2 Corner;\n"        /* the raster's corner radius and soft edge, in half picture heights */
+
+	/* The raster's edge as the distance function of a rounded rectangle: 1
+	   inside, 0 outside, a transition 2 * edge wide between. wc is the source
+	   point *this channel* reads: a colour tube paints three rasters, and
+	   where red's is narrower the red picture ends first, which is how a
+	   misconverged set gives itself away. The rectangle is edge larger than
+	   the picture, so the transition lies wholly outside it and the picture
+	   is untouched; getOverscan() makes the room. */
+	"float rasterMask(vec2 wc, float r, float edge)\n"
+	"{\n"
+	"    vec2  q  = abs(wc) - (1.0 - r + edge);\n"
+	"    float sd = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;\n"
+	"    return 1.0 - smoothstep(-edge, edge, sd);\n"
+	"}\n"
+	"#endif\n"
+
+	"void main()\n"
+	"{\n"
+	/* clamp() and not min(): to 0..1 it costs the slowest chip nothing. */
+	"    float shift = clamp(abs(place.z), 0.0, 1.0);\n"
+	"    float reach = place.z / shift * PixelSize.x;\n"  /* one pixel to one side or the other, or more */
+	"    vec3 cols = vec3(place.x + reach, place.x, place.x - reach);\n"
+	"    float row = place.y;\n"
+	/* A texture of half the size over the same picture: same coordinates. */
+	"    vec2 haze = place.xy;\n"
+	"#ifdef EDGE\n"
+	"    vec2 wc = place.xy / (0.5 * FrameSize * PixelSize) - 1.0;\n"
+	"    float fringe = place.z / (0.5 * FrameSize.x);\n"
+	/* No read past the last pixel's centre. The halation's last pixel is twice
+	   as wide, its centre half a source pixel further in. */
+	"    vec2 last = (FrameSize - 0.5) * PixelSize;\n"
+	"    cols = min(cols, last.x);\n"
+	"    row = min(row, last.y);\n"
+	"    haze = min(haze, last - 0.5 * PixelSize);\n"
+	"#endif\n"
+
+	"    vec3 light = texture2D(decal, vec2(cols.g, row)).rgb;\n"
+	"    vec2 rise = vec2(texture2D(decal, vec2(cols.r, row)).r,\n"
+	"                     texture2D(decal, vec2(cols.b, row)).b) - light.rb;\n"
+	"    light.rb += rise * shift;\n"
+	"    light *= light;\n"
+	"    light.rb += rise * rise * (0.5 * shift * (1.0 - shift));\n"
+	"    light += Glow * texture2D(halation, haze).rgb;\n"
+	"#ifdef EDGE\n"
+	"    light *= vec3(rasterMask(vec2(wc.x + fringe, wc.y), Corner.x, Corner.y),\n"
+	"                  rasterMask(wc, Corner.x, Corner.y),\n"
+	"                  rasterMask(vec2(wc.x - fringe, wc.y), Corner.x, Corner.y));\n"
+	"#endif\n"
+	"    vec3 colour = sqrt(light);\n"
+	"    gl_FragColor = vec4(colour * (Tone.x + Tone.y * colour), 1.0);\n"
+	"}\n";
+
+/* The tube's vertex shader. */
+static const char* p_crtVertexShader =
+	PRESENT_PRECISION
+	/* present() says what each of these is made of. */
+	"uniform vec2 RectMiddle;\n"    /* the picture's place in the window, in clip coordinates */
+	"uniform vec2 RectExtent;\n"
+	"uniform vec2 Raster;\n"        /* centre of the glass to its edge, in source pixels */
+	"uniform vec2 Curve;\n"         /* what the curvature adds to that */
+	"uniform vec2 Centre;\n"        /* of the picture, from the first pixel's centre */
+	"uniform vec2 Sag;\n"           /* what makes good for the mesh's straight lines */
+	"uniform float Shine;\n"        /* the brightness of the stripes where they are brightest */
+	"uniform float Vignette;\n"
+	"uniform vec2 HumRoll;\n"       /* the mains hum over the glass: slope and phase */
+	"uniform float Hum;\n"          /* and its depth */
+	"attribute vec2 aPosition;\n"   /* the point on the glass, -1..1 from the centre */
+	"varying vec3 beam;\n"          /* the source point in pixels, whole numbers on their centres, and the brightness there */
+	"void main()\n"
+	"{\n"
+	"    gl_Position = vec4(RectMiddle + aPosition * RectExtent, 0.0, 1.0);\n"
+	"    vec2 square = aPosition * aPosition - Sag;\n"
+	"    beam.xy = aPosition * (Raster + Curve * square.yx) + Centre;\n"
+	/* The hum is a triangle wave and not a sine: at under one grey level
+	   nobody can tell. */
+	"    beam.z = Shine * (1.0 - Vignette * (square.x + square.y))\n"
+	"                   * (1.0 + Hum * abs(fract(aPosition.y * HumRoll.x + HumRoll.y) - 0.5));\n"
 	"}\n";
 
 /* The tube. It comes in two builds, see createGL(): with TURN_OFF defined it is
    the tube going dark. */
 static const char* p_crtFragmentShader =
-	CRT_PRECISION
+	PRESENT_PRECISION
 	"#ifdef TURN_OFF\n"
 	/* Switching off, when the game quits. Both deflections die away at once,
 	   the vertical one much faster, so the picture flattens into a line that
@@ -322,59 +401,30 @@ static const char* p_crtFragmentShader =
 	/* What the beam burns as once the picture is gone, a bluish white. The
 	   picture turns into it while it collapses. */
 	"const vec3  OFF_COLOUR      = vec3(0.90, 0.95, 1.0);\n"
-	"const float GAMMA_IN        = " CRT_STR(CRT_GAMMA_IN) ";\n"
+	"const float GAMMA_OUT       = " CRT_STR(CRT_GAMMA_OUT) ";\n"
 	"uniform float TurnOff;\n"      /* 0 = on, then up to 1 = dark */
+	"uniform float Range;\n"        /* the colour at the texture's brightest */
+	"uniform vec2 Centre;\n"        /* of the picture, from the first pixel's centre */
 	"#endif\n"
 
 	/* present() says what each of these is made of. */
-	"uniform sampler2D decal;\n"
-	"uniform sampler2D halation;\n"
+	"uniform sampler2D decal;\n"    /* the raster */
+	"uniform sampler2D stripes;\n"
 	"uniform vec2 PixelSize;\n"     /* of a source pixel, in texture coordinates */
-	"uniform vec2 Raster;\n"        /* centre of the glass to its edge, in source pixels */
-	"uniform vec2 Curve;\n"         /* what the curvature adds to that */
-	"uniform vec2 Centre;\n"        /* of the picture, from the first pixel's centre */
-	"uniform vec2 Inside;\n"        /* how far from the centre nothing of the edge shows */
-	"uniform vec2 Corner;\n"        /* the raster's corner radius and soft edge */
-	"uniform float Fringe;\n"       /* offset of red and blue, per source pixel */
-	"uniform vec2 Ramp;\n"          /* between two columns: slope and offset */
-	"uniform vec2 RowBlend;\n"      /* weight of the upper row, a polynomial */
-	"uniform float Glow;\n"         /* strength of the halation */
+	"uniform vec2 Slope;\n"         /* of the ramp between two pixels */
+	"uniform vec2 Level;\n"         /* and where it starts */
+	"uniform float Margin;\n"       /* half a pixel and the room around the picture */
 	"uniform vec2 Crawl;\n"         /* scan lines per source pixel, and their phase */
-	"uniform vec2 LineShape;\n"     /* the scan line's profile, a polynomial */
-	"uniform float Vignette;\n"
-	"uniform vec2 HumRoll;\n"       /* the mains hum over the glass: slope and phase */
-	"uniform float Hum;\n"          /* and its depth */
-	"uniform vec2 Stripe;\n"        /* light on the mask's own stripe, and beside it */
-	"uniform vec2 Tone;\n"          /* the output gamma, a polynomial */
-	"varying vec2 glass;\n"
-
-	/* The raster's edge as the distance function of a rounded rectangle: 1
-	   inside, 0 outside, a transition 2 * edge wide between. wc is the source
-	   point *this channel* reads, not the output point: a colour tube paints
-	   three rasters, and where red's is narrower the red picture ends first,
-	   which is how a misconverged set gives itself away. The rectangle is
-	   edge larger than the picture, so the transition lies wholly outside it
-	   and the picture is untouched; getOverscan() makes the room. */
-	"float rasterMask(vec2 wc, float r, float edge)\n"
-	"{\n"
-	"    vec2  q  = abs(wc) - (1.0 - r + edge);\n"
-	"    float sd = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;\n"
-	"    return 1.0 - smoothstep(-edge, edge, sd);\n"
-	"}\n"
+	"varying vec3 beam;\n"
 
 	"void main()\n"
 	"{\n"
-	/* --- curvature: point on the glass -> source point ---------------- */
-	/* pos is in source pixels from the picture's centre. */
-	"    vec2 glass2 = glass * glass;\n"
-	"    vec2 pos = glass * (Raster + Curve * glass2.yx);\n"
-
 	/* --- switching off ------------------------------------------------ */
-	/* pos becomes the point in the shrunken picture; the vignette keeps to
-	   the glass. sy and sx are the deflection left in each axis. sy falls
-	   exponentially to the line's height, the way a supply runs down, so
-	   the picture loses the same share every frame; sx falls from the first
-	   frame too, and slows down towards the dot.
+	/* pos, from the picture's centre, becomes the point in the shrunken
+	   picture; the vignette keeps to the glass. sy and sx are the deflection
+	   left in each axis. sy falls exponentially to the line's height, the way
+	   a supply runs down, so the picture loses the same share every frame; sx
+	   falls from the first frame too, and slows down towards the dot.
 
 	   No hard rectangle shrinks on a real tube. The raster's edge is the
 	   beam spot's own soft edge, which blooms as the current piles onto
@@ -385,6 +435,7 @@ static const char* p_crtFragmentShader =
 	   The line then shrinks into the dot. All of it in source pixels, which
 	   are square. */
 	"#ifdef TURN_OFF\n"
+	"    vec2 pos = beam.xy - Centre;\n"
 	/* Both stop at a tenth of a pixel, where the line is a dot and all that
 	   shows is its glow: pos is divided by them, and held near the picture
 	   after it. The line's height goes with the root of its length. */
@@ -426,122 +477,43 @@ static const char* p_crtFragmentShader =
 	"    float offHaze = exp(-dot(g, g)) * OFF_HALO * pow(squeeze, 4.0) * fade;\n"
 	"    if(offCover <= 0.0 && offHaze <= 0.0)\n"
 	"    { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }\n"
-	"#endif\n"
-
-	/* --- where the three beams read ----------------------------------- */
-	/* src is in source pixels, whole numbers on their centres. Red reads
-	   fringe further right, which puts its picture that much further left,
-	   and blue as much the other way. Green stays put as the reference a set
-	   was converged on. Horizontal only: a vertical offset would need rows
-	   and a beam profile per channel, and the line structure all but hides
-	   it.
-
-	   Between two columns the hardware interpolates, along sharp-fit's ramp
-	   at the border made wider by SOFTNESS. */
-	"    float fringe = Fringe * pos.x;\n"
-	"    vec2 src  = pos + Centre;\n"
-	"    vec3 cols = vec3(src.x + fringe, src.x, src.x - fringe);\n"
-	"    vec3 into = fract(cols);\n"
-	"    cols = cols - into + clamp(into * Ramp.x + Ramp.y, 0.0, 1.0);\n"
-	"    float low  = fract(src.y);\n"
-	"    vec2 rows = src.y - low + vec2(0.0, 1.0);\n"
-	"    vec2 haze = src;\n"
-
-	/* --- edge: rounded rectangle, per channel ------------------------- */
-	/* All of it is skipped in most of the picture, where every beam is
-	   inside, corners included, and no read reaches past the last pixel. The
-	   shrinking picture has its own outline in offCover, and pos runs far
-	   past the last pixel there. */
-	"    vec3 vis = vec3(1.0);\n"
-	"#ifdef TURN_OFF\n"
-	"    {\n"
+	/* Held in the picture, whose own soft edge is not the one to be seen
+	   round its outline now. */
+	"    vec2 src = clamp(pos + Centre, vec2(0.0), 2.0 * Centre);\n"
 	"#else\n"
-	"    vec2 out_ = abs(pos) - Inside;\n"
-	"    if(max(out_.x + abs(fringe), out_.y) > 0.0)\n"
-	"    {\n"
-	"        vec2  frame2 = Centre + 0.5;\n"
-	"        vec2  w = pos / frame2;\n"
-	"        float cw = fringe / frame2.x;\n"
-	"        vis = vec3(rasterMask(vec2(w.x + cw, w.y), Corner.x, Corner.y),\n"
-	"                   rasterMask(w, Corner.x, Corner.y),\n"
-	"                   rasterMask(vec2(w.x - cw, w.y), Corner.x, Corner.y));\n"
-	"        if(max(max(vis.r, vis.g), vis.b) <= 0.0)\n"
-	"        { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }\n"
+	"    vec2 src = beam.xy;\n"
 	"#endif\n"
-	"        cols = clamp(cols, 0.0, 2.0 * Centre.x);\n"
-	"        rows = clamp(rows, 0.0, 2.0 * Centre.y);\n"
-	/* The halation's last pixel is twice as wide, its centre half a source
-	   pixel further in. */
-	"        haze = min(src, 2.0 * Centre - 0.5);\n"
-	"    }\n"
 
-	/* --- sample: two rows, weighted by beam profile ------------------- */
-	/* This is the resampling and it holds the brightness; the stripe is added
-	   separately afterwards, letting the slider really start at 0.
-
-	   A mix of two squares is the square of the mix plus
-	   blend * (1 - blend) * step^2. The hardware can do the mix, so red and
-	   blue take one read each, between the rows, and green's two serve all
-	   three for the step. Where fringe puts red and blue beside a different
-	   edge their step is not quite green's, which shows on the odd pixel of a
-	   letter and saves two reads in seven. */
-	"    cols = (cols + 0.5) * PixelSize.x;\n"
-	"    rows = (rows + 0.5) * PixelSize.y;\n"
-	"    low -= 0.5;\n"
-	"    float blend = 0.5 + low * (RowBlend.x + RowBlend.y * low * low);\n"
-	"    float between = mix(rows.x, rows.y, blend);\n"
-	"    vec3 base = texture2D(decal, vec2(cols.g, rows.x)).rgb;\n"
-	"    vec3 step_ = texture2D(decal, vec2(cols.g, rows.y)).rgb - base;\n"
-	"    vec3 col = base + step_ * blend;\n"
-	"    col.r = texture2D(decal, vec2(cols.r, between)).r;\n"
-	"    col.b = texture2D(decal, vec2(cols.b, between)).b;\n"
-	"    col = col * col + step_ * step_ * (blend - blend * blend);\n"
-
-	/* --- halation ----------------------------------------------------- */
-	/* A texture of half the size over the same picture: same coordinates. */
-	"    col += Glow * texture2D(halation, (haze + 0.5) * PixelSize).rgb;\n"
+	/* --- where the beam reads ----------------------------------------- */
+	/* Between two columns the hardware interpolates, along sharp-fit's ramp
+	   at the border made wider by SOFTNESS. Between two rows it does the same
+	   along a ramp fitted to the beam's profile. This is the resampling and it
+	   holds the brightness; the stripe is added separately afterwards, letting
+	   the slider really start at 0. */
+	"    vec2 into = fract(src);\n"
+	"    vec2 spot = src - into + Margin + clamp(into * Slope + Level, 0.0, 1.0);\n"
+	"    vec3 colour = texture2D(decal, spot * PixelSize).rgb;\n"
 
 	"#ifdef TURN_OFF\n"
 	/* The beam's energy goes onto ever fewer rows, and the picture turns
 	   into the glowing line it ends as. Late, so that it stays a picture
-	   while it is still tall enough to be seen as one. In true linear light,
-	   as nothing here has to be fast. */
-	"    col = pow(col, vec3(GAMMA_IN / 2.0));\n"
+	   while it is still tall enough to be seen as one. In linear light, as
+	   nothing here has to be fast. */
+	"    vec3 light = pow(colour * Range, vec3(GAMMA_OUT));\n"
 	"    float s3 = squeeze * squeeze * squeeze;\n"
-	"    col = mix(col, OFF_COLOUR, s3) * (1.0 + (OFF_GLOW - 1.0) * s3 * squeeze);\n"
-	"    col = pow(col * offCover + OFF_COLOUR * offHaze, vec3(2.0 / GAMMA_IN));\n"
+	"    light = mix(light, OFF_COLOUR, s3) * (1.0 + (OFF_GLOW - 1.0) * s3 * squeeze);\n"
+	"    colour = pow(light * offCover + OFF_COLOUR * offHaze, vec3(1.0 / GAMMA_OUT)) / Range;\n"
 	"#endif\n"
 
-	/* --- everything that is a factor on all three beams --------------- */
-	/* The scan lines: off is the distance to the nearest line's centre, 0 on
-	   it and 0.5 midway between two, and Crawl moves the pattern slowly down.
-	   At period 1 and 2x both output rows sit equally far off while the
-	   crawl rests, and nothing shows but a pulse as it moves: the reason for
-	   SCANLINE_PERIOD.
-
-	   The hum is a triangle wave and not a sine: at under one grey level
-	   nobody can tell. */
-	"    float off = fract(src.y * Crawl.x + Crawl.y) - 0.5;\n"
-	"    off *= off;\n"
-	"    float shine = (1.0 + off * (LineShape.x + off * LineShape.y))\n"
-	"                * (1.0 - Vignette * (glass2.x + glass2.y))\n"
-	"                * (1.0 + Hum * abs(fract(glass.y * HumRoll.x + HumRoll.y) - 0.5));\n"
-
-	/* --- mask --------------------------------------------------------- */
-	/* In the output pixel raster. gl_FragCoord is in window pixels - exactly
-	   right, because a shadow mask sits on the glass and not in the signal.
-	   triad is 1/6, 1/2 or 5/6. */
-	"    float triad = fract(gl_FragCoord.x / 3.0);\n"
-	"    vec2 stripe = Stripe * shine;\n"
-	"    col *= vis * vec3(triad < 0.33 ? stripe.x : stripe.y,\n"
-	"                      abs(triad - 0.5) < 0.1 ? stripe.x : stripe.y,\n"
-	"                      triad > 0.66 ? stripe.x : stripe.y);\n"
-
-	/* --- gamma -------------------------------------------------------- */
-	/* The root by way of inversesqrt, the cheaper of the two on old chips. */
-	"    col = clamp(col, 0.0, 1.0);\n"
-	"    vec3 root = col * inversesqrt(max(col, vec3(1e-6)));\n"
-	"    gl_FragColor = vec4(root * (Tone.x + Tone.y * root), 1.0);\n"
+	/* --- mask and scan lines ------------------------------------------ */
+	/* The mask in the output pixel raster. gl_FragCoord is in window pixels -
+	   exactly right, because a shadow mask sits on the glass and not in the
+	   signal. Crawl moves the scan lines slowly down. At period 1 and 2x both
+	   output rows sit equally far off a line's centre while the crawl rests,
+	   and nothing shows but a pulse as it moves: the reason for
+	   SCANLINE_PERIOD. */
+	"    vec3 stripe = texture2D(stripes, vec2(gl_FragCoord.x * 0.33333333, src.y * Crawl.x + Crawl.y)).rgb;\n"
+	"    gl_FragColor = vec4(colour * stripe * beam.z, 1.0);\n"
 	"}\n";
 
 // From the full picture to the dot gone dark. The shader's OFF_* constants
@@ -554,6 +526,20 @@ namespace
 	// does not name it.
 	const float SLIDER_DEFAULT = 0.5f;
 
+	// The mesh. A cell is some 25 pixels wide in a 1024x768 picture, and the
+	// curved geometry off by a thirtieth of a source pixel at most.
+	const int CELLS_X = 40;
+	const int CELLS_Y = 30;
+
+	// The stripes texture: the mask's three stripes across, one period of the
+	// scan lines down.
+	const int STRIPES_WIDTH = 16;
+	const int STRIPES_HEIGHT = 128;
+
+	// The room around the picture in the raster's texture, in source pixels: the
+	// soft edge, one beam's offset and a pixel for the interpolation.
+	const int RASTER_MARGIN = 6;
+
 	// clamp() lets a NaN through, both of its comparisons being false, and
 	// config.xml can hold one: TinyXML reads "nan" as a float.
 	float sliderValue(float value)
@@ -562,58 +548,83 @@ namespace
 	}
 }
 
-U_Crt::TubeUniforms::TubeUniforms()
+U_Crt::RasterUniforms::RasterUniforms()
 {
 	halation = -1;
-	pixelSize = -1;
+	margin = -1;
+	fringe = -1;
+	glow = -1;
+	tone = -1;
+	corner = -1;
+}
+
+void U_Crt::RasterUniforms::locate(uint program)
+{
+	halation = glExtGetUniformLocation(program, "halation");
+	margin   = glExtGetUniformLocation(program, "Margin");
+	fringe   = glExtGetUniformLocation(program, "Fringe");
+	glow     = glExtGetUniformLocation(program, "Glow");
+	tone     = glExtGetUniformLocation(program, "Tone");
+	corner   = glExtGetUniformLocation(program, "Corner");
+}
+
+U_Crt::TubeUniforms::TubeUniforms()
+{
+	rectMiddle = -1;
+	rectExtent = -1;
 	raster = -1;
 	curve = -1;
 	centre = -1;
-	inside = -1;
-	corner = -1;
-	fringe = -1;
-	ramp = -1;
-	rowBlend = -1;
-	glow = -1;
-	crawl = -1;
-	lineShape = -1;
+	sag = -1;
+	shine = -1;
 	vignette = -1;
 	humRoll = -1;
 	hum = -1;
-	stripe = -1;
-	tone = -1;
+	stripes = -1;
+	slope = -1;
+	level = -1;
+	margin = -1;
+	crawl = -1;
 	turnOff = -1;
+	range = -1;
 }
 
 void U_Crt::TubeUniforms::locate(uint program)
 {
-	halation  = glExtGetUniformLocation(program, "halation");
-	pixelSize = glExtGetUniformLocation(program, "PixelSize");
-	raster    = glExtGetUniformLocation(program, "Raster");
-	curve     = glExtGetUniformLocation(program, "Curve");
-	centre    = glExtGetUniformLocation(program, "Centre");
-	inside    = glExtGetUniformLocation(program, "Inside");
-	corner    = glExtGetUniformLocation(program, "Corner");
-	fringe    = glExtGetUniformLocation(program, "Fringe");
-	ramp      = glExtGetUniformLocation(program, "Ramp");
-	rowBlend  = glExtGetUniformLocation(program, "RowBlend");
-	glow      = glExtGetUniformLocation(program, "Glow");
-	crawl     = glExtGetUniformLocation(program, "Crawl");
-	lineShape = glExtGetUniformLocation(program, "LineShape");
-	vignette  = glExtGetUniformLocation(program, "Vignette");
-	humRoll   = glExtGetUniformLocation(program, "HumRoll");
-	hum       = glExtGetUniformLocation(program, "Hum");
-	stripe    = glExtGetUniformLocation(program, "Stripe");
-	tone      = glExtGetUniformLocation(program, "Tone");
-	turnOff   = glExtGetUniformLocation(program, "TurnOff");
+	rectMiddle = glExtGetUniformLocation(program, "RectMiddle");
+	rectExtent = glExtGetUniformLocation(program, "RectExtent");
+	raster     = glExtGetUniformLocation(program, "Raster");
+	curve      = glExtGetUniformLocation(program, "Curve");
+	centre     = glExtGetUniformLocation(program, "Centre");
+	sag        = glExtGetUniformLocation(program, "Sag");
+	shine      = glExtGetUniformLocation(program, "Shine");
+	vignette   = glExtGetUniformLocation(program, "Vignette");
+	humRoll    = glExtGetUniformLocation(program, "HumRoll");
+	hum        = glExtGetUniformLocation(program, "Hum");
+	stripes    = glExtGetUniformLocation(program, "stripes");
+	slope      = glExtGetUniformLocation(program, "Slope");
+	level      = glExtGetUniformLocation(program, "Level");
+	margin     = glExtGetUniformLocation(program, "Margin");
+	crawl      = glExtGetUniformLocation(program, "Crawl");
+	turnOff    = glExtGetUniformLocation(program, "TurnOff");
+	range      = glExtGetUniformLocation(program, "Range");
+}
+
+U_Crt::Shape::Shape()
+{
+	vertexBuffer = 0;
+	indexBuffer = 0;
 }
 
 U_Crt::U_Crt()
 {
-	locHalationPixelSize = -1;
 	locHalationLastPixel = -1;
 	halationTextureID = 0;
 	halationBufferID = 0;
+	rasterTextureID = 0;
+	rasterBufferID = 0;
+	stripesTextureID = 0;
+	stripesDepth = -1.0f;
 	// The overscan depends on the frame size, 640x480 throughout the tree.
 	// present() sets it every frame; this value serves the first logic tick,
 	// which converts the mouse before any present().
@@ -642,6 +653,39 @@ const char* U_Crt::getFragmentSource() const
 	return p_crtFragmentShader;
 }
 
+void U_Crt::Shape::create(const std::vector<Vec2f>& vertices,
+						  const std::vector<ushort>& indices)
+{
+	glExtGenBuffers(1, &vertexBuffer);
+	glExtBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
+	glExtBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(Vec2f), &vertices[0], GL_STATIC_DRAW);
+	glExtBindBuffer(GL_ARRAY_BUFFER, 0);
+	glExtGenBuffers(1, &indexBuffer);
+	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
+	glExtBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(ushort), &indices[0], GL_STATIC_DRAW);
+	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+}
+
+void U_Crt::Shape::destroy()
+{
+	if(vertexBuffer) { glExtDeleteBuffers(1, &vertexBuffer); vertexBuffer = 0; }
+	if(indexBuffer)  { glExtDeleteBuffers(1, &indexBuffer);  indexBuffer = 0; }
+}
+
+void U_Crt::Shape::draw(int firstCell,
+						int numCells) const
+{
+	glExtBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
+	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
+	glExtEnableVertexAttribArray(0);
+	glExtVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(Vec2f), reinterpret_cast<const void*>(0));
+	glDrawElements(GL_TRIANGLES, 6 * numCells, GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(6 * firstCell * sizeof(ushort)));
+	glExtDisableVertexAttribArray(0);
+	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+	glExtBindBuffer(GL_ARRAY_BUFFER, 0);
+	glExtUseProgram(0);
+}
+
 bool U_Crt::createGL()
 {
 	// The base class's program is the tube while it is on.
@@ -653,24 +697,40 @@ bool U_Crt::createGL()
 	turnOffTube.locate(turnOffProgram.id);
 
 	if(!halationProgram.create(Upscaler::getVertexSource(), p_crtHalationShader, "Crt halation")) return false;
-	locHalationPixelSize = glExtGetUniformLocation(halationProgram.id, "PixelSize");
 	locHalationLastPixel = glExtGetUniformLocation(halationProgram.id, "LastPixel");
 
-	// Half the size of the frame's texture, so that a point of the picture has
-	// the same texture coordinates in both.
-	const Vec2i size(nextPow2(frameSize.x) / 2, nextPow2(frameSize.y) / 2);
-	halationTextureID = Texture::createGLTexture(size, 0, true, true, true);
-	glExtGenFramebuffers(1, &halationBufferID);
-	glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, halationBufferID);
-	glExtFramebufferTexture2D(GL_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0_EXT,
-							  GL_TEXTURE_2D, halationTextureID, 0);
-	const GLenum status = glExtCheckFramebufferStatus(GL_FRAMEBUFFER_EXT);
-	glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, 0);
-	if(status != GL_FRAMEBUFFER_COMPLETE_EXT)
+	if(!rasterProgram.create(p_crtRasterVertexShader, p_crtRasterShader, "Crt raster")) return false;
+	raster.locate(rasterProgram.id);
+
+	const std::string edgeSource = std::string("#define EDGE\n") + p_crtRasterShader;
+	if(!edgeProgram.create(p_crtRasterVertexShader, edgeSource.c_str(), "Crt edge")) return false;
+	edge.locate(edgeProgram.id);
+
+	// The raster's texture is as large as the frame's, whose unused part leaves
+	// room enough for RASTER_MARGIN, and the halation's half that size, so that a
+	// point of the picture has the same texture coordinates in both.
+	const Vec2i size(nextPow2(frameSize.x), nextPow2(frameSize.y));
+	halationTextureID = Texture::createGLTexture(size / 2, 0, true, true, true);
+	halationBufferID = createBuffer(halationTextureID);
+	rasterTextureID = Texture::createGLTexture(size, 0, true, true, true);
+	rasterBufferID = createBuffer(rasterTextureID);
+	if(!halationBufferID || !rasterBufferID)
 	{
-		printfLog("- WARNING: No render target for the Crt halation (status 0x%x).\n", static_cast<uint>(status));
+		printfLog("- WARNING: No render target for the Crt filter.\n");
 		return false;
 	}
+
+	// Black, since nothing is ever drawn beyond RASTER_MARGIN, and the tube reads
+	// there for the corners of the glass.
+	glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, rasterBufferID);
+	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+	glClear(GL_COLOR_BUFFER_BIT);
+	glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, 0);
+
+	stripesTextureID = Texture::createGLTexture(Vec2i(STRIPES_WIDTH, STRIPES_HEIGHT), 0, true, true, false);
+	stripesDepth = -1.0f;
+
+	createShapes();
 	return true;
 }
 
@@ -679,34 +739,167 @@ void U_Crt::destroyGL()
 	Upscaler::destroyGL();
 	turnOffProgram.destroy();
 	halationProgram.destroy();
+	rasterProgram.destroy();
+	edgeProgram.destroy();
+	tubeShape.destroy();
+	rasterShape.destroy();
 	if(halationBufferID)  { glExtDeleteFramebuffers(1, &halationBufferID);       halationBufferID = 0; }
 	if(halationTextureID) { Renderer::inst().deleteTexture(halationTextureID);   halationTextureID = 0; }
+	if(rasterBufferID)     { glExtDeleteFramebuffers(1, &rasterBufferID);          rasterBufferID = 0; }
+	if(rasterTextureID)    { Renderer::inst().deleteTexture(rasterTextureID);      rasterTextureID = 0; }
+	if(stripesTextureID)  { Renderer::inst().deleteTexture(stripesTextureID);    stripesTextureID = 0; }
+}
+
+uint U_Crt::createBuffer(uint textureID)
+{
+	uint id = 0;
+	glExtGenFramebuffers(1, &id);
+	glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, id);
+	glExtFramebufferTexture2D(GL_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0_EXT,
+							  GL_TEXTURE_2D, textureID, 0);
+	const GLenum status = glExtCheckFramebufferStatus(GL_FRAMEBUFFER_EXT);
+	glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, 0);
+	if(status == GL_FRAMEBUFFER_COMPLETE_EXT) return id;
+	glExtDeleteFramebuffers(1, &id);
+	return 0;
+}
+
+void U_Crt::createShapes()
+{
+	// The glass in even cells, from -1 to 1.
+	std::vector<Vec2f> vertices;
+	std::vector<ushort> indices;
+	for(int y = 0; y <= CELLS_Y; y++) for(int x = 0; x <= CELLS_X; x++)
+	{
+		vertices.push_back(Vec2f(2.0f * x / CELLS_X - 1.0f, 2.0f * y / CELLS_Y - 1.0f));
+		if(x < CELLS_X && y < CELLS_Y) addCell(indices, x, y, CELLS_X + 1);
+	}
+	tubeShape.create(vertices, indices);
+
+	// The picture in source pixels, with its margin. Along the sides the outer
+	// cells reach two pixels into it, past every read that could go beyond its
+	// last pixel, and the next ones are as large as the rounded corners get. The
+	// cells without any edge come first.
+	const float w = static_cast<float>(frameSize.x);
+	const float h = static_cast<float>(frameSize.y);
+	const float margin = static_cast<float>(RASTER_MARGIN);
+	const float corner = ceilf(CORNER_RADIUS * 0.5f * h) + 2.0f;
+	const float columns[] = {-margin, 2.0f, corner, w - corner, w - 2.0f, w + margin};
+	const float rows[]    = {-margin, 2.0f, corner, h - corner, h - 2.0f, h + margin};
+	vertices.clear();
+	indices.clear();
+	std::vector<ushort> edgeIndices;
+	for(int y = 0; y < 6; y++) for(int x = 0; x < 6; x++)
+	{
+		vertices.push_back(Vec2f(columns[x], rows[y]));
+		if(x == 5 || y == 5) continue;
+		const bool hasNoEdge = x % 4 != 0 && y % 4 != 0 && (x == 2 || y == 2);
+		addCell(hasNoEdge ? indices : edgeIndices, x, y, 6);
+	}
+	indices.insert(indices.end(), edgeIndices.begin(), edgeIndices.end());
+	rasterShape.create(vertices, indices);
+}
+
+void U_Crt::addCell(std::vector<ushort>& indices,
+					int x,
+					int y,
+					int verticesPerRow)
+{
+	const int first = y * verticesPerRow + x;
+	const int corners[6] = {first, first + 1, first + verticesPerRow,
+							first + verticesPerRow, first + 1, first + verticesPerRow + 1};
+	for(int i = 0; i < 6; i++) indices.push_back(static_cast<ushort>(corners[i]));
+}
+
+void U_Crt::updateStripes(float lineDepth)
+{
+	if(stripesDepth == lineDepth) return;
+	stripesDepth = lineDepth;
+
+	// Across, one stripe out of three is bright and the other two dimmed: the
+	// first for red, the second for green, the third for blue. Each is some
+	// texels wide, so that an output pixel, which reads the middle of one, gets
+	// it pure. Down, the scan line, brightest in the middle. All of it as a share
+	// of the brightest spot, which present() puts back.
+	const float dim = colourFactor(1.0f - MASK_STRENGTH);
+	uchar pixels[STRIPES_HEIGHT][STRIPES_WIDTH][4];
+	for(int y = 0; y < STRIPES_HEIGHT; y++)
+	{
+		const float distance = (y + 0.5f) / STRIPES_HEIGHT - 0.5f;
+		const float line = lineBrightness(lineDepth, distance) / lineBrightness(lineDepth, 0.0f);
+		for(int x = 0; x < STRIPES_WIDTH; x++) for(int i = 0; i < 4; i++)
+			pixels[y][x][i] = static_cast<uchar>(255.0f * line * (3 * x / STRIPES_WIDTH == i ? 1.0f : dim) + 0.5f);
+	}
+	glBindTexture(GL_TEXTURE_2D, stripesTextureID);
+	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, STRIPES_WIDTH, STRIPES_HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+}
+
+void U_Crt::bindSecondTexture(uint textureID)
+{
+	glExtActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, textureID);
+	glExtActiveTexture(GL_TEXTURE0);
 }
 
 void U_Crt::prepare(const PresentContext& context)
 {
-	// At 0 the tube multiplies whatever the texture holds by 0.
-	if(bloom <= 0.0f) return;
+	const Vec2f pixelSize = PresentProgram::getPixelSize(context);
+	const Vec2f halfFrame(0.5f * context.frameSize.x, 0.5f * context.frameSize.y);
 
-	// An ordinary present, only smaller and into a texture instead of the
-	// window.
-	PresentContext target = context;
-	target.displaySize  = context.textureSize / 2;
-	target.rectPosition = Vec2i(0, 0);
-	target.rectSize     = context.frameSize / 2;
+	// --- the halation ---
 
-	glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, halationBufferID);
-	glViewport(0, 0, target.displaySize.x, target.displaySize.y);
+	// At 0 the raster's pass multiplies whatever the texture holds by 0.
+	if(bloom > 0.0f)
+	{
+		// An ordinary present, only smaller and into a texture instead of the
+		// window.
+		PresentContext target = context;
+		target.displaySize  = context.textureSize / 2;
+		target.rectPosition = Vec2i(0, 0);
+		target.rectSize     = context.frameSize / 2;
+		glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, halationBufferID);
+		glViewport(0, 0, target.displaySize.x, target.displaySize.y);
+		halationProgram.use(target);
+		PresentProgram::setUniform(locHalationLastPixel, Vec2f((context.frameSize.x - 0.5f) * pixelSize.x,
+															   (context.frameSize.y - 0.5f) * pixelSize.y));
+		halationProgram.drawQuad(target);
+	}
 
-	halationProgram.use(target);
-	const Vec2f pixelSize = getPixelSize(context);
-	PresentProgram::setUniform(locHalationPixelSize, pixelSize);
-	PresentProgram::setUniform(locHalationLastPixel, Vec2f((context.frameSize.x - 0.5f) * pixelSize.x,
-														   (context.frameSize.y - 0.5f) * pixelSize.y));
-	halationProgram.drawQuad(target);
+	// --- the raster ---
 
+	glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, rasterBufferID);
+	glViewport(0, 0, context.textureSize.x, context.textureSize.y);
+	bindSecondTexture(halationTextureID);
+
+	// A white pixel with nothing but white around it is above 1, and the
+	// texture ends there: it holds the colours as a share of getRange().
+	const float range = getRange();
+	const Vec2f tone = getTone();
+	// A flat picture fills the glass, and its edge with the soft one wide
+	// enough shows nothing of it.
+	const Vec2f corner(CORNER_RADIUS * curvature, curvature > 0.0f ? EDGE_ROWS / halfFrame.y : 1.0f);
+	for(int i = 0; i < 2; i++)
+	{
+		const PresentProgram& current = i ? edgeProgram : rasterProgram;
+		const RasterUniforms& uniforms = i ? edge : raster;
+		current.use(context);
+		if(uniforms.halation >= 0) glExtUniform1i(uniforms.halation, 1);
+		PresentProgram::setUniform(uniforms.margin, static_cast<float>(RASTER_MARGIN));
+		// Never quite 0, which the shader could not divide by. It draws no pixel
+		// in the very middle.
+		PresentProgram::setUniform(uniforms.fringe, max(convergence * CONVERGENCE_MAX, 0.001f) / halfFrame.x);
+		PresentProgram::setUniform(uniforms.glow, BLOOM_STRENGTH * bloom);
+		PresentProgram::setUniform(uniforms.tone, Vec2f(tone.x / range, tone.y / range));
+		PresentProgram::setUniform(uniforms.corner, corner);
+		if(i) rasterShape.draw(5, 20);
+		else  rasterShape.draw(0, 5);
+	}
+
+	bindSecondTexture(0);
 	glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, 0);
 	glViewport(0, 0, context.displaySize.x, context.displaySize.y);
+
+	updateStripes(getLineDepth());
 }
 
 void U_Crt::present(const PresentContext& context)
@@ -723,45 +916,35 @@ void U_Crt::present(const PresentContext& context)
 
 	// --- the geometry, warpToSource() in source pixels ---
 
+	const Vec2f display = static_cast<Vec2f>(context.displaySize);
+	PresentProgram::setUniform(uniforms.rectMiddle, Vec2f((2 * context.rectPosition.x + context.rectSize.x) / display.x - 1.0f,
+														  (2 * context.rectPosition.y + context.rectSize.y) / display.y - 1.0f));
+	PresentProgram::setUniform(uniforms.rectExtent, Vec2f(context.rectSize.x / display.x, context.rectSize.y / display.y));
+
 	const Vec2f raster((1.0f + overscan) * halfFrame.x, (1.0f + overscan) * halfFrame.y);
-	PresentProgram::setUniform(uniforms.pixelSize, getPixelSize(context));
 	PresentProgram::setUniform(uniforms.raster, raster);
 	PresentProgram::setUniform(uniforms.curve, Vec2f(curvature * CURVE_X * raster.x, curvature * CURVE_Y * raster.y));
 	PresentProgram::setUniform(uniforms.centre, Vec2f(halfFrame.x - 0.5f, halfFrame.y - 0.5f));
-	PresentProgram::setUniform(uniforms.fringe, convergence * CONVERGENCE_MAX / halfFrame.x);
-
-	// Inside of this rasterMask() is 1 in the corners too, and with another
-	// pixel to spare nothing is read from beyond the picture.
-	const float radius = CORNER_RADIUS * curvature;
-	const float edge = EDGE_ROWS / halfFrame.y;
-	const float inside = 1.0f - max(radius - edge, 0.0f);
-	PresentProgram::setUniform(uniforms.corner, Vec2f(radius, edge));
-	PresentProgram::setUniform(uniforms.inside, Vec2f(inside * halfFrame.x - 1.0f, inside * halfFrame.y - 1.0f));
+	// Between two corners of a cell a square comes out too large, by up to the
+	// square of half the cell's width. With half of that taken off it is as much
+	// too small at the corners, and right on average or near it.
+	PresentProgram::setUniform(uniforms.sag, Vec2f(0.5f / (CELLS_X * CELLS_X), 0.5f / (CELLS_Y * CELLS_Y)));
 
 	// --- the resampling ---
 
 	// Across: sharp-fit's ramp at a pixel border is 1/N source pixels wide,
 	// this one is SOFTNESS wider, and that is the limited bandwidth.
-	// Down nothing needs it, since the rows are read at their centres - a tube
-	// ran soft across and sharp down.
-	const float prescale = PresentProgram::getPrescale(context).x;
-	const float slope = max(prescale / (1.0f + SOFTNESS * prescale), 1.0f);
-	PresentProgram::setUniform(uniforms.ramp, Vec2f(slope, 0.5f - 0.5f * slope));
-
+	//
 	// Down: the beam is a Gaussian, exp(-(distance / width)^2), which makes
 	// the upper row's weight 1 / (1 + exp(-2x / width^2)) with x running from
-	// -0.5 on the lower row to 0.5 on the upper. The shader has the cubic
-	// through its middle and the points 0.25 and 0.45 to either side. The
-	// width is the beam's and a little more, which makes good for mixing
-	// roots and not light: an edge from black to white then comes out equally
-	// far off as one from white to black.
-	const float rowWidth = 1.055f * BEAM_WIDTH;
-	const float weight1 = (1.0f / (1.0f + expf(-0.5f / (rowWidth * rowWidth))) - 0.5f) / 0.25f;
-	const float weight2 = (1.0f / (1.0f + expf(-0.9f / (rowWidth * rowWidth))) - 0.5f) / 0.45f;
-	const float cubic = (weight2 - weight1) / (0.45f * 0.45f - 0.25f * 0.25f);
-	PresentProgram::setUniform(uniforms.rowBlend, Vec2f(weight1 - cubic * 0.25f * 0.25f, cubic));
-
-	PresentProgram::setUniform(uniforms.glow, BLOOM_STRENGTH * bloom);
+	// -0.5 on the lower row to 0.5 on the upper. The ramp is the straight line
+	// through its middle and the points 0.25 to either side.
+	const float prescale = PresentProgram::getPrescale(context).x;
+	const Vec2f slope(max(prescale / (1.0f + SOFTNESS * prescale), 1.0f),
+					  (1.0f / (1.0f + expf(-0.5f / (BEAM_WIDTH * BEAM_WIDTH))) - 0.5f) / 0.25f);
+	PresentProgram::setUniform(uniforms.slope, slope);
+	PresentProgram::setUniform(uniforms.level, Vec2f(0.5f - 0.5f * slope.x, 0.5f - 0.5f * slope.y));
+	PresentProgram::setUniform(uniforms.margin, RASTER_MARGIN + 0.5f);
 
 	// --- the clock ---
 
@@ -795,73 +978,74 @@ void U_Crt::present(const PresentContext& context)
 	else crawlPhase = 0.0f;
 	crawlTicks = now;
 
-	// --- the factors on the light ---
-
-	// The lines. A Gaussian again, over its own mean, so that it averages 1
-	// and the stripes cost no brightness however narrow the beam; the mean is
-	// taken from five samples. As a factor on the light it is 1 at the slider's
-	// 0 and that at 1. The shader has it as a polynomial in the squared
-	// distance from the line's centre in line periods, right at 0, midway
-	// between two lines (1/4) and at 1/8, with its value at 0 in Stripe.
-	//
-	// A squeezed picture squeezes its lines too, finer than the mask; they go
-	// before they turn into a moire.
-	const float squeeze = min(turnOff / static_cast<float>(CRT_OFF_V_END), 1.0f);
-	const float lineDepth = scanline * max(1.0f - 2.0f * squeeze, 0.0f);
-	const float beam = 1.0f / (BEAM_WIDTH * BEAM_WIDTH);
-	const float beamMean = 0.2f * (expf(-0.0025f * beam) + expf(-0.0225f * beam) + expf(-0.0625f * beam) +
-								   expf(-0.1225f * beam) + expf(-0.2025f * beam));
-	const float line0 = lightFactor(1.0f + lineDepth * (1.0f / beamMean - 1.0f));
-	const float line1 = lightFactor(1.0f + lineDepth * (expf(-0.125f * beam) / beamMean - 1.0f)) / line0 - 1.0f;
-	const float line2 = lightFactor(1.0f + lineDepth * (expf(-0.25f * beam) / beamMean - 1.0f)) / line0 - 1.0f;
-	const float lineBend = 32.0f * (line2 - 2.0f * line1);
-	PresentProgram::setUniform(uniforms.lineShape, Vec2f(8.0f * line1 - 0.125f * lineBend, lineBend));
 	// Half a source pixel on, since the shader counts from the first row's
 	// centre and the lines from its edge.
 	PresentProgram::setUniform(uniforms.crawl, Vec2f(1.0f / SCANLINE_PERIOD,
 		0.5f / SCANLINE_PERIOD + crawlPhase + scanFlicker * CRAWL_JITTER * wobble));
 
+	// --- the factors on the light ---
+
 	// The vignette, right at the glass's edge midpoints.
-	PresentProgram::setUniform(uniforms.vignette, 1.0f - lightFactor(1.0f - 0.5f * VIGNETTE * (1.0f + overscan) * (1.0f + overscan)));
+	PresentProgram::setUniform(uniforms.vignette, 1.0f - colourFactor(1.0f - 0.5f * VIGNETTE * (1.0f + overscan) * (1.0f + overscan)));
 
 	// The flicker. Its two terms oscillate about zero, so the mean brightness
 	// stays put. The hum's wave runs from humLow in its trough, which is in
-	// Stripe, up by twice its depth, and stands where a sine would.
-	const float humDepth = flicker * HUM_DEPTH * 2.0f / GAMMA_IN;
+	// Shine, up by twice its depth, and stands where a sine would.
+	const float humDepth = flicker * HUM_DEPTH / GAMMA_OUT;
 	const float humLow = 1.0f - humDepth;
 	PresentProgram::setUniform(uniforms.hum, 4.0f * humDepth / humLow);
 	PresentProgram::setUniform(uniforms.humRoll, Vec2f(0.5f * HUM_BARS, 0.5f * HUM_BARS - HUM_ROLLS * cycle + 0.75f));
 
-	// The mask, and with it everything that is the same all over. One stripe
-	// out of three is bright and the other two dimmed; divided by the mean of
-	// that, the mask lets through exactly as much light as no mask at all.
+	// Everything that is the same all over: the brightest spot of the stripes,
+	// and what the texture holds as 1. Divided by the mask's mean, it lets
+	// through exactly as much light as no mask at all.
 	const float maskMean = (1.0f + 2.0f * (1.0f - MASK_STRENGTH)) / 3.0f;
-	const float light = lightFactor(BRIGHTNESS * (1.0f + flicker * FLICKER_DEPTH * wobble) / maskMean) * line0 * humLow;
-	PresentProgram::setUniform(uniforms.stripe, Vec2f(light, light * lightFactor(1.0f - MASK_STRENGTH)));
-
-	// What is left of the two gammas is a power near 1 of the root, and that
-	// is the root times something close to a straight line: this one is right at
-	// 1 and at 0.4, and less than two grey levels off between them and below.
-	const float toneSlope = (powf(0.4f, GAMMA_IN / GAMMA_OUT - 1.0f) - 1.0f) / (0.4f - 1.0f);
-	PresentProgram::setUniform(uniforms.tone, Vec2f(1.0f - toneSlope, toneSlope));
-
+	const float range = getRange();
+	PresentProgram::setUniform(uniforms.shine, colourFactor(BRIGHTNESS * (1.0f + flicker * FLICKER_DEPTH * wobble) / maskMean)
+											   * lineBrightness(getLineDepth(), 0.0f) * humLow * range);
+	PresentProgram::setUniform(uniforms.range, range);
 	PresentProgram::setUniform(uniforms.turnOff, turnOff);
 
-	if(uniforms.halation >= 0) glExtUniform1i(uniforms.halation, 1);
-	glExtActiveTexture(GL_TEXTURE1);
-	glBindTexture(GL_TEXTURE_2D, halationTextureID);
-	glExtActiveTexture(GL_TEXTURE0);
-
-	current.drawQuad(context);
-
-	glExtActiveTexture(GL_TEXTURE1);
-	glBindTexture(GL_TEXTURE_2D, 0);
-	glExtActiveTexture(GL_TEXTURE0);
+	if(uniforms.stripes >= 0) glExtUniform1i(uniforms.stripes, 1);
+	bindSecondTexture(stripesTextureID);
+	glBindTexture(GL_TEXTURE_2D, rasterTextureID);
+	tubeShape.draw(0, CELLS_X * CELLS_Y);
+	bindSecondTexture(0);
 }
 
-Vec2f U_Crt::getPixelSize(const PresentContext& context)
+float U_Crt::getLineDepth() const
 {
-	return Vec2f(1.0f / context.textureSize.x, 1.0f / context.textureSize.y);
+	// A squeezed picture squeezes its lines too, finer than the mask; they go
+	// before they turn into a moire.
+	const float squeeze = min(turnOff / static_cast<float>(CRT_OFF_V_END), 1.0f);
+	return scanline * max(1.0f - 2.0f * squeeze, 0.0f);
+}
+
+float U_Crt::lineBrightness(float lineDepth,
+							 float distance)
+{
+	// A Gaussian over its own mean, so that it averages 1 and the stripes cost
+	// no brightness however narrow the beam; the mean is taken from five
+	// samples. As a factor on the light it is 1 at the slider's 0 and that at 1.
+	const float beam = 1.0f / (BEAM_WIDTH * BEAM_WIDTH);
+	const float mean = 0.2f * (expf(-0.0025f * beam) + expf(-0.0225f * beam) + expf(-0.0625f * beam) +
+							   expf(-0.1225f * beam) + expf(-0.2025f * beam));
+	return colourFactor(1.0f + lineDepth * (expf(-distance * distance * beam) / mean - 1.0f));
+}
+
+Vec2f U_Crt::getTone()
+{
+	// Right at 1 and at 0.4, and less than two grey levels off between them and
+	// below.
+	const float slope = (powf(0.4f, GAMMA_IN / GAMMA_OUT - 1.0f) - 1.0f) / (0.4f - 1.0f);
+	return Vec2f(1.0f - slope, slope);
+}
+
+float U_Crt::getRange() const
+{
+	const Vec2f tone = getTone();
+	const float brightest = sqrtf(1.0f + BLOOM_STRENGTH * bloom);
+	return brightest * (tone.x + tone.y * brightest);
 }
 
 float U_Crt::getOverscan() const

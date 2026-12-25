@@ -9,6 +9,19 @@
 // and needs to know nothing else about them - above all not that there is a
 // curved tube.
 
+// What every present shader begins with, those for the vertices too: a uniform
+// both stages read has to have the same precision in both. highp where the
+// browser has it, since a texel of a 1024-wide texture is 1/1024 and a mediump
+// coordinate has ten bits.
+#define PRESENT_PRECISION \
+	"#ifdef GL_ES\n" \
+	"#ifdef GL_FRAGMENT_PRECISION_HIGH\n" \
+	"precision highp float;\n" \
+	"#else\n" \
+	"precision mediump float;\n" \
+	"#endif\n" \
+	"#endif\n"
+
 // Everything a filter needs in order to draw. All of it belongs to the
 // Engine: framebuffer, texture and vertex buffer come and go with the GL
 // context, not per filter.
@@ -22,11 +35,11 @@ struct PresentContext
 	uint vertexBuffer;    // WebGL forbids vertex data from application memory
 };
 
-// A compiled present program. All of them but the CRT filter's share the vertex
-// shader in upscaler.cpp, and each filter brings its own fragment source. The
-// four uniforms here are what SharpFit has; the other programs have some of
-// them, the plain one Sharp and Smooth draw through only decal, and use() skips
-// a location of -1. A filter that needs more fetches them itself.
+// A compiled present program. Sharp and Smooth share the two shaders in
+// upscaler.cpp, SharpFit and the CRT filter bring their own. The four uniforms
+// here are what SharpFit has; the other programs have some of them, the plain
+// one Sharp and Smooth draw through only decal, and use() skips a location of
+// -1. A filter that needs more fetches them itself.
 struct PresentProgram
 {
 	PresentProgram();
@@ -48,6 +61,8 @@ struct PresentProgram
 	static void setUniform(int location, float value);
 	static void setUniform(int location, const Vec2f& value);
 
+	// Of a pixel of the frame, in its texture's coordinates.
+	static Vec2f getPixelSize(const PresentContext& context);
 	// The smallest whole-number factor by which the frame fills the
 	// destination rect, per axis.
 	static Vec2f getPrescale(const PresentContext& context);
@@ -56,7 +71,7 @@ struct PresentProgram
 	// One line each: Tools/verify.py looks for "Type Name;" and would miss a
 	// combined declaration - and with it a member the constructor forgets.
 	int decal;
-	int textureSize;
+	int pixelSize;
 	int frameSize;
 	int prescale;
 };
