@@ -77,11 +77,11 @@ projection, an identity transform (or the caller's, with `keepTransform`) and no
 
 **Filling pixels is what an old graphics chip is short of, so nothing goes over the whole screen for a picture that
 covers part of it.** `ScreenRegion` (`screenregion.h`) takes boxes and gives back a few rectangles that cover them and
-never overlap. `Engine::borrowFrameCopy` copies such rectangles, `Renderer::wipe` and `rects` clear and draw them. Four
+never overlap. `Engine::borrowFrameCopy` copies such rectangles, `Renderer::wipe` and `rects` clear and draw them. Five
 use it: the level's background, drawn only where neither the panel nor an opaque tile lies over it, which in most levels
-is nowhere, the lava's two layers, the copy `Distortion` reads, and the GUI, which in a level is no more than the Menu
-button. And `GS_Game` clips the level where the panel hides it. Level 28, with lava, rain and a dim light, fills 2
-million pixels a frame this way, and 5 million if each of them takes the whole screen.
+is nowhere, the floor and the walls, the lava's two layers, the copy `Distortion` reads, and the GUI, which in a level is
+no more than the Menu button. And `GS_Game` clips the level where the panel hides it. Level 28, with lava, rain and a dim
+light, fills 1.7 million pixels a frame this way, and 5 million if each of them takes the whole screen.
 
 **The GUI keeps its picture from one frame to the next**, in a texture of its own that `GUI::display` lays over the game
 at the GUI's opacity, and is drawn again only when something in it has changed. No widget has to report that, be it for a
@@ -223,19 +223,18 @@ call anywhere in the tree fails the browser link as an undefined symbol. `web.md
 
 ## The tile grid, the sprites, the passes
 
-**The tile grid is built once and drawn three times.** `Level::renderTiles` writes the layer into a
-`std::vector<QuadVertex>` — position and uv in texels, 16 bytes, no colour — whenever `layerDirty` says
-it changed, and hands it to `Renderer::quads` under the pass's colour and offset. No colour in the cache is
-the point: `Level::render` makes three passes over a layer, two shadow samples and the picture, differing
-in nothing but a colour and a translate, so one built array serves all three, and the renderer expands it
-on the way into the stream. Six places set `layerDirty`, covering every way a tile or the picture it is
-cut from can move; a tile id alone would not, since the texture coordinates come from the `TileSet` and a
-skin change moves every tile without moving a single id. The font keeps its strings the same way.
+**The two layers of tiles are finished pictures**, each in a texture out of the engine's pool, the walls' with their
+shadows in it. `Level::bakeTiles` draws them with `BM_BAKE` when a tile has changed (`layerDirty`), the graphics have been
+loaded anew (`Texture::getNumLoads`) or the details setting has moved the shadows. `Level::renderTiles` lays them down
+under the caller's transform, the floor without blending (`BM_REPLACE`) where nothing of the background shows. That fills
+the walls once and not three times and takes a dozen quads for up to 2500 tiles, for a difference of 2 in 255 at most. The
+objects' shadows come before the walls' and not in between, which makes no difference as long as shadows are black. Only
+the editor's palettes are drawn tile by tile.
 
 **A level frame is a few draws, and the passes merge.** `Level::renderObjects` walks the objects of one
 layer and each hands its sprites to `Engine::renderSprite`, which is `Renderer::sprite`; nothing between
-two passes flushes unless the texture or the blend changes, so the tile grid's three passes, the objects
-between them and the particles run together. Measured with the oracle: a night-vision level draws 24
+two passes flushes unless the texture or the blend changes, so the objects' passes and the particles run
+together. Measured with the oracle: a night-vision level draws 24
 calls a frame where it drew 55, the lava level 24 where it drew 86, the level select 28 where it drew 80,
 the options dialog 71 where it drew 209 and the Manager 58 where it drew 253 - a dialog's strings and
 frames now share a draw wherever they share the skin. On a real phone batching is worth six times what
@@ -493,8 +492,8 @@ earns its place for pieces that genuinely tile, whose opposite edge is their own
 
 **Nothing has to be told that a picture moved**, and that is what the whole design rests on: uv is written
 in the picture's own texels everywhere in the tree and turned into the page's by the renderer alone, in
-`UVMap` (`renderer.cpp`) and in `quads3D`, from the `uvOrigin` its `TextureRef` carries. So the tile grid's cache,
-the font's and the lightning's stay valid across a repack and no `layerDirty` is set. A rectangle given back
+`UVMap` (`renderer.cpp`) and in `quads3D`, from the `uvOrigin` its `TextureRef` carries. So the font's cache and
+the lightning's stay valid across a repack. A rectangle given back
 is joined to its neighbours; where a reservation still cannot be met from the pieces, `Engine::update`
 repacks at the top of the next tick — a point where the renderer holds nothing — with `glCopyTexSubImage2D`
 page to page, both ends in GL's own coordinates so nothing is flipped. Without the joining a smoke run

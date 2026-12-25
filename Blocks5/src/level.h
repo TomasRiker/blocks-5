@@ -51,6 +51,7 @@ public:
 	static const int WIDTH = 40;
 	static const int HEIGHT = 25;
 	static const int NUM_LAYERS = 2;
+	enum TileLayer { TL_FLOOR, TL_WALLS };
 
 	Level();
 	~Level();
@@ -63,7 +64,6 @@ public:
 
 	void render();
 	void update();
-	void renderTiles(int layer, const Vec2i& offset, const Vec4f& color);
 	void renderObjects(RenderLayer layer, const Vec2i& offset, const Vec4f& color, bool shadow);
 	void sortObjects();
 	// The offset is not a position: it places the glow relative to the cell
@@ -230,7 +230,6 @@ public:
 	// A shock wave that bends the picture around a point of the field, given
 	// in the level's pixels. Drawing only: nothing in the game reads it.
 	void addShockWave(const Vec2i& center);
-	void invalidate();
 
 	std::string getSkinFilename(uint index);
 	// The shipped default skin's own file, for what is drawn without a level.
@@ -325,13 +324,16 @@ private:
 	Texture* p_hint;
 	Font* p_hintFont;
 	bool hintScroll;
+	// The tiles as finished pictures, see bakeTiles(): a bit for each layer whose
+	// picture is out of date, the textures, and what they were baked from
 	uint layerDirty;
-	// The grid as vertices, one array per layer, rebuilt only when layerDirty
-	// says the layer changed. Layer coordinates and no colour, so the two
-	// shadow samples and the picture are three draws of one array. A full
-	// layer is 1000 tiles, 64 KB; the editor's five palettes are nearly empty.
-	std::vector<QuadVertex> tileVertices[NUM_LAYERS];
-	// Where the tiles leave anything of the background to see, rebuilt as rarely
+	uint tilePictures[NUM_LAYERS];
+	int bakedDetails;
+	uint bakedLoads;
+	// Where in them there is anything to draw, and where the tiles leave anything
+	// of the background to see
+	ScreenRegion floorRegion;
+	ScreenRegion wallRegion;
 	ScreenRegion openRegion;
 	Presets* p_presets;
 	std::vector<Object*> emptyObjectList;
@@ -400,6 +402,9 @@ private:
 	static bool thunderstormSoundOn;
 
 	Vec2i getShake() const;
+	void bakeTiles();
+	void drawTiles(int layer) const;
+	void renderTiles(int layer);
 	void renderBackground(const Vec2i& offset);
 	void renderNightVision(const Vec2i& offset, float fraction);
 	void renderDistortion(const Vec2i& offset, float fraction);

@@ -36,7 +36,8 @@ namespace
 		{GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA}, // BM_BAKE
 		{GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA},       // BM_PREMULTIPLIED
 		{GL_ZERO, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE_MINUS_SRC_ALPHA},     // BM_ERASE
-		{GL_SRC_ALPHA, GL_ZERO, GL_ONE, GL_ZERO}                                // BM_OVER_BLACK
+		{GL_SRC_ALPHA, GL_ZERO, GL_ONE, GL_ZERO},                               // BM_OVER_BLACK
+		{GL_ONE, GL_ZERO, GL_ONE, GL_ZERO}                                      // BM_REPLACE
 	};
 
 	// No #version, as in upscaler.cpp: 110 on the desktop, 100 in the browser,
@@ -566,7 +567,8 @@ void Renderer::applyBlendMode(BlendMode blend)
 	// The enable is this file's state as much as the function is: a
 	// DirectGL bracket that switched it off - the present does - drops the
 	// record, and the next flush puts both back.
-	if(!glBlendKnown) glEnable(GL_BLEND);
+	if(blend == BM_REPLACE) glDisable(GL_BLEND);
+	else glEnable(GL_BLEND);
 	applyBlend(blend);
 	glBlend = blend;
 	glBlendKnown = true;
@@ -1086,8 +1088,7 @@ void Renderer::nightVision(const TextureRef& copy, const TextureRef& grain, cons
 	bindReal(copy.id);
 
 	// It replaces what is there, the alpha included.
-	glDisable(GL_BLEND);
-	glBlendKnown = false;
+	applyBlendMode(BM_REPLACE);
 	drawOwnQuad(vertices);
 }
 
@@ -1669,7 +1670,7 @@ void Renderer::checkRecord()
 	glGetIntegerv(GL_BLEND_DST_ALPHA, &blend[3]);
 	for(int i = 0; i < 4; i++)
 		if(static_cast<GLenum>(blend[i]) != BLEND_FACTORS[s.blend][i]) { wrong += " blend"; break; }
-	if(!glIsEnabled(GL_BLEND)) wrong += " blend-enable";
+	if((glIsEnabled(GL_BLEND) != 0) == (s.blend == BM_REPLACE)) wrong += " blend-enable";
 	glGetIntegerv(GL_CURRENT_PROGRAM, &value);
 	if(static_cast<uint>(value) != program) wrong += " program";
 	glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &value);
