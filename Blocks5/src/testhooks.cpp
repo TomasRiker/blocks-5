@@ -405,7 +405,8 @@ namespace
 		// The track playing, or null: its file, whether it is the menu's, its
 		// fade and the gain OpenAL has for it, which is the fade times the
 		// player's volume for that kind of music. Four decimals, since a
-		// fade's steps are a few hundredths.
+		// fade's steps are a few hundredths. And how far it has been read, in
+		// samples.
 		const StreamedSound* p_music = engine.getCurrentMusic();
 		out += ",\"music\":";
 		if(p_music)
@@ -415,7 +416,8 @@ namespace
 			appendEscaped(out, p_music->getFilename());
 			out += "\",\"menu\":";
 			out += p_music->isMenuMusic() ? "true" : "false";
-			sprintf(buffer, ",\"volume\":%.4f,\"gain\":%.4f}", p_music->getVolume(), p_music->getGain());
+			sprintf(buffer, ",\"volume\":%.4f,\"gain\":%.4f,\"position\":%u}",
+					p_music->getVolume(), p_music->getGain(), p_music->tellStream());
 			out += buffer;
 		}
 		else out += "null";

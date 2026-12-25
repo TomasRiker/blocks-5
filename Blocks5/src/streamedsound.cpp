@@ -259,6 +259,10 @@ bool StreamedSound::update()
 // in the browser there are no threads, and update() does it every logic tick.
 void StreamedSound::pumpBuffers()
 {
+	// With its output gone, OpenAL counts every buffer as played at once, and
+	// the music would run on ten times as fast with nobody to hear it.
+	if(!Engine::inst().isOutputConnected()) return;
+
 	// any buffers finished?
 	int n = 0;
 	alGetSourcei(sourceID, AL_BUFFERS_PROCESSED, &n);

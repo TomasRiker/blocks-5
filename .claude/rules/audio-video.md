@@ -18,6 +18,15 @@ on without a context (`Engine::hasSound`), and as nobody may call OpenAL without
 then, and here it is every time. `-nosound` (`?nosound=1`) is the same start by choice, and
 `LinuxBuild/test/nosound.sh` the check (`testing.md`).
 
+**The output can go away while the game runs, too**: a headset is unplugged, or a screen with the speakers in it
+is switched off. OpenAL Soft stops every source then, and a source started again stops at once, until the device
+is moved to another output, which `Engine::recoverOutput` asks for once a second. Nobody is told when there is
+one: a looping `SoundInstance` knows what its owner last asked for (`state`) and starts its source again itself,
+and `StreamedSound::pumpBuffers` starts any it finds stopped. So **a looping instance is deleted only once its
+owner has stopped it**, never because its source has, since the owners keep the pointer in a static. The game
+does not follow the system's default output where that changes while the old one is still there.
+`LinuxBuild/test/lostsound.sh` is the check.
+
 **Video recording** writes H.264 Baseline video and MP3 audio into an MP4, with no DLL involved:
 `libs/minih264` encodes video, `libs/shine` audio, `libs/minimp4` writes the container, all vendored source.
 Windows has decoded that combination natively since Windows 7 — container and H.264 since 7, the MP3 decoder
