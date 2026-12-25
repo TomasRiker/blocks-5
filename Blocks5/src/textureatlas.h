@@ -10,7 +10,7 @@ class Texture;
 // Without pages most draw calls are texture changes (measured: 18 of a level
 // frame's 24), so fewer GL textures means fewer draws. A picture that never
 // samples outside its own edges can live inside a bigger one unnoticed: uv is
-// written in the picture's own texels, and Renderer::pushQuad turns those into
+// written in the picture's own texels, and the renderer turns those into
 // the page's with the texel scale and origin its TextureRef carries.
 //
 // That is why the wrap mode is declared at the request: GL_REPEAT wraps at the

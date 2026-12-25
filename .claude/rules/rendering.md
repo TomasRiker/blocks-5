@@ -466,8 +466,8 @@ in and a bleed it never suffered. Which is also why the three modes do not colla
 earns its place for pieces that genuinely tile, whose opposite edge is their own art.
 
 **Nothing has to be told that a picture moved**, and that is what the whole design rests on: uv is written
-in the picture's own texels everywhere in the tree and turned into the page's in `Renderer::pushQuad`, the
-one line every quad passes through, from the `uvOrigin` its `TextureRef` carries. So the tile grid's cache,
+in the picture's own texels everywhere in the tree and turned into the page's by the renderer alone, in
+`UVMap` (`renderer.cpp`) and in `quads3D`, from the `uvOrigin` its `TextureRef` carries. So the tile grid's cache,
 the font's and the lightning's stay valid across a repack and no `layerDirty` is set. A rectangle given back
 is joined to its neighbours; where a reservation still cannot be met from the pieces, `Engine::update`
 repacks at the top of the next tick — a point where the renderer holds nothing — with `glCopyTexSubImage2D`
@@ -483,7 +483,7 @@ bare `TextureRef` from it, dropping the flag that says that ref's negative y wra
 a page is one texture holding thirty pictures, so a quad can run a long way outside its own without ever
 leaving the page. That is what `TextureRef::uvExtent` is for, and written the page-relative way the check
 was green while a credits star sampled row 752 of a 720-tall `sprites.png` — the bug ROADMAP 60 records,
-which shipped. It runs on `Renderer::quads3D` as well as on `pushQuad`, because that star field is drawn
+which shipped. It runs on `Renderer::quads3D` as well as on `queueQuads`, because that star field is drawn
 by the 3D path and the check covered only the 2D one. Proved by injection: with the old `random(0, 23)`
 put back, the `credits` scene reports `a quad samples texel 192.0, 752.0 of a picture 256 x 720`.
 

@@ -9,7 +9,7 @@
 // an equality test two compares.
 
 // A GL texture and how its texels map onto uv. Callers write uv in their own
-// picture's texels; Renderer::pushQuad multiplies by texelScale and adds
+// picture's texels; the renderer multiplies by texelScale and adds
 // uvOrigin, in float. An id of 0 is no texture at all (a default ref, or one
 // whose texture was deleted), not a stand-in: flat geometry samples the
 // renderer's built-in block and disc, which sit in an atlas page and carry its
