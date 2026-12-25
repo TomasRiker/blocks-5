@@ -53,8 +53,8 @@ is two things, the texture and the blend mode (`renderstate.h`), because those a
 quad to quad — where a scope begins or ends, where the stream is full, where the frame ends, and where
 something raw needs the screen in order. The test hook reports every one of those by reason
 (`batch.byReason`), which is the instrument every later tuning decision is made with. One GL 2.0 program
-draws everything but the night vision: `texture2D * colour`, the colour clamped to 0..1 in the vertex stage on
-every platform, and no `discard`.
+draws everything but the weather and the night vision: `texture2D * colour`, the colour clamped to 0..1 in the
+vertex stage on every platform, and no `discard`.
 
 **Flat geometry is textured too.** The renderer owns a 32x32 texture with a white block and a soft disc.
 A rectangle, a line, a keycap frame or a beam samples the centre of a texel inside the block — the centre,
@@ -81,7 +81,7 @@ them and never overlap. `Engine::borrowFrameCopy` copies such rectangles, `Rende
 draw them, and a `RecordScope` adds up the boxes for whoever cannot know beforehand where it draws. Three use it: the
 lava's two layers, the copy `Distortion` reads, and the GUI, which is drawn onto a wiped part of the frame, copied off
 it and laid over the game at its opacity, and in a level is no more than the Menu button. Level 28, with lava, rain and
-a dim light, fills 3.2 million pixels a frame this way, and 5.9 million if each of them takes the whole screen.
+a dim light, fills 2.3 million pixels a frame this way, and 5 million if each of them takes the whole screen.
 
 **The frame is not cleared for a game state, which draws over all of it**: natively the last picture and the GUI are
 still in it. A skin's background may be transparent, and `BM_OVER_BLACK` keeps them from showing through. A test-hooks
@@ -118,14 +118,13 @@ degrees every caller but `CF_Zoom` asks for, its cotangent is exactly 1 either w
 `m[10]` and `m[14]`, can differ; at `CF_Zoom`'s narrower angles `m[0]` and `m[5]`, which put a corner on
 the screen, can differ in their last bit or two as well. The four 3D crossfades and the credits' stars hand
 `Renderer::quads3D` a matrix built that way with the projection in it, and the rain, the snow and the
-clouds hand `scrolledQuad` a texture matrix built from the picture's texel scale, which is applied to
-the corners' uv in the order the fixed-function vertex stage summed it.
+clouds hand `Renderer::weather` one for each layer, built from the picture's texel scale.
 
 **`quads3D` takes one matrix per call, so what differs per piece decides the draw count.** A crossfade's
 geometry moves under one matrix and is one call. The credits' four hundred stars each have a model
 transform of their own, which made them four hundred calls of one quad — so `GS_Credits::renderStars`
-puts the four corners through that transform itself (`Mat4::transformPoint3D`, the 3D twin of the texture
-matrix's `transformPoint2D`) and hands the lot over under `projection * view`: 403 draw calls a frame to
+puts the four corners through that transform itself (`Mat4::transformPoint3D`) and hands the lot over
+under `projection * view`: 403 draw calls a frame to
 4, the median render 3.39 ms to 2.44 under llvmpipe, and a floor rather than the figure, since a software
 rasterizer pays for fill where a driver and a phone pay per call. It is the same bake the renderer does
 to every 2D quad, one level up. Anything else that grows a per-piece matrix belongs here too; what it
@@ -316,8 +315,14 @@ framebuffer. `captureOldImage()` calls `bindFrameBuffer()` first and runs before
 after the ticks that started the transition, so the FBO still holds the last frame shown, which is exactly
 the screen being faded out.
 
-**The night vision is one draw over a copy of the frame** (`Level::renderNightVision`), by the one other program
-the renderer has (`Renderer::nightVision`). The frame's alpha is its light field: wiped, then every light adds
+**The weather is one draw, and a light without a colour goes into it** (`Renderer::weather`). `Level::render` and
+the menu hand over a list of layers, as many for each effect as the details setting allows, and the program adds
+them up where blending would go over the screen once for each. There are nine such programs, for one to three
+effects of one to three layers. A light with a colour is still a quad under `BM_MULTIPLY`, as every light is where
+there is no weather.
+
+**The night vision is one draw over a copy of the frame** (`Level::renderNightVision`), by a program of its own
+(`Renderer::nightVision`). The frame's alpha is its light field: wiped, then every light adds
 to it, and what glints (`RL_SPARKLE`) is drawn into the picture and the field alike, so that it is seen by its
 own light. The program reads both from the copy and writes the brightness as a shade of green, darkened by the
 field and under two layers of noise. Blends could do that too, all but the brightness, because a blend keeps the
@@ -342,7 +347,7 @@ pixel's centre on its texel's, so a cell drawn without a bend leaves the picture
 is read stays on the part of the field that is on the screen, since the shake uncovers the background beside the
 field and the copy holds nothing beyond the screen. All of it is drawn after the light and the night vision and
 before `RL_OVERLAY`, the panel and the GUI, so none of those bends. The quads blend by the copy's alpha as well,
-which is 1 there: everything opaque drawn under `BM_NORMAL` or `BM_MULTIPLY` leaves it so.
+which is 1 there: everything opaque drawn under `BM_NORMAL` or `BM_MULTIPLY` leaves it so, and so does the weather.
 
 **A scrolling texture offset is reduced to one period, and that is a phone bug.** `scrollOffset`
 (`util.h`) reduces all five scrollers — the menu's title clouds, the level's rain, snow and clouds, and
@@ -373,7 +378,7 @@ again at every level, so the float costs nothing a player can reach — this is 
 here would buy only a tidier number in a probe.
 
 **The lava is the one whose period is not the texture**, and getting it wrong is a jump of half a tile.
-Its four cousins scroll through the matrix they hand `scrolledQuad`; `Lava::onRender` writes the texels
+Its four cousins scroll through the matrix they hand `Renderer::weather`; `Lava::onRender` writes the texels
 into its quad's uv itself, from the tile's place in the level, on a 128x128 texture `Lava::bake` makes at
 skin load out of the sprite sheet's two 16x16 lava pictures, and `Renderer::tiledQuad` cuts the quad at
 the texture's edges so that every piece samples one copy — a period of 128, and a uv rebased per piece,

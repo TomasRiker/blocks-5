@@ -828,9 +828,10 @@ void Level::render()
 	if(inEditor && !inCat && !inPreview) renderObjects(RL_EDITOR, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
 
 	// The weather: layers of one picture each, scrolling on top of the
-	// picture's own scale through a texture matrix of their own, which the
-	// renderer applies to the corners in GL's own arithmetic.
-	const Vec2f screen[4] = {Vec2f(0.0f, 0.0f), Vec2f(640.0f, 0.0f), Vec2f(640.0f, 480.0f), Vec2f(0.0f, 480.0f)};
+	// picture's own scale through a matrix of their own, more of them at higher
+	// details. All of it is one draw.
+	const int numLayers = details + 1;
+	std::vector<Renderer::WeatherLayer> weather;
 
 	// Rain
 	if(!inEditor && raining)
@@ -838,10 +839,9 @@ void Level::render()
 		const TextureRef rain = p_rain->ref();
 
 		int start = 2;
-		int numLayers = 3;
 		float alpha = 0.12f;
-		if(details == 0) start = 1, numLayers = 1, alpha = 0.2f;
-		else if(details == 1) start = 2, numLayers = 2, alpha = 0.16f;
+		if(details == 0) start = 1, alpha = 0.2f;
+		else if(details == 1) alpha = 0.16f;
 
 		for(int i = start; i > start - numLayers; i--)
 		{
@@ -858,7 +858,7 @@ void Level::render()
 			scroll.scale(s[i], s[i], s[i]);
 			scroll.translate(0.0f, -y / s[i], 0.0f);
 			scroll.rotate(angle, 0.0f, 0.0f, 1.0f);
-			renderer.scrolledQuad(rain, scroll, screen, screen, Vec4f(0.8f, 0.8f, 0.8f, alpha));
+			weather.push_back(Renderer::WeatherLayer(rain, scroll, 0.8f, alpha));
 		}
 	}
 
@@ -866,11 +866,7 @@ void Level::render()
 	if(!inEditor && snowing)
 	{
 		const TextureRef snow = p_snow->ref();
-
-		int numLayers = 3;
-		if(details == 0) numLayers = 1;
-		else if(details == 1) numLayers = 2;
-		float alphaFactor = 3.0f / static_cast<float>(numLayers);
+		const float alpha = min(1.0f, 1.95f / static_cast<float>(numLayers));
 
 		for(int i = numLayers - 1; i >= 0; i--)
 		{
@@ -890,7 +886,7 @@ void Level::render()
 			Mat4 scroll = Mat4::scaling(snow.texelScale.x, snow.texelScale.y, 1.0f);
 			scroll.translate(-x, -y, 0.0f);
 			scroll.scale(s[i], s[i], s[i]);
-			renderer.scrolledQuad(snow, scroll, screen, screen, Vec4f(1.0f, 1.0f, 1.0f, 0.65f * alphaFactor));
+			weather.push_back(Renderer::WeatherLayer(snow, scroll, 1.0f, alpha));
 		}
 	}
 
@@ -898,10 +894,6 @@ void Level::render()
 	if(!inEditor && cloudy)
 	{
 		const TextureRef clouds = p_clouds->ref();
-
-		int numLayers = 3;
-		if(details == 0) numLayers = 1;
-		else if(details == 1) numLayers = 2;
 
 		for(int i = numLayers - 1; i >= 0; i--)
 		{
@@ -919,14 +911,20 @@ void Level::render()
 			scroll.scale(s[i], s[i] * 2.0f, s[i]);
 			scroll.translate(-x / s[i], 0.0f, 0.0f);
 			scroll.rotate(15.0f + 5.0f * i, 0.0f, 0.0f, 1.0f);
-			const float c = 1.0f - 0.05f * i;
-			const float a = 0.175f - 0.05f * i;
-			renderer.scrolledQuad(clouds, scroll, screen, screen, Vec4f(c, c, c, a));
+			weather.push_back(Renderer::WeatherLayer(clouds, scroll, 1.0f - 0.05f * i, 0.175f - 0.05f * i));
 		}
 	}
 
+	// A light without a colour goes into the weather's draw.
+	const bool lightInWeather = !weather.empty() && lightColor.r == lightColor.g && lightColor.g == lightColor.b;
+	if(!weather.empty())
+	{
+		const Vec2f corners[4] = {Vec2f(-100.0f, -100.0f), Vec2f(740.0f, -100.0f), Vec2f(740.0f, 580.0f), Vec2f(-100.0f, 580.0f)};
+		renderer.weather(weather, numLayers, corners, lightInWeather ? static_cast<float>(lightColor.r) / 255.0f : 1.0f);
+	}
+
 	// Light
-	if(lightColor != Vec3i(255, 255, 255))
+	if(lightColor != Vec3i(255, 255, 255) && !lightInWeather)
 	{
 		renderer.setBlend(BM_MULTIPLY);
 		const Vec3f tint = Vec3f(1.0f / 255.0f) * lightColor;

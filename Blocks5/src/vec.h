@@ -359,20 +359,11 @@ struct Mat4
 		return r;
 	}
 
-	// The first two components of this * (x, y, 0, 1), summed as the
-	// fixed-function vertex stage summed them: a texture coordinate under
-	// a texture matrix.
-	Vec<float, 2> transformPoint2D(const Vec<float, 2>& p) const
-	{
-		return Vec<float, 2>(m[0] * p.x + m[4] * p.y + m[8] * 0.0f + m[12],
-							 m[1] * p.x + m[5] * p.y + m[9] * 0.0f + m[13]);
-	}
-
-	// The first three components of this * (x, y, z, 1), summed the same
-	// way: a corner under a model matrix, baked on the CPU so that many
-	// pieces share one draw. No w: the matrix is built from translate, scale
-	// and rotate alone, whose bottom row is (0, 0, 0, 1); a projection
-	// belongs in the transform the draw carries.
+	// The first three components of this * (x, y, z, 1), summed as the
+	// fixed-function vertex stage summed them: a corner under a model matrix,
+	// baked on the CPU so that many pieces share one draw. No w: the matrix is
+	// built from translate, scale and rotate alone, whose bottom row is
+	// (0, 0, 0, 1); a projection belongs in the transform the draw carries.
 	Vec<float, 3> transformPoint3D(const Vec<float, 3>& p) const
 	{
 		return Vec<float, 3>(m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12],

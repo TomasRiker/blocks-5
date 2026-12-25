@@ -95,8 +95,9 @@ void GS_Menu::onRender()
 	}
 
 	// render the clouds: each layer scrolls on top of the picture's own
-	// scale, a texture matrix of its own
+	// scale, a matrix of its own
 	const TextureRef clouds = p_clouds->ref();
+	std::vector<Renderer::WeatherLayer> layers;
 	const float extraMs = engine.getTickFractionMs();
 	for(int i = 2; i >= 0; i--)
 	{
@@ -113,10 +114,9 @@ void GS_Menu::onRender()
 		scroll.scale(s[i], s[i], s[i]);
 		scroll.translate(-x / s[i], 0.0f, 0.0f);
 		scroll.rotate(15.0f + 5.0f * i, 0.0f, 0.0f, 1.0f);
-		const float c = 1.0f - 0.05f * i;
-		const float a = 0.4f - 0.05f * i;
-		renderer.scrolledQuad(clouds, scroll, screen, screen, Vec4f(c, c, c, a));
+		layers.push_back(Renderer::WeatherLayer(clouds, scroll, 1.0f - 0.05f * i, 0.4f - 0.05f * i));
 	}
+	renderer.weather(layers, 3, screen, 1.0f);
 
 	// render the title level
 	renderer.push();

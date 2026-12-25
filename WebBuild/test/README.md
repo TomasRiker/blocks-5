@@ -117,10 +117,11 @@ browser. A shot of each size lands in `$B5_SHOTS`.
 
     node nographics.js
 
-Opens the page in a browser without WebGL, and twice more in one whose compiler
-refuses a shader of the renderer's, first the night vision's and then the main
-one. Each time the page has to say what is wrong and what may help. Init scripts
-make these browsers, so it is the same build that the other tests drive.
+Opens the page in a browser without WebGL, and three times more in one whose
+compiler refuses a shader of the renderer's: the night vision's, the weather's
+and the main one. Each time the page has to say what is wrong and what may help.
+Init scripts make these browsers, so it is the same build that the other tests
+drive.
 
 ## The logic, to the tick
 

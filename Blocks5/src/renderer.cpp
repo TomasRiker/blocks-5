@@ -5,8 +5,9 @@
 #include "texture.h"
 
 // renderer.cpp - what renderer.h promises. The GL side is small on purpose:
-// one program for everything but the night vision, two buffers, and a flush
-// that applies only what changed. Everything else is arithmetic on the CPU.
+// one program for everything but the weather and the night vision, two buffers,
+// and a flush that applies only what changed. Everything else is arithmetic on
+// the CPU.
 
 namespace
 {
@@ -101,10 +102,87 @@ namespace
 		"    gl_FragColor = vec4(seen * vec3(0.16, 1.0, 0.16), 1.0);\n"
 		"}\n";
 
-	uint compileStage(GLenum type, const char* p_source, const char* p_what, std::string* p_log)
+	// The weather's shaders, for one to three effects (rain, snow, clouds) of one
+	// to three layers. They add the layers up from the top one down, open being
+	// how much of what is below still shows. Rain and clouds under a dim light
+	// take an Intel HD Graphics (GL 2.1) 2.5 ms this way, and 4.8 with a blended
+	// pass for each layer. The light is in it too as long as it has no colour,
+	// because a blend dims red, green and blue alike.
+	//
+	// The text holds just the layers there are, since that chip works out most of
+	// what an if on a uniform leaves out. It has no functions either: the driver
+	// (8.15.10.2900) crashes while compiling a vertex shader in which one reads a
+	// uniform array by its parameter.
+	//
+	// a_uv is the place in the caller's coordinates, and a shade is a layer's
+	// brightness and alpha.
+	void writeWeatherShaders(int effects, int layersPerEffect, std::string* p_vertexSource, std::string* p_fragmentSource)
+	{
+		const int layers = effects * layersPerEffect;
+		std::string pictures, matrices, shades, varyings, places, sum;
+		char text[512];
+		for(int i = 0; i < effects; i++)
+		{
+			sprintf(text, "uniform sampler2D u_picture%d;\n", i);
+			pictures += text;
+		}
+		for(int i = 0; i < layers; i++)
+		{
+			sprintf(text, "uniform mat4 u_scroll%d;\n", i);
+			matrices += text;
+			sprintf(text, "uniform vec2 u_shade%d;\n", i);
+			shades += text;
+		}
+		for(int i = 0; i < layers; i += 2)
+		{
+			// two layers' places in one varying
+			sprintf(text, "varying vec4 v_uv%d;\n", i / 2);
+			varyings += text;
+			sprintf(text, "    v_uv%d = vec4((u_scroll%d * place).xy, (u_scroll%d * place).xy);\n",
+					i / 2, i, min(i + 1, layers - 1));
+			places += text;
+		}
+		for(int i = layers - 1; i >= 0; i--)
+		{
+			sprintf(text,
+					"    texel = texture2D(u_picture%d, v_uv%d.%s);\n"
+					"    weight = texel.a * u_shade%d.y * open;\n"
+					"    sum += texel.rgb * (weight * u_shade%d.x);\n"
+					"    open -= weight;\n",
+					i / layersPerEffect, i / 2, i % 2 ? "zw" : "xy", i, i);
+			sum += text;
+		}
+		*p_vertexSource = "attribute vec4 a_position;\n"
+						  "attribute vec2 a_uv;\n"
+						  "uniform mat4 u_projection;\n" + matrices + varyings +
+						  "void main()\n"
+						  "{\n"
+						  "    gl_Position = u_projection * a_position;\n"
+						  "    vec4 place = vec4(a_uv, 0.0, 1.0);\n" + places +
+						  "}\n";
+		*p_fragmentSource = "#ifdef GL_ES\n"
+							"#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
+							"precision highp float;\n"
+							"#else\n"
+							"precision mediump float;\n"
+							"#endif\n"
+							"#endif\n"
+							"uniform float u_light;\n" + pictures + shades + varyings +
+							"void main()\n"
+							"{\n"
+							"    vec3 sum = vec3(0.0);\n"
+							"    float open = 1.0;\n"
+							"    float weight;\n"
+							"    vec4 texel;\n" + sum +
+							"    gl_FragColor = vec4(sum, 1.0 - open * u_light);\n"
+							"}\n";
+	}
+
+	uint compileStage(GLenum type, const std::string& source, const char* p_what, std::string* p_log)
 	{
 		const uint shader = glExtCreateShader(type);
 		if(!shader) return 0;
+		const char* p_source = source.c_str();
 		glExtShaderSource(shader, 1, &p_source, 0);
 		glExtCompileShader(shader);
 		GLint ok = 0;
@@ -120,13 +198,13 @@ namespace
 		return shader;
 	}
 
-	// 0 with the driver's message in *p_log where it will not be built. Every
-	// program has the one vertex shader.
-	uint buildProgram(const char* p_fragmentSource, std::string* p_log)
+	// The game needs all of its programs and gives up where one will not be built.
+	uint buildProgram(const char* p_whose, const std::string& vertexSource, const std::string& fragmentSource)
 	{
+		std::string log;
 		uint program = 0;
-		const uint vs = compileStage(GL_VERTEX_SHADER, p_vertexShader, "vertex", p_log);
-		const uint fs = vs ? compileStage(GL_FRAGMENT_SHADER, p_fragmentSource, "fragment", p_log) : 0;
+		const uint vs = compileStage(GL_VERTEX_SHADER, vertexSource, "vertex", &log);
+		const uint fs = vs ? compileStage(GL_FRAGMENT_SHADER, fragmentSource, "fragment", &log) : 0;
 		if(vs && fs)
 		{
 			program = glExtCreateProgram();
@@ -142,13 +220,21 @@ namespace
 			{
 				char info[1024] = "";
 				glExtGetProgramInfoLog(program, sizeof(info) - 1, 0, info);
-				*p_log = std::string("program: ") + info;
+				log = std::string("program: ") + info;
 				glExtDeleteProgram(program);
 				program = 0;
 			}
 		}
 		if(vs) glExtDeleteShader(vs);
 		if(fs) glExtDeleteShader(fs);
+		if(!program)
+		{
+			const char* p_version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+			const char* p_renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+			graphicsError(std::string(p_whose) + " shader program could not be built (" + log + ").\n\n"
+						  "OpenGL reports version \"" + std::string(p_version ? p_version : "?") +
+						  "\" on \"" + std::string(p_renderer ? p_renderer : "?") + "\".");
+		}
 		return program;
 	}
 
@@ -258,6 +344,7 @@ Renderer::Renderer()
 	scissorPosition = scissorSize = Vec2i(0, 0);
 	targetSize = Vec2i(0, 0);
 	program = nightProgram = vertexBuffer = indexBuffer = 0;
+	memset(weatherPrograms, 0, sizeof(weatherPrograms));
 	p_builtIn = 0;
 	uniformProjection = uniformTexture = uniformNightProjection = -1;
 	glKnown = false;
@@ -302,20 +389,12 @@ void Renderer::init()
 					  "version have.");
 	}
 
-	// The programs, one for the night vision and one for everything else.
-	// The game needs both.
-	std::string log;
-	program = buildProgram(p_fragmentShader, &log);
-	nightProgram = program ? buildProgram(p_nightFragmentShader, &log) : 0;
-	if(!nightProgram)
-	{
-		const char* p_version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
-		const char* p_renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
-		graphicsError(std::string(program ? "The night vision's" : "The renderer's") +
-					  " shader program could not be built (" + log + ").\n\n"
-					  "OpenGL reports version \"" + std::string(p_version ? p_version : "?") +
-					  "\" on \"" + std::string(p_renderer ? p_renderer : "?") + "\".");
-	}
+	// The programs: nine for the weather, one for the night vision and one for
+	// everything else. All are built here, so that a driver that refuses one says
+	// so at the start and not in the middle of a game. The weather's take an old
+	// one a third of a second.
+	program = buildProgram("The renderer's", p_vertexShader, p_fragmentShader);
+	nightProgram = buildProgram("The night vision's", p_vertexShader, p_nightFragmentShader);
 	uniformProjection = glExtGetUniformLocation(program, "u_projection");
 	uniformTexture = glExtGetUniformLocation(program, "u_texture");
 	uniformNightProjection = glExtGetUniformLocation(nightProgram, "u_projection");
@@ -328,6 +407,10 @@ void Renderer::init()
 	glExtUseProgram(nightProgram);
 	glExtUniform1i(glExtGetUniformLocation(nightProgram, "u_texture"), 0);
 	glExtUniform1i(glExtGetUniformLocation(nightProgram, "u_grain"), 1);
+	for(int effects = 1; effects <= MAX_EFFECTS; effects++)
+	{
+		for(int layers = 1; layers <= MAX_LAYERS; layers++) initWeatherProgram(effects, layers);
+	}
 	glExtUseProgram(0);
 
 	// The buffers. The index buffer is built once: 0 1 2, 0 2 3 a quad, split
@@ -762,15 +845,6 @@ void Renderer::quad(const RenderState& s, const Vec2f* p_corners, const Vec2f* p
 	submit(s, x, y, u, v, p_colors);
 }
 
-void Renderer::scrolledQuad(const TextureRef& texture, const Mat4& textureMatrix, const Vec2f* p_corners, const Vec2f* p_uvs, const Vec4f& color)
-{
-	Vec2f uvs[4];
-	for(int i = 0; i < 4; i++) uvs[i] = textureMatrix.transformPoint2D(p_uvs[i]);
-	// A scale of one and no origin: the matrix has already done both.
-	quad(RenderState(TextureRef(texture.id, Vec2f(1.0f, 1.0f), Vec2f(0.0f, 0.0f), texture.tiles), current.blend),
-		 p_corners, uvs, color);
-}
-
 namespace
 {
 	// The value at (u, v) of a quad's four corners, in the order every quad in
@@ -1013,16 +1087,68 @@ void Renderer::nightVision(const TextureRef& copy, const TextureRef& grain, cons
 
 	// It replaces what is there, the alpha included.
 	glDisable(GL_BLEND);
-	glExtBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STREAM_DRAW);
-	pointAttributes2D();
-	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
-	counters.draws++;
-	counters.drawsByReason[FR_EXPLICIT]++;
-	counters.quads++;
-
-	bindReal(current.texture.id);
-	glKnown = false;
 	glBlendKnown = false;
+	drawOwnQuad(vertices);
+}
+
+void Renderer::initWeatherProgram(int effects, int layersPerEffect)
+{
+	WeatherProgram& shader = weatherPrograms[effects - 1][layersPerEffect - 1];
+	std::string vertexSource, fragmentSource;
+	writeWeatherShaders(effects, layersPerEffect, &vertexSource, &fragmentSource);
+	shader.id = buildProgram("The weather's", vertexSource, fragmentSource);
+	shader.uniformProjection = glExtGetUniformLocation(shader.id, "u_projection");
+	shader.uniformLight = glExtGetUniformLocation(shader.id, "u_light");
+	char name[32];
+	for(int i = 0; i < effects * layersPerEffect; i++)
+	{
+		sprintf(name, "u_scroll%d", i);
+		shader.uniformScroll[i] = glExtGetUniformLocation(shader.id, name);
+		sprintf(name, "u_shade%d", i);
+		shader.uniformShade[i] = glExtGetUniformLocation(shader.id, name);
+	}
+	glExtUseProgram(shader.id);
+	for(int i = 0; i < effects; i++)
+	{
+		sprintf(name, "u_picture%d", i);
+		glExtUniform1i(glExtGetUniformLocation(shader.id, name), i);
+	}
+}
+
+void Renderer::weather(const std::vector<WeatherLayer>& layers, int layersPerEffect, const Vec2f* p_corners, float light)
+{
+	const int effects = static_cast<int>(layers.size()) / layersPerEffect;
+	if(!effects) return;
+
+	// One draw of its own, as in quads3D().
+	flush(FR_EXPLICIT);
+	applyRareState();
+	const WeatherProgram& shader = weatherPrograms[effects - 1][layersPerEffect - 1];
+	useProgram(shader.id);
+	glExtUniformMatrix4fv(shader.uniformProjection, 1, GL_FALSE, projection.m);
+	glExtUniform1f(shader.uniformLight, light);
+	for(size_t i = 0; i < layers.size(); i++)
+	{
+		glExtUniformMatrix4fv(shader.uniformScroll[i], 1, GL_FALSE, layers[i].scroll.m);
+		glExtUniform2f(shader.uniformShade[i], layers[i].brightness * light, layers[i].alpha);
+	}
+
+	for(int i = 1; i < effects; i++)
+	{
+		glExtActiveTexture(GL_TEXTURE0 + i);
+		glBindTexture(GL_TEXTURE_2D, layers[i * layersPerEffect].textureID);
+	}
+	glExtActiveTexture(GL_TEXTURE0);
+	bindReal(layers[0].textureID);
+	applyBlendMode(BM_PREMULTIPLIED);
+
+	Vertex vertices[4];
+	for(int i = 0; i < 4; i++)
+	{
+		bakePoint(p_corners[i].x, p_corners[i].y, &vertices[i].position.x, &vertices[i].position.y);
+		vertices[i].uv = p_corners[i];
+	}
+	drawOwnQuad(vertices);
 }
 
 void Renderer::rect(const Vec2f& min, const Vec2f& max, const Vec4f& color)
@@ -1289,6 +1415,20 @@ void Renderer::useProgram(uint id)
 	glExtEnableVertexAttribArray(0);
 	glExtEnableVertexAttribArray(1);
 	glExtEnableVertexAttribArray(2);
+}
+
+void Renderer::drawOwnQuad(const Vertex* p_vertices)
+{
+	// Under a program of its own, so the next flush has to put the other back.
+	glExtBufferData(GL_ARRAY_BUFFER, 4 * sizeof(Vertex), p_vertices, GL_STREAM_DRAW);
+	pointAttributes2D();
+	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
+	counters.draws++;
+	counters.drawsByReason[FR_EXPLICIT]++;
+	counters.quads++;
+
+	bindReal(current.texture.id);
+	glKnown = false;
 }
 
 void Renderer::applyState()
