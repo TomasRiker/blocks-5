@@ -70,7 +70,30 @@ const float SHOCK_WAVE_RADIUS = 120.0f;
 const float SHOCK_WAVE_STRENGTH = 14.0f;
 const float SHOCK_WAVE_WIDTH = 28.0f;
 
-Level::Level() : lavaRegion(ScreenRegion::RC_DRAWN), panelGaps(ScreenRegion::RC_DRAWN), openRegion(ScreenRegion::RC_DRAWN)
+// The shadows of the walls and of the objects fall a little to the right and
+// down. Two, each half as dark, have a softer edge than the one at low details.
+struct Shadow
+{
+	Shadow(const Vec2i& offset, float alpha) : offset(offset), color(0.0f, 0.0f, 0.0f, alpha) {}
+
+	Vec2i offset;
+	Vec4f color;
+};
+
+static std::vector<Shadow> getShadows()
+{
+	std::vector<Shadow> shadows;
+	if(Engine::inst().getDetails() == 0) shadows.push_back(Shadow(Vec2i(2, 2), 0.7f));
+	else
+	{
+		shadows.push_back(Shadow(Vec2i(2, 1), 0.35f));
+		shadows.push_back(Shadow(Vec2i(1, 2), 0.35f));
+	}
+	return shadows;
+}
+
+Level::Level() : lavaRegion(ScreenRegion::RC_DRAWN), panelGaps(ScreenRegion::RC_DRAWN), floorRegion(ScreenRegion::RC_DRAWN),
+				 wallRegion(ScreenRegion::RC_DRAWN), openRegion(ScreenRegion::RC_DRAWN)
 {
 	tickedAt = ~0u;
 	heldFraction = 0.0f;
@@ -98,6 +121,10 @@ Level::Level() : lavaRegion(ScreenRegion::RC_DRAWN), panelGaps(ScreenRegion::RC_
 	lightCoverDrawn = false;
 
 	p_tileSet = 0;
+	layerDirty = ~0;
+	for(int i = 0; i < NUM_LAYERS; i++) tilePictures[i] = 0;
+	bakedDetails = 0;
+	bakedLoads = 0;
 	p_sprites = 0;
 	p_lava[0] = p_lava[1] = p_lava[2] = 0;
 	secondLavaBake = false;
@@ -165,9 +192,11 @@ void Level::clear()
 	// delete the tiles
 	delete[] p_tiles;
 	p_tiles = 0;
-	// The layer arrays need no GL call to release and no context to be current
-	// while they go.
-	for(int i = 0; i < NUM_LAYERS; i++) tileVertices[i].clear();
+	for(int i = 0; i < NUM_LAYERS; i++)
+	{
+		Engine::inst().releaseOffscreenTexture(tilePictures[i]);
+		tilePictures[i] = 0;
+	}
 
 	delete[] p_aiFlags;
 	p_aiFlags = 0;
@@ -721,6 +750,9 @@ void Level::render()
 		}
 	}
 
+	// The editor's palettes have too few tiles to be worth a texture for each.
+	if(!inCat) bakeTiles();
+
 	const Vec2i offset = getShake();
 	if(!inCat && !inMenu) renderBackground(offset);
 
@@ -730,8 +762,8 @@ void Level::render()
 	// sort the objects
 	sortObjects();
 
-	// render the background
-	renderTiles(0, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
+	// render the floor
+	renderTiles(TL_FLOOR);
 
 	// The lava goes through a texture of the frame's size: drawn there, its
 	// outline punched out wherever the edge sprites have any alpha at all,
@@ -772,21 +804,12 @@ void Level::render()
 	// render the rain particle system
 	p_rainParticleSystem->render(fraction);
 
-	// render the shadows
-	Vec2i samples[] = {Vec2i(2, 1), Vec2i(1, 2), Vec2i(2, 2)};
-	int start = 0;
-	int numSamples = 2;
-	int details = engine.getDetails();
-	if(details == 0) start = 2, numSamples = 1;
-	Vec4f shadowColor(0.0f, 0.0f, 0.0f, 0.7f / numSamples);
-	for(int i = 0; i < numSamples; i++)
-	{
-		renderTiles(1, samples[start + i], shadowColor);
-		renderObjects(RL_MAIN, samples[start + i], shadowColor, true);
-	}
+	// render the objects' shadows
+	const std::vector<Shadow> shadows = getShadows();
+	for(uint i = 0; i < shadows.size(); i++) renderObjects(RL_MAIN, shadows[i].offset, shadows[i].color, true);
 
-	// render the middle ground
-	renderTiles(1, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
+	// render the walls, which bring their shadows, and the middle ground
+	renderTiles(TL_WALLS);
 	p_backGasParticleSystem->render(fraction);
 	p_backParticleSystem->render(fraction);
 	renderObjects(RL_MAIN, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
@@ -817,6 +840,7 @@ void Level::render()
 	// The weather: layers of one picture each, scrolling on top of the
 	// picture's own scale through a matrix of their own, more of them at higher
 	// details. All of it is one draw.
+	const int details = engine.getDetails();
 	const int numLayers = details + 1;
 	std::vector<Renderer::WeatherLayer> weather;
 
@@ -1215,51 +1239,107 @@ void Level::update()
 	Engine::inst().sceneTick = static_cast<uint>(time);
 }
 
-void Level::renderTiles(int layer,
-						const Vec2i& offset,
-						const Vec4f& color)
+// Both layers of tiles as finished pictures, the walls' with their shadows in it.
+// Tile by tile they would fill most of the level up to four times in every frame,
+// and filling is what an old graphics chip is short of. The pictures stay until a
+// tile changes, the graphics are loaded anew or the details move the shadows.
+void Level::bakeTiles()
 {
-	// Before the matrix is pushed, so that nothing has to be popped again.
-	// There is no tile set only where not even the default skin's would load;
-	// loadSkin() has toasted the skin the level asked for if it was another
-	// one, and the log has the rest.
-	if(!isValidLayer(layer) || !p_tileSet) return;
-
+	Engine& engine = Engine::inst();
 	Renderer& renderer = Renderer::inst();
-	renderer.push();
-	renderer.translate(static_cast<float>(offset.x), static_cast<float>(offset.y));
+	if(bakedDetails != engine.getDetails() || bakedLoads != Texture::getNumLoads()) layerDirty = ~0;
+	if(!layerDirty) return;
 
-	std::vector<QuadVertex>& vertices = tileVertices[layer];
-
-	// Built only where layerDirty says the grid changed. load(),
-	// allocateTiles(), setTileAt(), setTileSet(), invalidate() and loadSkin()
-	// set it, which covers every way a tile or the picture it is cut from can
-	// move - a skin change moves every tile without changing a single id.
-	if(layerDirty & (1 << layer))
+	floorRegion.clear();
+	wallRegion.clear();
+	openRegion.clear();
+	for(int i = 0; i < WIDTH * HEIGHT; i++)
 	{
-		// Not reserved: clear() keeps the capacity, so a layer grows to its
-		// size once and never allocates again, and reserving the 64 KB
-		// ceiling would only cost the editor's five nearly empty palettes.
-		vertices.clear();
+		const Vec2i cell(i % WIDTH, i / WIDTH);
+		const Vec2f from = static_cast<Vec2f>(cell * TileSet::TILE_SIZE);
+		const Vec2f to = from + Vec2f(16.0f, 16.0f);
 
-		for(int x = 0; x < WIDTH; x++)
-		{
-			for(int y = 0; y < HEIGHT; y++)
-			{
-				const Vec2i p(x, y);
-				const Vec2f corner(static_cast<float>(p.x * TileSet::TILE_SIZE),
-								   static_cast<float>(p.y * TileSet::TILE_SIZE));
-				p_tileSet->writeTile(getTileAt(layer, p), corner, vertices);
-			}
-		}
+		// There is no tile set only where not even the default skin's would load.
+		// loadSkin() has toasted the skin the level asked for if it was another
+		// one, and the log has the rest.
+		if(!p_tileSet) { openRegion.add(from, to); continue; }
 
-		layerDirty &= ~(1 << layer);
+		const TileSet::TileInfo& floor = p_tileSet->getTileInfo(getTileAt(TL_FLOOR, cell));
+		const TileSet::TileInfo& wall = p_tileSet->getTileInfo(getTileAt(TL_WALLS, cell));
+		if(wall.type != -1) wallRegion.add(from, to + Vec2f(2.0f, 2.0f));	// and its shadow
+		if(wall.opaque) continue;
+		if(floor.type != -1) floorRegion.add(from, to);
+		if(!floor.opaque) openRegion.add(from, to);
 	}
 
-	p_tileSet->drawVertices(vertices.empty() ? 0 : &vertices[0],
-							static_cast<uint>(vertices.size()), color);
+	for(int layer = 0; layer < NUM_LAYERS; layer++)
+	{
+		if(!(layerDirty & (1 << layer))) continue;
+		uint& picture = tilePictures[layer];
+		if(!picture) picture = engine.acquireOffscreenTexture(Vec2i(1024, 512));
+		if(!engine.beginRenderToTexture(picture, engine.getScreenSize()))
+		{
+			engine.releaseOffscreenTexture(picture);
+			picture = 0;
+			continue;
+		}
+		renderer.clear(Vec4f(0.0f));
+		renderer.setBlend(BM_BAKE);
+		drawTiles(layer);
+		renderer.setBlend(BM_NORMAL);
+		engine.endRenderToTexture();
+	}
 
-	renderer.pop();
+	layerDirty = 0;
+	bakedDetails = engine.getDetails();
+	bakedLoads = Texture::getNumLoads();
+}
+
+// A layer tile by tile, the walls on top of their shadows
+void Level::drawTiles(int layer) const
+{
+	if(!p_tileSet) return;
+
+	std::vector<QuadVertex> vertices;
+	for(int i = 0; i < WIDTH * HEIGHT; i++)
+	{
+		const Vec2i cell(i % WIDTH, i / WIDTH);
+		p_tileSet->writeTile(getTileAt(layer, cell), static_cast<Vec2f>(cell * TileSet::TILE_SIZE), vertices);
+	}
+	if(vertices.empty()) return;
+
+	const uint count = static_cast<uint>(vertices.size());
+	if(layer == TL_WALLS)
+	{
+		Renderer& renderer = Renderer::inst();
+		const std::vector<Shadow> shadows = getShadows();
+		for(uint i = 0; i < shadows.size(); i++)
+		{
+			renderer.push();
+			renderer.translate(static_cast<float>(shadows[i].offset.x), static_cast<float>(shadows[i].offset.y));
+			p_tileSet->drawVertices(&vertices[0], count, shadows[i].color);
+			renderer.pop();
+		}
+	}
+	p_tileSet->drawVertices(&vertices[0], count, Vec4f(1.0f));
+}
+
+// A layer's picture, or its tiles where it has none
+void Level::renderTiles(int layer)
+{
+	if(!tilePictures[layer]) { drawTiles(layer); return; }
+
+	// Where nothing of the background shows, the floor is opaque all over or
+	// under an opaque wall.
+	const BlendMode blend = layer == TL_FLOOR && openRegion.getRects().empty() ? BM_REPLACE : BM_PREMULTIPLIED;
+	const RenderState state(Engine::inst().getOffscreenRef(tilePictures[layer]), blend);
+	const ScreenRegion::Rects& rects = (layer == TL_FLOOR ? floorRegion : wallRegion).getRects();
+	for(ScreenRegion::Rects::const_iterator i = rects.begin(); i != rects.end(); ++i)
+	{
+		const Vec2f from = static_cast<Vec2f>(i->from), to = static_cast<Vec2f>(i->to);
+		const Vec2f corners[4] = {from, Vec2f(to.x, from.y), to, Vec2f(from.x, to.y)};
+		Renderer::inst().quad(state, corners, corners, Vec4f(1.0f));
+	}
 }
 
 void Level::renderObjects(RenderLayer layer,
@@ -2608,22 +2688,7 @@ void Level::renderBackground(const Vec2i& offset)
 {
 	// Only where there is any of it to see, since nearly every level has a floor
 	// all over, and filling the screen is what an old graphics chip is short of.
-	if(layerDirty & ((1 << NUM_LAYERS) - 1))
-	{
-		openRegion.clear();
-		for(int i = 0; i < WIDTH * HEIGHT; i++)
-		{
-			const Vec2i cell(i % WIDTH, i / WIDTH);
-			bool hidden = false;
-			for(int layer = 0; p_tileSet && layer < NUM_LAYERS; layer++)
-			{
-				hidden |= p_tileSet->getTileInfo(getTileAt(layer, cell)).opaque;
-			}
-			const Vec2f corner = static_cast<Vec2f>(cell * 16);
-			if(!hidden) openRegion.add(corner, corner + Vec2f(16.0f, 16.0f));
-		}
-	}
-
+	//
 	// The camera shake moves the tiles, but not the picture under them, and
 	// uncovers it at the edges of the screen. The panel stays where it is.
 	ScreenRegion::Rects rects = openRegion.getRects();
@@ -2734,11 +2799,6 @@ void Level::renderDistortion(const Vec2i& offset,
 	}
 
 	distortion.render();
-}
-
-void Level::invalidate()
-{
-	layerDirty = ~0;
 }
 
 void Level::loadSkin(bool forceReload)
