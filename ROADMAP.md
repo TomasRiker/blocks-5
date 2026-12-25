@@ -154,8 +154,7 @@ about one. The file carries its own reasoning - which monitor `SCANLINE_PERIOD`
 imitates, the mask in output pixels, halation averaged in linear light, the
 distortion going through the mouse in `warpToSource`, convergence as three beams
 and not a lens - and its measurements; `upscalers.md` has the sliders and the
-one-shot offer. Left for later: anisotropic curvature, a shadow-mask triad,
-halation as a second pass.
+one-shot offer. Left for later: anisotropic curvature, a shadow-mask triad.
 
 **A VCR rewind when a level restarts** - also done, `CF_Rewind`, chosen over
 `CF_Slices` only while the CRT filter is in effect: on `sharp` the game does not

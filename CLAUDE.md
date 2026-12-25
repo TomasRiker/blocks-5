@@ -134,7 +134,7 @@ coordinate in the tree — the single `glViewport`, the `glScissor` calls, the G
 valid whatever size the window is; only `computePresentRect` changes, and the cursor mapping in
 `getCursorPosition`/`setCursorPosition` is its exact inverse. Video capture and screenshots read
 `GL_COLOR_ATTACHMENT0` at 640x480 and never see the window size. `glextensions.cpp` loads five framebuffer-object
-entry points and twenty-six more for the shaders and the buffers, `glGenFramebuffersEXT` first and the core spelling as fallback; in the
+entry points and twenty-seven more for the shaders and the buffers, `glGenFramebuffersEXT` first and the core spelling as fallback; in the
 browser they are core and the header `#define`s them through.
 
 **Rules every source obeys**, each argued in its rule file:

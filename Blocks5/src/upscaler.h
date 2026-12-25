@@ -22,18 +22,18 @@ struct PresentContext
 	uint vertexBuffer;    // WebGL forbids vertex data from application memory
 };
 
-// A compiled present program. All of them share the vertex shader in
-// upscaler.cpp, and each filter brings its own fragment source. The four
-// uniforms here are the ones SharpFit and the CRT filter both have; the plain
-// program Sharp and Smooth draw through has only decal, and use() skips a
-// location of -1. A filter that needs more fetches them itself.
+// A compiled present program. All of them but the CRT filter's share the vertex
+// shader in upscaler.cpp, and each filter brings its own fragment source. The
+// four uniforms here are what SharpFit has; the other programs have some of
+// them, the plain one Sharp and Smooth draw through only decal, and use() skips
+// a location of -1. A filter that needs more fetches them itself.
 struct PresentProgram
 {
 	PresentProgram();
 
 	// p_name appears in the error message and nowhere else. A second call
 	// deletes the old program first.
-	bool create(const char* p_fragmentSource, const char* p_name);
+	bool create(const char* p_vertexSource, const char* p_fragmentSource, const char* p_name);
 	void destroy();
 
 	// Bind the program and set the four shared uniforms. A filter can then add
@@ -46,6 +46,11 @@ struct PresentProgram
 	// Set a uniform if the shader has it: one with a line commented out may
 	// not.
 	static void setUniform(int location, float value);
+	static void setUniform(int location, const Vec2f& value);
+
+	// The smallest whole-number factor by which the frame fills the
+	// destination rect, per axis.
+	static Vec2f getPrescale(const PresentContext& context);
 
 	uint id;
 	// One line each: Tools/verify.py looks for "Type Name;" and would miss a
@@ -85,6 +90,14 @@ public:
 	// doubles some source pixels and not others.
 	virtual bool wantsIntegerScale() const { return false; }
 
+	// Draw what present() reads besides the frame, into a target of the
+	// filter's own; the window is the target again afterwards. The frame's
+	// texture is bound and its filter set. A step of its own because it comes
+	// before the window is cleared: a phone's GPU draws in tiles, and leaving
+	// a target already begun makes it write the whole of it out and read it
+	// back.
+	virtual void prepare(const PresentContext& context);
+
 	// Put the picture on the screen. Texture filter and the black background
 	// are already set, the texture is bound. The default draws the rect
 	// through program - Sharp and Smooth differ in nothing but the texture
@@ -115,9 +128,10 @@ public:
 	virtual void saveConfig(TiXmlElement* p_config);
 
 protected:
-	// The fragment shader createGL() builds program from. The base class's
-	// hands the texel through as it is; SharpFit and the CRT filter bring
-	// their own.
+	// The two shaders createGL() builds program from. The base class's hand
+	// the texture coordinate and the texel through as they are; SharpFit
+	// brings its own fragment shader, the CRT filter both.
+	virtual const char* getVertexSource() const;
 	virtual const char* getFragmentSource() const;
 
 	PresentProgram program;

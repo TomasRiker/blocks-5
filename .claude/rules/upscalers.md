@@ -10,7 +10,8 @@ paths:
 # The upscale filters
 
 **Four upscale filters, each a class.** `upscaler.h` holds the base — a name, a texture filter, `present()`,
-whether it wants a whole-number scale, whether it distorts the cursor, and its own `loadConfig`/`saveConfig`
+whether it wants a whole-number scale, whether it distorts the cursor, a `prepare()` for what it draws ahead
+of the present, and its own `loadConfig`/`saveConfig`
 — plus `PresentContext` (what the Engine owns and lends out: rect, frame texture, shared vertex buffer) and
 `PresentProgram` (a linked program and the four uniforms *every* present shader has). They live in
 `u_sharp.*`, `u_smooth.*`, `u_sharpfit.*`, `u_crt.*`; `u_all.h` pulls them in and `Engine` owns one of each
@@ -25,9 +26,10 @@ the test hook. `SharpFit` is the default.
 - `Crt` is a CRT monitor: beam profile, scan lines, phosphor mask, halation, barrel distortion, rounded
   corners, vignette.
 
-All four are a `PresentProgram`: one vertex shader (`upscaler.cpp`, the only place it is read), the filter's
+All four are a `PresentProgram`: a vertex shader (`upscaler.cpp`'s, or the CRT filter's own), the filter's
 fragment shader — the base class's pass-through for `Sharp` and `Smooth`, their own for the other two — the
-shared vertex buffer and `PresentProgram`'s four uniforms; `U_Crt` holds its own eleven on top. **No name in
+shared vertex buffer and `PresentProgram`'s four uniforms. `U_Crt` has two programs more, below, and uniforms
+of its own on top. **No name in
 a shader may be a keyword of any later GLSL version**, the layout qualifiers included: a Windows
 driver reserves them in the versionless source too and stops at a variable called `lines`, which every
 compiler here takes. **No filter carries a uniform it
@@ -39,7 +41,14 @@ asks, the menu makes no offer, and the options dialog greys out its radio button
 they stand — no show/hide/reflow loop. The next `config.xml` written names `SharpFit`. `test/nocrt.sh`
 drives all of it, with `B5_BREAK_CRT` for the driver.
 
-**The CRT filter** (`src/u_crt.cpp`). Everything that gives it its character is a `const` at the top of
+**The CRT filter** (`src/u_crt.cpp`) is three programs: the halation, drawn at half size into a texture of its
+own in `prepare()`; the tube; and the tube going dark, the same source with `TURN_OFF` defined, so that a
+running game pays nothing for the effect it quits with. `prepare()` comes before the window is cleared, or a
+phone's tiled GPU would write the window out and read it back for it. The tube is written for the slowest
+chip the game runs on: whatever is the same all over the picture is worked out in `U_Crt::present` and
+handed over as a uniform, and nothing at a pixel calls `pow()`, `exp()` or `sin()`.
+
+Everything that gives it its character is a `const` in
 that file, meant to be edited, and that file carries the reasoning and the measurements for all of it:
 which monitor it imitates (`SCANLINE_PERIOD` — a VGA set at 1.0, the 240p console look at the shipped
 2.0), why the mask sits in output and not source pixels, what `getOverscan()` is the sum of and why it

@@ -5,10 +5,10 @@
 
 /*** "CRT monitor" - a screen from the nineties ***/
 
-// Everything that gives this filter its character is a const at the top of the
-// shader in u_crt.cpp, meant to be edited; the sliders here are the ones that
-// are matters of taste rather than tuning. Six reach the shader, and the
-// seventh is how long restarting a level rewinds the tape (CF_Rewind).
+// Everything that gives this filter its character is a const at the top of
+// u_crt.cpp, meant to be edited; the sliders here are the ones that are matters
+// of taste rather than tuning. Six shape the picture, and the seventh is how
+// long restarting a level rewinds the tape (CF_Rewind).
 //
 // The barrel distortion goes through the mouse as well: warpToSource() is the
 // shader's formula once more in C++, warpToOutput() its inverse, and
@@ -25,9 +25,13 @@ public:
 	// only softer. Both need GL_LINEAR for it.
 	GLint getTextureFilter() const { return GL_LINEAR; }
 
-	// The base class's program plus the locations of the uniforms below.
+	// Three programs: the tube, the tube going dark, and the halation, with
+	// the texture that one draws into.
 	bool createGL();
+	void destroyGL();
 
+	// Draws the halation.
+	void prepare(const PresentContext& context);
 	void present(const PresentContext& context);
 
 	Vec2f warpToSource(const Vec2f& p) const;
@@ -67,23 +71,51 @@ public:
 	void setTurnOff(float progress) { turnOff = progress; }
 
 protected:
+	const char* getVertexSource() const;
 	const char* getFragmentSource() const;
 
 private:
-	// The uniform locations that exist only here. One per line: the
-	// constructor check in Tools/verify.py reads "Type name;" and misses a
-	// combined declaration.
-	int locScanline;
-	int locCurvature;
-	int locBloom;
-	int locFlicker;
-	int locScanFlicker;
-	int locConvergence;
-	int locOverscan;
-	int locTime;
-	int locWobble;
-	int locScanPhase;
-	int locTurnOff;
+	// The uniform locations of the tube's shader, one set for each of its two
+	// builds. One per line: the constructor check in Tools/verify.py reads
+	// "Type name;" and misses a combined declaration.
+	struct TubeUniforms
+	{
+		TubeUniforms();
+		void locate(uint program);
+
+		int halation;
+		int pixelSize;
+		int raster;
+		int curve;
+		int centre;
+		int inside;
+		int corner;
+		int fringe;
+		int ramp;
+		int rowBlend;
+		int glow;
+		int crawl;
+		int lineShape;
+		int vignette;
+		int humRoll;
+		int hum;
+		int stripe;
+		int tone;
+		int turnOff;
+	};
+
+	// Of a pixel of the frame, in its texture's coordinates.
+	static Vec2f getPixelSize(const PresentContext& context);
+
+	TubeUniforms tube;
+	PresentProgram turnOffProgram;
+	TubeUniforms turnOffTube;
+
+	PresentProgram halationProgram;
+	int locHalationPixelSize;
+	int locHalationLastPixel;
+	uint halationTextureID;
+	uint halationBufferID;
 
 	// The frame size as it last stood in the PresentContext; getOverscan() uses
 	// it to convert source rows and columns into fractions of the picture.

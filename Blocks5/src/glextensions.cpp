@@ -10,6 +10,7 @@ PFNGLDELETEFRAMEBUFFERSEXTPROC      glExtDeleteFramebuffers      = 0;
 PFNGLFRAMEBUFFERTEXTURE2DEXTPROC    glExtFramebufferTexture2D    = 0;
 PFNGLCHECKFRAMEBUFFERSTATUSEXTPROC  glExtCheckFramebufferStatus  = 0;
 
+PFNGLACTIVETEXTUREPROC               glExtActiveTexture = 0;
 PFNGLCREATESHADERPROC                glExtCreateShader = 0;
 PFNGLSHADERSOURCEPROC                glExtShaderSource = 0;
 PFNGLCOMPILESHADERPROC               glExtCompileShader = 0;
@@ -128,6 +129,7 @@ void GLExtensions::init()
 
 	// GL 2.0: the programs the renderer and the present filters draw with, and
 	// the vertex buffers they draw from.
+	glExtActiveTexture            = reinterpret_cast<PFNGLACTIVETEXTUREPROC>(SDL_GL_GetProcAddress("glActiveTexture"));
 	glExtCreateShader             = reinterpret_cast<PFNGLCREATESHADERPROC>(SDL_GL_GetProcAddress("glCreateShader"));
 	glExtShaderSource             = reinterpret_cast<PFNGLSHADERSOURCEPROC>(SDL_GL_GetProcAddress("glShaderSource"));
 	glExtCompileShader            = reinterpret_cast<PFNGLCOMPILESHADERPROC>(SDL_GL_GetProcAddress("glCompileShader"));
@@ -155,7 +157,8 @@ void GLExtensions::init()
 	glExtBufferData               = reinterpret_cast<PFNGLBUFFERDATAPROC>(SDL_GL_GetProcAddress("glBufferData"));
 	glExtDeleteBuffers            = reinterpret_cast<PFNGLDELETEBUFFERSPROC>(SDL_GL_GetProcAddress("glDeleteBuffers"));
 
-	require(glExtCreateShader &&
+	require(glExtActiveTexture &&
+	        glExtCreateShader &&
 	        glExtShaderSource &&
 	        glExtCompileShader &&
 	        glExtGetShaderiv &&

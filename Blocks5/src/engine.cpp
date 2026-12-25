@@ -2972,9 +2972,6 @@ void Engine::presentFrame()
 	glDisable(GL_SCISSOR_TEST);
 	glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 
-	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-	glClear(GL_COLOR_BUFFER_BIT);
-
 	glBindTexture(GL_TEXTURE_2D, frameTextureID);
 
 	// From here on the frame belongs to the filter. What it needs is in the
@@ -2997,6 +2994,11 @@ void Engine::presentFrame()
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
 
 	p_crt->setTurnOff(getTurnOffProgress());
+	p_upscaler->prepare(context);
+
+	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+	glClear(GL_COLOR_BUFFER_BIT);
+
 	p_upscaler->present(context);
 
 	glBindTexture(GL_TEXTURE_2D, 0);

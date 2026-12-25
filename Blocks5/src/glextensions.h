@@ -52,6 +52,7 @@ extern "C"
 
 extern "C"
 {
+	void glActiveTexture (GLenum);
 	GLuint glCreateShader (GLenum);
 	void glShaderSource (GLuint, GLsizei, const GLchar* const*, const GLint*);
 	void glCompileShader (GLuint);
@@ -80,6 +81,7 @@ extern "C"
 	void glDeleteBuffers (GLsizei, const GLuint*);
 }
 
+#define glExtActiveTexture            glActiveTexture
 #define glExtCreateShader             glCreateShader
 #define glExtShaderSource             glShaderSource
 #define glExtCompileShader            glCompileShader
@@ -115,6 +117,7 @@ extern PFNGLDELETEFRAMEBUFFERSEXTPROC      glExtDeleteFramebuffers;
 extern PFNGLFRAMEBUFFERTEXTURE2DEXTPROC    glExtFramebufferTexture2D;
 extern PFNGLCHECKFRAMEBUFFERSTATUSEXTPROC  glExtCheckFramebufferStatus;
 
+extern PFNGLACTIVETEXTUREPROC               glExtActiveTexture;
 extern PFNGLCREATESHADERPROC                glExtCreateShader;
 extern PFNGLSHADERSOURCEPROC                glExtShaderSource;
 extern PFNGLCOMPILESHADERPROC               glExtCompileShader;
