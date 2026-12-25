@@ -1338,11 +1338,14 @@ void Renderer::checkTiling(const RenderState& s, const float* p_u, const float* 
 	// A texel's worth of slack, so that a coordinate that lands on the far
 	// edge by rounding is not a finding: clamping and repeating agree there,
 	// and so does the gutter.
-	const float slackU = s.texture.texelScale.x, slackV = s.texture.texelScale.y;
-	const float loU = s.texture.uvOrigin.x - slackU;
-	const float hiU = s.texture.uvOrigin.x + s.texture.uvExtent.x + slackU;
-	const float loV = s.texture.uvOrigin.y - slackV;
-	const float hiV = s.texture.uvOrigin.y + s.texture.uvExtent.y + slackV;
+	// A copy of the frame runs bottom up, so there scale and extent are negative.
+	const float slackU = fabsf(s.texture.texelScale.x), slackV = fabsf(s.texture.texelScale.y);
+	const float endU = s.texture.uvOrigin.x + s.texture.uvExtent.x;
+	const float endV = s.texture.uvOrigin.y + s.texture.uvExtent.y;
+	const float loU = min(s.texture.uvOrigin.x, endU) - slackU;
+	const float hiU = max(s.texture.uvOrigin.x, endU) + slackU;
+	const float loV = min(s.texture.uvOrigin.y, endV) - slackV;
+	const float hiV = max(s.texture.uvOrigin.y, endV) + slackV;
 
 	// Names the last coordinate found outside on each axis, not the
 	// furthest: one is enough to point at the quad.
@@ -1356,14 +1359,15 @@ void Renderer::checkTiling(const RenderState& s, const float* p_u, const float* 
 	if(!bad) return;
 
 	// In the picture's own texels, which is what the caller wrote.
-	const float texelU = (badU - s.texture.uvOrigin.x) / (slackU > 0.0f ? slackU : 1.0f);
-	const float texelV = (badV - s.texture.uvOrigin.y) / (slackV > 0.0f ? slackV : 1.0f);
+	const Vec2f scale(slackU > 0.0f ? s.texture.texelScale.x : 1.0f, slackV > 0.0f ? s.texture.texelScale.y : 1.0f);
+	const float texelU = (badU - s.texture.uvOrigin.x) / scale.x;
+	const float texelV = (badV - s.texture.uvOrigin.y) / scale.y;
 	reported++;
 	printfLog("+ ERROR: a quad samples texel %.1f, %.1f of a picture %.0f x %.0f in texture %u, "
 			  "which was not declared as tiling.\n",
 			  texelU, texelV,
-			  s.texture.uvExtent.x / (slackU > 0.0f ? slackU : 1.0f),
-			  s.texture.uvExtent.y / (slackV > 0.0f ? slackV : 1.0f),
+			  s.texture.uvExtent.x / scale.x,
+			  s.texture.uvExtent.y / scale.y,
 			  s.texture.id);
 }
 #else

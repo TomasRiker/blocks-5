@@ -635,6 +635,7 @@
     <ClCompile Include="src\conveyorbelt.cpp" />
     <ClCompile Include="src\damage.cpp" />
     <ClCompile Include="src\diamondmachine.cpp" />
+    <ClCompile Include="src\distortion.cpp" />
     <ClCompile Include="src\e_barrage.cpp" />
     <ClCompile Include="src\e_blockdetector.cpp" />
     <ClCompile Include="src\e_clock.cpp" />
@@ -776,6 +777,7 @@
     <ClInclude Include="src\conveyorbelt.h" />
     <ClInclude Include="src\damage.h" />
     <ClInclude Include="src\diamondmachine.h" />
+    <ClInclude Include="src\distortion.h" />
     <ClInclude Include="src\e_barrage.h" />
     <ClInclude Include="src\e_blockdetector.h" />
     <ClInclude Include="src\e_clock.h" />

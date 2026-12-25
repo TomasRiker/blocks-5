@@ -7,6 +7,7 @@
 #include "sound.h"
 #include "soundinstance.h"
 #include "engine.h"
+#include "distortion.h"
 #include "texture.h"
 #include "object.h"
 #include "walkorder.h"
@@ -63,13 +64,11 @@ const float NIGHT_GAS_GLOW = 0.6f;
 // how far it runs, how far it moves what is under it at the start (it fades to
 // nothing), and how far it reaches to either side of its radius, all in
 // pixels. A strength over two thirds of the width would fold the picture over
-// itself, which renderShockWaves() keeps from happening by bending it less.
+// itself, which Distortion keeps from happening by bending it less.
 const int SHOCK_WAVE_TICKS = 32;
 const float SHOCK_WAVE_RADIUS = 120.0f;
 const float SHOCK_WAVE_STRENGTH = 14.0f;
 const float SHOCK_WAVE_WIDTH = 28.0f;
-// How much the bend may change per pixel. At 1 the picture would fold.
-const float SHOCK_WAVE_STEEPEST = 0.95f;
 
 Level::Level()
 {
@@ -91,7 +90,6 @@ Level::Level()
 	actualFlash = 0.0f;
 	toxic = 0.0f;
 	finished = false;
-	bufferID = 0;
 	shownNightVision = false;
 	lightChangeTicks = -1;
 	lightChangeColor = Vec3f(0.0f, 0.0f, 0.0f);
@@ -141,18 +139,11 @@ Level::Level()
 	// static that holds it.
 	if(!p_rainSoundInst) p_rainSoundInst = createPausedLoop("rain.ogg");
 	if(!p_thunderstormSoundInst) p_thunderstormSoundInst = createPausedLoop("thunderstorm.ogg");
-
-	Engine&	engine = Engine::inst();
-
-	// create the texture for the effect buffer
-	bufferID = engine.createFrameCopyTexture(false, true);
 }
 
 Level::~Level()
 {
 	clear();
-
-	if(bufferID) Renderer::inst().deleteTexture(bufferID);
 }
 
 void Level::clear()
@@ -936,11 +927,6 @@ void Level::render()
 	// Thunderstorm
 	if(!inEditor && thunderstorm) lightning.render();
 
-	if(toxic > 0.1f)
-	{
-		renderToxicEffect();
-	}
-
 	// Night vision
 	if(shownNightVision && !inEditor)
 	{
@@ -987,10 +973,10 @@ void Level::render()
 		renderer.setBlend(BM_NORMAL);
 	}
 
-	// The shock waves bend everything up to here. The hint note and the speech
-	// balloons come after, so that they stay readable, and so do the panel and
-	// the GUI, which are drawn over the level.
-	renderShockWaves(offset, fraction);
+	// The gas and the shock waves bend everything up to here. The hint note and
+	// the speech balloons come after, so that they stay readable, and so do the
+	// panel and the GUI, which are drawn over the level.
+	renderDistortion(offset, fraction);
 
 	// render the layer on which overlays are shown
 	renderObjects(RL_OVERLAY, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
@@ -2651,247 +2637,23 @@ void Level::addShockWave(const Vec2i& center)
 	shockWaves.push_back(wave);
 }
 
-void Level::renderToxicEffect()
-{
-	static float phase[65][41];
-	static bool tablesInitialized = false;
-
-	if(!tablesInitialized)
-	{
-		tablesInitialized = true;
-
-		// From a generator of its own with a fixed seed, not from random():
-		// the table is built on the first frame that needs it, where the
-		// shared generator stands wherever the frames before it left it, so
-		// the table would differ from run to run.
-		MTRand table(0x70C1);
-		float temp[65][41];
-		for(int x = 0; x <= 64; x++)
-		{
-			for(int y = 0; y <= 40; y++)
-			{
-				temp[x][y] = static_cast<float>(table.rand(2.5f));
-			}
-		}
-
-		for(int x = 1; x < 64; x++)
-		{
-			for(int y = 1; y < 40; y++)
-			{
-				phase[x][y] = (1.0f / 9.0f) *
-							  (temp[x - 1][y - 1] + temp[x][y - 1] + temp[x + 1][y - 1] +
-							   temp[x - 1][y] + temp[x][y] + temp[x + 1][y] +
-							   temp[x - 1][y + 1] + temp[x][y + 1] + temp[x + 1][y + 1]);
-			}
-		}
-	}
-
-	Engine& engine = Engine::inst();
-
-	// The frame so far, the level's queued quads included, into the buffer
-	// the grid samples in pixels.
-	engine.captureFrame(bufferID);
-
-	const float t = static_cast<float>(time) / 1000.0f;
-	const float r = min(6.0f, toxic * 6.0f);
-
-	// build the grid
-	Vec2f grid[65][41];
-	Vec4f color[65][41];
-	for(int x = 0; x <= 64; x++)
-	{
-		for(int y = 0; y <= 40; y++)
-		{
-			grid[x][y] = Vec2i(x * 10, y * 10);
-			color[x][y] = Vec4f(1.0f);
-
-			if(!x || !y || x == 64 || y == 40)
-			{
-				// At the edge everything stays as it is.
-			}
-			else
-			{
-				const float p = phase[x][y];
-				grid[x][y] += r * Vec2f(sinf(p + t), cosf(p + t));
-				color[x][y] = Vec4f(0.85f + 0.15f * sinf(p + 0.31f + 1.1f * t),
-								    0.85f + 0.15f * cosf(p + 0.94f + 1.42f * t),
-									0.85f + 0.15f * sinf(p + 1.46f + 1.27f * t),
-					                min(toxic, 1.0f) * (0.75f + 0.25f * sinf(p + 0.71f + 1.23f * t)));
-			}
-		}
-	}
-
-	// draw the grid: 2560 quads with a colour and a texture coordinate a
-	// corner, the corners in the same order as the cells
-	static std::vector<Vertex> vertices;
-	vertices.resize(64 * 40 * 4);
-	Vertex* p_vertex = &vertices[0];
-	for(int x = 0; x < 64; x++)
-	{
-		for(int y = 0; y < 40; y++)
-		{
-			const int cx[4] = {x, x + 1, x + 1, x};
-			const int cy[4] = {y, y, y + 1, y + 1};
-			for(int k = 0; k < 4; k++)
-			{
-				p_vertex->position = static_cast<Vec2f>(Vec2i(cx[k] * 10, cy[k] * 10));
-				p_vertex->uv = grid[cx[k]][cy[k]];
-				p_vertex->color = color[cx[k]][cy[k]];
-				p_vertex++;
-			}
-		}
-	}
-
-	// In the screen's own coordinates, as the copy is: the camera shake is in
-	// the copy already, and under the level's transform it would be added to
-	// the haze a second time.
-	Renderer& renderer = Renderer::inst();
-	renderer.push();
-	renderer.loadIdentity();
-	renderer.quads(RenderState(engine.getFrameCopyRef(bufferID), BM_NORMAL), &vertices[0], static_cast<uint>(vertices.size()));
-	renderer.pop();
-}
-
-void Level::renderShockWaves(const Vec2i& offset,
+void Level::renderDistortion(const Vec2i& offset,
 							 float fraction)
 {
-	if(shockWaves.empty()) return;
+	Distortion& distortion = Distortion::inst();
+	distortion.begin(offset, time, 20.0f * fraction);
 
-	Engine& engine = Engine::inst();
-	Renderer& renderer = Renderer::inst();
-
-	// The part of the field that is on the screen, in the level's own pixels.
-	// The camera shake pushes the field past the edges of the screen and
-	// uncovers the background on the other side, and neither may be drawn into
-	// the picture. Half a pixel in, so that the filter reads nothing beyond.
-	const Vec2f lower(max(0.0f, static_cast<float>(-offset.x)) + 0.5f,
-					  max(0.0f, static_cast<float>(-offset.y)) + 0.5f);
-	const Vec2f upper(min(640.0f, static_cast<float>(640 - offset.x)) - 0.5f,
-					  min(400.0f, static_cast<float>(480 - offset.y)) - 0.5f);
-
-	// How far every corner of the grid reads from its own place. All waves
-	// share one grid, so a chain of bombs costs one copy of the frame.
-	const int CELL = 8;
-	const int COLUMNS = 640 / CELL;
-	const int ROWS = 400 / CELL;
-	static Vec2f position[COLUMNS + 1][ROWS + 1];
-	static Vec2f shift[COLUMNS + 1][ROWS + 1];
-	static float weight[COLUMNS + 1][ROWS + 1];
-	for(int x = 0; x <= COLUMNS; x++)
-	{
-		for(int y = 0; y <= ROWS; y++)
-		{
-			position[x][y] = Vec2f(clamp(static_cast<float>(x * CELL), lower.x, upper.x),
-								   clamp(static_cast<float>(y * CELL), lower.y, upper.y));
-			shift[x][y] = Vec2f(0.0f, 0.0f);
-			weight[x][y] = 0.0f;
-		}
-	}
+	if(toxic > 0.1f) distortion.addHaze(toxic);
 
 	for(std::vector<ShockWave>::const_iterator i = shockWaves.begin(); i != shockWaves.end(); ++i)
 	{
 		// The ring runs out fast and slows down while it fades.
 		const float t = min(1.0f, (static_cast<float>(i->age) + fraction) / static_cast<float>(SHOCK_WAVE_TICKS));
 		const float left = 1.0f - t;
-		const float radius = SHOCK_WAVE_RADIUS * (1.0f - left * left);
-		const float strength = SHOCK_WAVE_STRENGTH * left;
-
-		for(int x = 0; x <= COLUMNS; x++)
-		{
-			for(int y = 0; y <= ROWS; y++)
-			{
-				const Vec2f away = position[x][y] - i->center;
-				const float distance = away.length();
-				const float across = (distance - radius) / SHOCK_WAVE_WIDTH;
-				if(distance < 0.01f || across <= -1.0f || across >= 1.0f) continue;
-
-				// What is under the ring is pushed outwards, so a corner reads
-				// from nearer the center, but never from past it.
-				const float bump = (1.0f - across * across) * (1.0f - across * across);
-				const float push = min(strength * bump, 0.5f * distance);
-				shift[x][y] -= away * (push * push / distance);
-				weight[x][y] += push;
-			}
-		}
+		distortion.addRing(i->center, SHOCK_WAVE_RADIUS * (1.0f - left * left), SHOCK_WAVE_STRENGTH * left, SHOCK_WAVE_WIDTH);
 	}
 
-	// The waves' average, each weighted by its own push: bombs side by side
-	// bend the picture as one does, where their sum would tear it to pieces.
-	for(int x = 0; x <= COLUMNS; x++)
-	{
-		for(int y = 0; y <= ROWS; y++)
-		{
-			const Vec2f& p = position[x][y];
-			Vec2f& s = shift[x][y];
-			if(weight[x][y] > 0.0f) s = s / weight[x][y];
-
-			// Half the way to the edge at most: the picture is stretched
-			// there rather than read from outside.
-			s.x = clamp(s.x, 0.5f * (lower.x - p.x), 0.5f * (upper.x - p.x));
-			s.y = clamp(s.y, 0.5f * (lower.y - p.y), 0.5f * (upper.y - p.y));
-		}
-	}
-
-	// Rings that run into each other can still push so differently from one
-	// corner to the next that the picture folds over itself. A triangle keeps
-	// its side up as long as the shift changes by less than the distance, so
-	// the steepest one of the grid says how much of the bend is drawn. One
-	// bomb never gets there.
-	float steepest = 0.0f;
-	for(int x = 0; x < COLUMNS; x++)
-	{
-		for(int y = 0; y < ROWS; y++)
-		{
-			const float width = position[x + 1][y].x - position[x][y].x;
-			const float height = position[x][y + 1].y - position[x][y].y;
-			if(width <= 0.0f || height <= 0.0f) continue;
-
-			// The two triangles the renderer splits a quad into
-			const Vec2f top = (shift[x + 1][y] - shift[x][y]) / width;
-			const Vec2f right = (shift[x + 1][y + 1] - shift[x + 1][y]) / height;
-			const Vec2f bottom = (shift[x + 1][y + 1] - shift[x][y + 1]) / width;
-			const Vec2f left = (shift[x][y + 1] - shift[x][y]) / height;
-			steepest = max(steepest, max(top.lengthSq() + right.lengthSq(), bottom.lengthSq() + left.lengthSq()));
-		}
-	}
-	steepest = sqrtf(steepest);
-	const float bend = steepest > SHOCK_WAVE_STEEPEST ? SHOCK_WAVE_STEEPEST / steepest : 1.0f;
-
-	// Copied with everything queued so far, and with the shake already in it.
-	engine.captureFrame(bufferID);
-
-	static std::vector<Vertex> vertices;
-	vertices.clear();
-	for(int x = 0; x < COLUMNS; x++)
-	{
-		for(int y = 0; y < ROWS; y++)
-		{
-			const int cx[4] = {x, x + 1, x + 1, x};
-			const int cy[4] = {y, y, y + 1, y + 1};
-
-			bool moved = false;
-			Vertex corners[4];
-			for(int k = 0; k < 4; k++)
-			{
-				const Vec2f& p = position[cx[k]][cy[k]];
-				const Vec2f s = shift[cx[k]][cy[k]] * bend;
-				if(s.x != 0.0f || s.y != 0.0f) moved = true;
-
-				// The grid shakes with the level, and the copy is of the
-				// screen, so where to read is where the level's transform puts
-				// the point.
-				corners[k].position = p;
-				corners[k].uv = renderer.transformed(p + s);
-				corners[k].color = Vec4f(1.0f);
-			}
-			if(moved) vertices.insert(vertices.end(), corners, corners + 4);
-		}
-	}
-
-	if(!vertices.empty())
-	{
-		renderer.quads(RenderState(engine.getFrameCopyRef(bufferID), BM_NORMAL), &vertices[0], static_cast<uint>(vertices.size()));
-	}
+	distortion.render();
 }
 
 void Level::invalidate()

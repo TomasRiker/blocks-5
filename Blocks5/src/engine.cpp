@@ -2180,6 +2180,25 @@ void Engine::releaseOffscreenTexture(uint textureID)
 	}
 }
 
+// Corners and uv are the game's pixels, and only what was copied may be read. The
+// id goes back like that of any other borrowed texture; 0 is no copy at all.
+TextureRef Engine::borrowFrameCopy(const Vec2i& from,
+								   const Vec2i& to)
+{
+	const uint id = acquireOffscreenTexture(screenPow2Size);
+	if(!id) return TextureRef();
+
+	// Every pixel stays where it is in the frame, whose rows GL counts from the
+	// bottom up: hence the origin at the picture's top and the negative scale.
+	const Vec2i lower(max(from.x, 0), max(screenSize.y - to.y, 0));
+	const Vec2i upper(min(to.x, screenSize.x), min(screenSize.y - from.y, screenSize.y));
+	if(lower.x < upper.x && lower.y < upper.y) Renderer::inst().copyRegion(id, lower, lower, upper - lower);
+
+	const Vec2f texel(1.0f / static_cast<float>(screenPow2Size.x), 1.0f / static_cast<float>(screenPow2Size.y));
+	const Vec2f extent(texel.x * static_cast<float>(screenSize.x), texel.y * static_cast<float>(screenSize.y));
+	return TextureRef(id, Vec2f(texel.x, -texel.y), Vec2f(0.0f, extent.y), Vec2f(extent.x, -extent.y), false);
+}
+
 bool Engine::beginRenderToTexture(uint textureID,
 								  const Vec2i& size,
 								  bool keepTransform)

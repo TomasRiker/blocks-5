@@ -1,6 +1,6 @@
 ---
 paths:
-  - "Blocks5/src/{renderer,renderstate,level,texture,textureatlas,tileset,sprite,particlesystem,lightning,lava,glextensions,engine,crossfade,hint}.{cpp,h}"
+  - "Blocks5/src/{renderer,renderstate,level,texture,textureatlas,tileset,sprite,particlesystem,lightning,distortion,lava,glextensions,engine,crossfade,hint}.{cpp,h}"
   - "Blocks5/src/cf_*.{cpp,h}"
   - "Blocks5/src/vec.h"
   - "Blocks5/src/renderlayer.h"
@@ -12,7 +12,7 @@ paths:
 
 **The renderer is under the whole game** (ROADMAP 54 is the redesign that put it there). Everything the
 game draws — the level, the GUI, the game states, the crossfades, the
-credits, the weather, the toxic grid, the hint's note — goes through `Renderer` (`renderer.h`), the present
+credits, the weather, the distortion grid, the hint's note — goes through `Renderer` (`renderer.h`), the present
 draws through a `PresentProgram` of the filter's, and raw GL survives only in the files that own it, which
 `verify.py`'s `RAW_GL_FILES` lists with a reason each: the renderer itself, the texture upload, the engine's
 framebuffer, render target, readback and present, the present filters, and the entry-point loader. Nothing
@@ -300,14 +300,21 @@ framebuffer. `captureOldImage()` calls `bindFrameBuffer()` first and runs before
 after the ticks that started the transition, so the FBO still holds the last frame shown, which is exactly
 the screen being faded out.
 
-**What bends the picture draws a copy of the frame back through a grid**, and there are two: the toxic
-effect and the explosions' shock waves (`Level::renderShockWaves`). The copy is of the screen, with the
-camera shake in it, so a grid drawn under the level's transform and read in the level's coordinates shows
-the shake twice. The shock waves start at a place in the level, so their grid shakes with it and a corner's
-uv is `Renderer::transformed` of where it reads. What it reads stays on the part of the field that is on the
-screen, since the shake uncovers the background beside the field and the copy holds nothing beyond the
-screen. The waves are drawn after the light and the night vision and before `RL_OVERLAY`, the panel and the
-GUI, so none of those bends.
+**What bends the picture goes through `Distortion`** (`distortion.cpp`), one grid for the toxic haze and the
+explosions' shock waves alike: `Level::renderDistortion` calls `begin`, an `add...` for each effect that is going
+on, and `render`, which copies the part of the frame that is read, once, and draws the cells that bend, once. A new
+effect that bends is one more `add...`, never a copy and a grid of its own. What it costs is the cells, not the copy:
+under llvmpipe the copy takes 0.1 ms and the field's 4000 cells take 5, so a cell that nothing moves is left out.
+Only the haze needs them all, and larger ones for it would save too little to be worth a second grid.
+
+The copy (`Engine::borrowFrameCopy`) is of the screen, with the camera shake in it, so a grid drawn under the
+level's transform and read in the level's coordinates would show the shake twice: a corner's uv is
+`Renderer::transformed` of where it reads. A corner that is not moved reads its own place, which puts every
+pixel's centre on its texel's, so a cell drawn without a bend leaves the picture as it was, byte for byte. What
+is read stays on the part of the field that is on the screen, since the shake uncovers the background beside the
+field and the copy holds nothing beyond the screen. All of it is drawn after the light and the night vision and
+before `RL_OVERLAY`, the panel and the GUI, so none of those bends. The quads blend by the copy's alpha as well,
+which is 1 there: everything opaque drawn under `BM_NORMAL` or `BM_MULTIPLY` leaves it so.
 
 **A scrolling texture offset is reduced to one period, and that is a phone bug.** `scrollOffset`
 (`util.h`) reduces all five scrollers — the menu's title clouds, the level's rain, snow and clouds, and
