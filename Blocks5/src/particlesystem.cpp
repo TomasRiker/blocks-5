@@ -187,6 +187,7 @@ void ParticleSystem::update()
 			p.velocity.y += p.gravity;
 			p.color += p.deltaColor;
 			p.rotation += p.deltaRotation;
+			if(p.lifetime == p.fadeOutTicks) p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
 			++i;
 		}
 	}

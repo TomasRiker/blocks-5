@@ -604,6 +604,7 @@ void GS_Loading::loadGraphics()
 	texMgr.request("languages.png");
 	texMgr.request("lightning.png");
 	texMgr.request("lava_edges.png");
+	texMgr.request("gas.png");
 
 	engine.setMuteIcon(p_misc, Vec2i(50, 0), Vec2i(38, 38));
 	engine.setRecordingIcon(p_misc, Vec2i(90, 0), Vec2i(48, 16));

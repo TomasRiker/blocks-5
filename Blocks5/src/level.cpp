@@ -116,6 +116,8 @@ Level::Level()
 	p_fireParticleSystem = 0;
 	p_glowParticleSystem = 0;
 	p_backParticleSystem = 0;
+	p_gasParticleSystem = 0;
+	p_backGasParticleSystem = 0;
 	p_rainParticleSystem = 0;
 	p_particleSprites = 0;
 	renderLayersPresent = 0;
@@ -206,6 +208,10 @@ void Level::clear()
 	p_glowParticleSystem = 0;
 	if(p_backParticleSystem) delete p_backParticleSystem;
 	p_backParticleSystem = 0;
+	if(p_gasParticleSystem) delete p_gasParticleSystem;
+	p_gasParticleSystem = 0;
+	if(p_backGasParticleSystem) delete p_backGasParticleSystem;
+	p_backGasParticleSystem = 0;
 	if(p_rainParticleSystem) delete p_rainParticleSystem;
 	p_rainParticleSystem = 0;
 	if(p_particleSprites) p_particleSprites->release();
@@ -777,6 +783,7 @@ void Level::render()
 
 	// render the middle ground
 	renderTiles(1, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
+	p_backGasParticleSystem->render(fraction);
 	p_backParticleSystem->render(fraction);
 	renderObjects(RL_MAIN, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
 
@@ -784,6 +791,7 @@ void Level::render()
 	renderer.setBlend(BM_ADDITIVE);
 	p_fireParticleSystem->render(fraction);
 	renderer.setBlend(BM_NORMAL);
+	p_gasParticleSystem->render(fraction);
 	p_particleSystem->render(fraction);
 	renderer.setBlend(BM_ADDITIVE);
 	p_glowParticleSystem->render(fraction);
@@ -1058,6 +1066,8 @@ void Level::update()
 	p_fireParticleSystem->update();
 	p_glowParticleSystem->update();
 	p_backParticleSystem->update();
+	p_gasParticleSystem->update();
+	p_backGasParticleSystem->update();
 	p_rainParticleSystem->update();
 
 	// Let the AI traces fade, one step per tick off every cell that still
@@ -2130,6 +2140,16 @@ ParticleSystem* Level::getBackParticleSystem()
 	return p_backParticleSystem;
 }
 
+ParticleSystem* Level::getGasParticleSystem()
+{
+	return p_gasParticleSystem;
+}
+
+ParticleSystem* Level::getBackGasParticleSystem()
+{
+	return p_backGasParticleSystem;
+}
+
 Texture* Level::getParticlesTexture()
 {
 	return p_particleSprites;
@@ -2967,6 +2987,14 @@ void Level::loadSkin(bool forceReload)
 	ParticleSystem* p_oldBackParticleSystem = p_backParticleSystem;
 	p_backParticleSystem = new ParticleSystem(p_particleSprites);
 	if(p_oldBackParticleSystem) delete p_oldBackParticleSystem;
+	Texture* p_gasSprites = Manager<Texture>::inst().request("gas.png");
+	ParticleSystem* p_oldGasParticleSystem = p_gasParticleSystem;
+	p_gasParticleSystem = new ParticleSystem(p_gasSprites);
+	if(p_oldGasParticleSystem) delete p_oldGasParticleSystem;
+	ParticleSystem* p_oldBackGasParticleSystem = p_backGasParticleSystem;
+	p_backGasParticleSystem = new ParticleSystem(p_gasSprites);
+	if(p_oldBackGasParticleSystem) delete p_oldBackGasParticleSystem;
+	p_gasSprites->release();
 	ParticleSystem* p_oldRainParticleSystem = p_rainParticleSystem;
 	p_rainParticleSystem = new ParticleSystem(p_particleSprites);
 	if(p_oldRainParticleSystem) delete p_oldRainParticleSystem;

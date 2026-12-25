@@ -29,6 +29,8 @@ private:
 	int getSecondDir(float* p_shareOut) const;
 	Vec2f getFlow(const Vec2f& where) const;
 
+	void addSteam();
+
 	// Now and then the lava erupts or a few flames flicker over it.
 	enum Activity { AC_NONE, AC_ERUPTION, AC_FLAMES };
 	bool isOpenLava(const Vec2f& where) const;

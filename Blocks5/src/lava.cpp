@@ -12,9 +12,12 @@ const int SCROLL_PERIOD = 2 * Lava::BAKE_SIZE;
 // The seconds between two eruptions, and between two small fires, that a level
 // full of lava comes down to. With LAVA_HALF cells of it they come half as
 // often, and with fewer more rarely still.
-static const float ERUPTION_SECONDS = 8.0f;
-static const float FLAMES_SECONDS = 4.0f;
+static const float ERUPTION_SECONDS = 4.0f;
+static const float FLAMES_SECONDS = 2.0f;
 static const float LAVA_HALF = 60.0f;
+
+// The ticks between two wisps of steam from one cell, on average
+static const float STEAM_TICKS = 120.0f;
 
 // An eruption in ticks: the lava swells, throws drops, and burns out
 static const int SWELL_TICKS = 26;
@@ -312,27 +315,7 @@ void Lava::onRender(RenderLayer layer,
 
 void Lava::onUpdate()
 {
-	ParticleSystem* p_particleSystem = level.getParticleSystem();
-	ParticleSystem::Particle p;
-
-	if(!(randomInt() % 20))
-	{
-		// steam
-		p.lifetime = static_cast<ushort>(random(20, 30));
-		p.damping = 0.9f;
-		p.gravity = -0.04f;
-		p.positionOnTexture = Vec2b(0, 0);
-		p.sizeOnTexture = Vec2b(16, 16);
-		p.position = position * 16 + Vec2i(random(0, 15), random(0, 15));
-		p.velocity = Vec2f(random(-0.5f, 0.5f), random(-0.5f, 0.5f));
-		p.color = Vec4f(random(0.9f, 1.0f), random(0.9f, 1.0f), random(0.9f, 1.0f), random(0.75f, 1.0f));
-		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
-		p.rotation = random(0.0f, 10.0f);
-		p.deltaRotation = random(-0.1f, 0.1f);
-		p.size = random(0.75f, 1.2f);
-		p.deltaSize = random(0.015f, 0.075f);
-		p_particleSystem->addParticle(p);
-	}
+	addSteam();
 
 	// Elevators protect the objects from the lava.
 	bool elevatorFound = false;
@@ -370,6 +353,42 @@ void Lava::onUpdate()
 	}
 
 	anim++;
+}
+
+// Steam rises off the lava in thin wisps that start small, swell and drift with
+// the flow. Each fades in and out again, so that none is seen to appear.
+// The pictures are those of the toxic gas, which are white until coloured.
+void Lava::addSteam()
+{
+	// More of it in some places than in others, which move about slowly, so that
+	// it does not cover the lava like a veil
+	const float t = static_cast<float>(anim);
+	const float x = static_cast<float>(position.x);
+	const float y = static_cast<float>(position.y);
+	const float wave = sinf(0.55f * x + 0.35f * y + 0.011f * t) + sinf(1.3f - 0.4f * x + 0.6f * y - 0.008f * t);
+	const float density = 0.4f + 1.4f * max(0.0f, wave);
+	if(random(0.0f, STEAM_TICKS) >= density) return;
+
+	const Vec2f inCell(random(0.0f, 1.0f), random(0.0f, 1.0f));
+	ParticleSystem::Particle p;
+	p.lifetime = static_cast<ushort>(random(90, 160));
+	p.fadeOutTicks = static_cast<ushort>(0.7f * p.lifetime);
+	p.damping = 0.98f;
+	p.gravity = random(-0.009f, -0.004f);
+	p.positionOnTexture = Vec2b(static_cast<uchar>(64 * random(0, 1)), static_cast<uchar>(64 * random(0, 1)));
+	p.sizeOnTexture = Vec2b(64, 64);
+	p.position = static_cast<Vec2f>(position * 16) + 16.0f * inCell;
+	p.velocity = 0.35f * getFlow(inCell) + Vec2f(random(-0.1f, 0.1f), -0.05f);
+	const float grey = random(0.8f, 1.0f);
+	p.color = Vec4f(grey, grey, grey, 0.0f);
+	p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, random(0.3f, 0.6f) / (p.lifetime - p.fadeOutTicks));
+	p.rotation = random(0.0f, 6.283f);
+	p.deltaRotation = random(-0.015f, 0.015f);
+	p.size = random(0.12f, 0.2f);
+	p.deltaSize = random(0.3f, 0.6f) / p.lifetime;
+
+	// Most of it behind the objects, or it would hide them
+	(random(0, 2) ? level.getBackGasParticleSystem() : level.getGasParticleSystem())->addParticle(p);
 }
 
 // Whether there is lava around a spot, given in pixels, with nobody and no
@@ -613,6 +632,16 @@ void Lava::addDrop(float strength)
 			level.getParticleSystem()->addParticle(p);
 		}
 	}
+
+	// its glow, without which the night vision would hardly show it
+	p.lifetime = static_cast<ushort>(ticks + 1);
+	p.velocity = start;
+	p.position = activitySpot;
+	p.color = Vec4f(bodyColor.r, bodyColor.g, bodyColor.b, 0.45f);
+	p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -0.25f / t);
+	p.size = 1.5f * size;
+	p.deltaSize = -0.4f * p.size / t;
+	level.getGlowParticleSystem()->addParticle(p);
 
 	// the flash where it lands
 	p.lifetime = static_cast<ushort>(random(12, 20));
