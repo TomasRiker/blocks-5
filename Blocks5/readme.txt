@@ -125,14 +125,13 @@ Changelog
             and quitting shrinks the picture to a fading dot, as switching off
             an old monitor did.
 
-          - The graphics engine has been modernized, and drawing is much faster,
-            above all in the browser and on phones. The game no longer spends
-            time on parts of the picture that are hidden anyway. Even a
-            laptop from around 2010 shows most levels at a steady 60 pictures
-            per second, with the CRT monitor too. The game now needs a graphics
-            card that can run shaders - anything made since about 2005 - and
-            says so at the start if there is none; on Windows that usually means
-            a graphics driver is missing.
+          - The graphics engine has been modernized, and drawing is much faster.
+            The game no longer spends time on parts of the picture that are
+            hidden anyway. Even a laptop from around 2010 shows most levels at a
+            steady 60 pictures per second, with the CRT monitor too. The game
+            now needs a graphics card that can run shaders - anything made since
+            about 2005 - and says so at the start if there is none; on Windows
+            that usually means a graphics driver is missing.
 
           - The game is no longer limited to 50 pictures per second. It draws in
             step with the monitor, so everything moves smoothly on any screen.
