@@ -104,6 +104,7 @@ Level::Level()
 	p_lava[0] = p_lava[1] = p_lava[2] = 0;
 	secondLavaBake = false;
 	numLavas = 0;
+	lavaChanged = false;
 	p_noise = 0;
 	noiseOffset1 = Vec2i(0, 0);
 	noiseOffset2 = Vec2i(0, 0);
@@ -753,13 +754,21 @@ void Level::render()
 
 	// The lava goes through a texture of the frame's size: drawn there, its
 	// outline punched out wherever the edge sprites have any alpha at all,
-	// then laid over the frame. The back blends normally, so it is baked
-	// premultiplied and laid on that way; the front adds. Only where there is
-	// lava, since each pass costs a full-screen quad and two flushes.
+	// then laid over the frame. Both layers are baked by adding up shares, of
+	// the flow directions and, in the back, of the two bakes, which gives a
+	// premultiplied picture. The back is laid over the frame, the front added.
+	// Only where there is lava, since each pass costs a full-screen quad and
+	// two flushes.
 	if(renderLayersPresent & (RL_LAVA_BACK | RL_LAVA_FRONT))
 	{
-		renderLava(RL_LAVA_BACK, p_lava[0], BM_BAKE, BM_PREMULTIPLIED);
-		renderLava(RL_LAVA_FRONT, p_lava[1], BM_ADDITIVE, BM_ADD_ALL);
+		if(lavaChanged)
+		{
+			Lava::mixFlows(*this);
+			lavaChanged = false;
+		}
+
+		renderLava(RL_LAVA_BACK, p_lava[0], BM_PREMULTIPLIED);
+		renderLava(RL_LAVA_FRONT, p_lava[1], BM_ADD_ALL);
 	}
 
 	// render the background objects
@@ -1362,7 +1371,6 @@ void Level::sortObjects()
 
 void Level::renderLava(RenderLayer layer,
 						Texture* p_texture,
-						BlendMode bakeBlend,
 						BlendMode composeBlend)
 {
 	Engine& engine = Engine::inst();
@@ -1380,7 +1388,7 @@ void Level::renderLava(RenderLayer layer,
 	}
 
 	renderer.clear(Vec4f(0.0f, 0.0f, 0.0f, 0.0f));
-	renderer.setBlend(bakeBlend);
+	renderer.setBlend(BM_ADDITIVE);
 	renderer.setTexture(p_texture->ref());
 	renderObjects(layer, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
 	if(layer == RL_LAVA_BACK)
@@ -2406,6 +2414,7 @@ void Level::hashObject(Object* p_obj)
 
 		p_obj->lastHashedAt = index;
 		p_objectsAt[index].push_back(p_obj);
+		if(p_obj->getRenderLayers() & RL_LAVA_BACK) lavaChanged = true;
 	}
 }
 
@@ -2413,6 +2422,8 @@ void Level::unhashObject(Object* p_obj)
 {
 	if(p_obj->lastHashedAt != -1)
 	{
+		if(p_obj->getRenderLayers() & RL_LAVA_BACK) lavaChanged = true;
+
 		// remove the object from its list
 		std::vector<Object*>& oldList = p_objectsAt[p_obj->lastHashedAt];
 		for(std::vector<Object*>::iterator it = oldList.begin(); it != oldList.end(); ++it)

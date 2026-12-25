@@ -32,6 +32,9 @@ static const float DROP_HEIGHT = 48.0f;
 static const float DROP_GRAVITY = 0.1f;
 static const int DROP_BEADS = 4;
 
+// The corners of a cell, in the order of a quad's
+static const Vec2i CORNERS[4] = {Vec2i(0, 0), Vec2i(1, 0), Vec2i(1, 1), Vec2i(0, 1)};
+
 namespace
 {
 	// sin^2 across n texels: 1 in the middle, 0 at both edges.
@@ -135,6 +138,7 @@ Lava::Lava(Level& level,
 	activitySpot = Vec2f(0.0f, 0.0f);
 	hotColor = Vec4f(1.0f);
 	bodyColor = Vec4f(1.0f);
+	for(int k = 0; k < 4; k++) mix[k] = Vec4f(0.0f);
 	level.countLava(1);
 }
 
@@ -166,6 +170,52 @@ Vec2f Lava::getFlow(const Vec2f& where) const
 	const float s = (1.0f - where.y) * ((1.0f - where.x) * share[0] + where.x * share[1]) +
 					where.y * ((1.0f - where.x) * share[3] + where.x * share[2]);
 	return (1.0f - s) * first + s * second;
+}
+
+void Lava::mixFlows(Level& level)
+{
+	// Each corner gets the mean of what the cells around it want there, so that
+	// they agree about it.
+	const int width = Level::WIDTH + 1;
+	std::vector<Vec4f> sums(width * (Level::HEIGHT + 1), Vec4f(0.0f));
+	std::vector<Lava*> lavas;
+	for(int cell = 0; cell < Level::WIDTH * Level::HEIGHT; cell++)
+	{
+		const Vec2i where(cell % Level::WIDTH, cell / Level::WIDTH);
+		Lava* p_lava = 0;
+		const std::vector<Object*>& objectsHere = level.getAllObjectsAt(where);
+		for(std::vector<Object*>::const_iterator i = objectsHere.begin(); i != objectsHere.end(); ++i)
+		{
+			if(!((*i)->getRenderLayers() & RL_LAVA_BACK)) continue;
+
+			// Of several in one cell, which the editor allows, only the last
+			// one draws, as they would add up.
+			p_lava = static_cast<Lava*>(*i);
+			for(int k = 0; k < 4; k++) p_lava->mix[k] = Vec4f(0.0f);
+		}
+		if(!p_lava) continue;
+
+		lavas.push_back(p_lava);
+		float share[4];
+		const int second = p_lava->getSecondDir(share);
+		for(int k = 0; k < 4; k++)
+		{
+			const Vec2i corner = where + CORNERS[k];
+			Vec4f& sum = sums[corner.y * width + corner.x];
+			sum[p_lava->dir % 4] += 1.0f - share[k];
+			sum[second] += share[k];
+		}
+	}
+
+	for(std::vector<Lava*>::const_iterator i = lavas.begin(); i != lavas.end(); ++i)
+	{
+		for(int k = 0; k < 4; k++)
+		{
+			const Vec2i corner = (*i)->position + CORNERS[k];
+			const Vec4f& sum = sums[corner.y * width + corner.x];
+			(*i)->mix[k] = sum / (sum[0] + sum[1] + sum[2] + sum[3]);
+		}
+	}
 }
 
 void Lava::onRender(RenderLayer layer,
@@ -212,52 +262,40 @@ void Lava::onRender(RenderLayer layer,
 		float a[4];
 		if(layer == RL_LAVA_BACK) getAlpha1(position, a);
 		else if(layer == RL_LAVA_FRONT) getAlpha2(position, a);
-		if(layer == RL_LAVA_BACK && level.isSecondLavaBake())
+		if(layer == RL_LAVA_BACK)
 		{
 			// How much of the second bake shows, a slow wave per corner, so
-			// that neighbouring tiles agree where they meet.
+			// that neighbouring tiles agree where they meet. It counts as lying
+			// over the first, which gets what it leaves.
 			for(int k = 0; k < 4; k++)
 			{
-				const Vec2i corner = position + Vec2i(k == 1 || k == 2, k >= 2);
-				a[k] *= 0.5f + 0.5f * sinf(clockPhase(anim, 0.02f, 0.0f, extra) + 0.9f * static_cast<float>(corner.x) + 0.6f * static_cast<float>(corner.y));
+				const Vec2i corner = position + CORNERS[k];
+				const float wave = 0.5f + 0.5f * sinf(clockPhase(anim, 0.02f, 0.0f, extra) + 0.9f * static_cast<float>(corner.x) + 0.6f * static_cast<float>(corner.y));
+				const float second = min(a[k] * wave, 1.0f);
+				a[k] = level.isSecondLavaBake() ? second : min(a[k], 1.0f) * (1.0f - second);
 			}
 		}
 
-		int numPasses = 1;
-		if(dir > 3) numPasses = 2;
+		// The scroll wraps at SCROLL_PERIOD, and the shift above is left to sinf
+		// and cosf: neither wobble period divides SCROLL_PERIOD, so feeding them
+		// the reduced anim would jog the wobble at every wrap.
+		const float scroll = scrollOffset(anim, 1.0f, 0.0f, SCROLL_PERIOD, extra);
 
-		for(int i = 0; i < numPasses; i++)
+		// One quad for each direction there is at a corner. They add up, and
+		// their shares at a corner make 1. The cells around a corner share its
+		// mix, so the picture goes on across their edges.
+		for(int d = 0; d < 4; d++)
 		{
-			int ndir = dir;
-			float share[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-			if(i == 1) ndir = getSecondDir(share);
+			if(mix[0][d] + mix[1][d] + mix[2][d] + mix[3][d] == 0.0f) continue;
 
-			// The scroll wraps at SCROLL_PERIOD, and the shift above is left
-			// to sinf and cosf: neither wobble period divides SCROLL_PERIOD,
-			// so feeding them the reduced anim would jog the wobble at every
-			// wrap.
-			const float scroll = scrollOffset(anim, 1.0f, 0.0f, SCROLL_PERIOD, extra);
-
-			Vec2f t;
-			switch(ndir % 4)
-			{
-			case 0: t = Vec2f(0.0f, scroll); break;
-			case 1: t = Vec2f(-scroll, 0.0f); break;
-			case 2: t = Vec2f(0.0f, -scroll); break;
-			case 3: t = Vec2f(scroll, 0.0f); break;
-			}
-
-			t += shift;
-
-			const Vec4f colors[4] = {Vec4f(1.0f, 1.0f, 1.0f, a[0] * share[0]),
-									 Vec4f(1.0f, 1.0f, 1.0f, a[1] * share[1]),
-									 Vec4f(1.0f, 1.0f, 1.0f, a[2] * share[2]),
-									 Vec4f(1.0f, 1.0f, 1.0f, a[3] * share[3])};
-
+			Vec2f t = shift - scroll * static_cast<Vec2f>(numberToDir(d));
 			if(layer == RL_LAVA_FRONT) t /= 2.0f;
 			// From the tile's place in the level, so that neighbours carry
 			// the baked pattern on rather than each starting it again.
 			t += static_cast<Vec2f>(position * 16);
+
+			Vec4f colors[4];
+			for(int k = 0; k < 4; k++) colors[k] = Vec4f(1.0f, 1.0f, 1.0f, a[k] * mix[k][d]);
 			const float edge = static_cast<float>(BAKE_SIZE);
 			const Vec2f uvs[4] = {Vec2f(t.x, t.y),
 								  Vec2f(t.x + 16.0f, t.y),

@@ -76,8 +76,11 @@ projection, an identity transform (or the caller's, with `keepTransform`) and no
 test on it, so the two things that masked with one now mask without. The star wipe draws the new frame
 inside the star as triangles whose uv is their own screen position (`Renderer::transformed`). The lava
 draws each of its two layers into a frame-sized texture under the caller's transform, takes away as
-much of it as the edge sprites' alpha says (`BM_ERASE`, so a soft edge cuts softly), and lays the texture over the frame: the back baked premultiplied
-(`BM_BAKE`, then `BM_PREMULTIPLIED`), the front added (`BM_ADDITIVE`, then `BM_ADD_ALL`).
+much of it as the edge sprites' alpha says (`BM_ERASE`, so a soft edge cuts softly), and lays the texture over the frame, the back
+with `BM_PREMULTIPLIED` and the front with `BM_ADD_ALL`. Both are baked with `BM_ADDITIVE`: a cell draws
+a quad per flow direction at its corners, and the shares at a corner, the mean of the cells around it
+(`Lava::mixFlows`), add up to 1, so cells that flow in different directions agree along their edge.
+Blending the quads over each other would not agree where three directions meet.
 
 **The transform is baked in `float`, in GL's own arithmetic, and that is what makes a frame byte-exact.**
 `Renderer::push`, `pop`, `translate`, `scale`, `rotate` and `loadIdentity` keep a 2D affine stack of

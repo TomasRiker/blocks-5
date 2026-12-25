@@ -17,6 +17,9 @@ public:
 	bool changeInEditor(int mod);
 	void saveAttributes(TiXmlElement* p_target);
 
+	// Works out how the directions mix at the corners of all lava in the level.
+	static void mixFlows(Level& level);
+
 	// The texture the lava draws from, made at skin load out of the 16x16
 	// picture at origin in the sprites, which must keep its pixels.
 	static Texture* bake(Texture* p_sprites, const Vec2i& origin, uint seed);
@@ -46,6 +49,10 @@ private:
 
 	int anim;
 	int dir;
+	// How much there is of each of the four directions at each corner of the
+	// cell, from mixFlows(). Turning the lava in the editor leaves it as it is:
+	// there the lava stands still, so all directions show the same picture.
+	Vec4f mix[4];
 	Activity activity;
 	int activityTicks;
 	int activityLength;
