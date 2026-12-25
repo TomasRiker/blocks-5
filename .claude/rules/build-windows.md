@@ -96,6 +96,8 @@ game (`stage.bat`) and beside the browser build (`WebBuild/build.sh`), which is 
 `www.david-scherfgen.de/stuff/blocks-5/`. The main menu and the options open the shipped copy
 (`openLegalPage` in `util.cpp`), so reading it contacts nobody, and the page links to its online version. The
 setup's link at the bottom left opens that one, having installed nothing yet. So their names stay.
+What they say about the rest of the website hides in the shipped copy, by an inline script that looks for
+`file:`.
 They say what the game sends (`updatecheck.cpp`), to nobody but that website, and what the browser keeps
 (`pre.js`, `touch_controls.js`, `sw.js`): anything new that contacts a server or is kept goes into both.
 They carry no comment, as they ship as they are, and no external font, script or picture, so that the
