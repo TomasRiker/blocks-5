@@ -61,7 +61,7 @@ that the Visual Studio project compiles.
     test/volume.sh      the effects, game music and menu music sliders
     test/nocrt.sh       a driver that will not compile the CRT filter
     test/nosound.sh     a machine without a sound output, and -nosound
-    test/lostsound.sh   an output that goes away while playing, and comes back
+    test/lostsound.sh   an output that goes away or changes while playing
     test/quit.sh        Quit in the editor and in a level played from it
     test/logic.sh       whether levels still run like 1.1.2, to the tick
     test/logic/         the levels for that, and what 1.1.2 did in them
@@ -222,6 +222,10 @@ played, as if a headset were unplugged, and starts it again. The game has to go
 on without it, and with it the level's sounds and the music: those that played
 before, those of a level started again meanwhile, and the menu's. Needs
 pulseaudio, pactl and pacat.
+
+Before that, a second output becomes the default while the first is still
+there, as if a headset were plugged in, and the sounds have to move there. An
+OpenAL Soft before 1.24 cannot tell the game, and this part is left out then.
 
 ### The volumes
 

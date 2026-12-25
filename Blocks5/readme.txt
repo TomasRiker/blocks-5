@@ -160,7 +160,8 @@ Changelog
           - The installer needs neither the Visual C++ runtime nor OpenAL any
             more and works without administrator rights. The game brings its own
             OpenAL Soft, which should end the sound problems some machines had,
-            and now also runs on a computer that has no sound output.
+            and now also runs on a computer that has no sound output. When you
+            plug in or unplug a headset, the sound moves along.
 
           - The version number at the top left of the main menu is now a
             button that asks the website for a newer version and shows the

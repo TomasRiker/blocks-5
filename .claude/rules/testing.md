@@ -231,6 +231,13 @@ part, every one fails: where a stopped source still deletes its loop the game cr
 next start of the level, where the loops are not started again the sink stays silent, where no other output is
 asked for the log names none, and where the music does not wait it runs on ten times as fast.
 
+Before all that it makes a second null sink the default, which is what a headset plugged in does, first while a
+video is being made, when the sound has to stay, and then without one. OpenAL Soft tells the game about that from
+1.24 on. With an older one, as Ubuntu 24.04 has it, the script says that it leaves the part out, and
+`LD_LIBRARY_PATH` can name the folder of a newer one, built from the tag that
+`libs/openal-soft-1.25.2/PROVENANCE.txt` names. Builds without the event, without the wait for the video, without
+the look at which default it was, or without the note that the change is done with all fail.
+
 **`LinuxBuild/test/quit.sh` presses the round Quit** in the level editor's menu and in the menu of a level
 played from it. Where the editor's level holds changes not saved it has to ask the question Leave Editor
 asks, and No - and Escape, in the level's menu - leave everything standing; Yes quits, and so does Quit at

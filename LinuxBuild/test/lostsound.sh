@@ -1,6 +1,7 @@
 #!/bin/bash
 # lostsound.sh - the sound output goes away while a level is played, and then
-# there is one again: the game goes on, and so do its sounds and its music.
+# there is one again, or another becomes the default while it is still there:
+# the game goes on, and so do its sounds and its music.
 #
 #   LinuxBuild/build.sh hooks && LinuxBuild/test/lostsound.sh
 #
@@ -9,6 +10,10 @@
 # for its one output, where the script listens. The music is turned down, so
 # that all that arrives there is the level's looping sounds, and whether the
 # music plays is read off the dump. Needs pulseaudio, pactl and pacat.
+#
+# What a headset plugged in is, a second null sink made the default is. OpenAL
+# Soft tells the game about that from 1.24 on, and with an older one that part
+# is left out: LD_LIBRARY_PATH can name the folder of a newer one.
 set -u
 B5_HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -60,6 +65,11 @@ rm -rf "$PULSE_DIR"
 mkdir -p "$PULSE_DIR"
 export PULSE_SERVER="unix:$PULSE_DIR/native"
 
+# PulseAudio would move the game's sound to a new default by itself, which
+# Windows does not.
+export ALSOFT_CONF="$PULSE_DIR/alsoft.conf"
+printf '[pulse]\nallow-moves = false\n' > "$ALSOFT_CONF"
+
 # Daemonized and not started with &, for the reason record.sh gives.
 b5_startSound()
 {
@@ -82,11 +92,11 @@ b5_killSound()
 source "$B5_HERE/harness.sh"
 trap 'b5_stop; b5_killSound' EXIT
 
-# A second of what the sink plays, as an RMS. Silence is 0.
-b5_heard()   # $1 what should be heard
+# A second of what a sink plays, as an RMS. Silence is 0.
+b5_heard()   # $1 what should be heard, $2 the sink, the server's one if not given
 {
 	local level
-	timeout 1.3 pacat --record -d b5lost.monitor --raw --rate=48000 --channels=1 --format=s16le \
+	timeout 1.3 pacat --record -d "${2:-b5lost}.monitor" --raw --rate=48000 --channels=1 --format=s16le \
 		--latency-msec=20 > "$PULSE_DIR/heard.raw" 2>/dev/null
 	level=$(python3 - "$PULSE_DIR/heard.raw" <<'PY'
 import array, math, sys
@@ -113,19 +123,23 @@ b5_music()   # $1 the file's name, $2 True if it should play, $3 the message
 		|| b5_note "not so: $3 - $file went from sample $before to $after in a second"
 }
 
-b5_logged()   # $1 a line of log.txt, $2 how many of it there should be
+b5_logged()   # $1 a line of log.txt, $2 how often it should be there by now
 {
-	local i
+	local i count
 	for i in $(seq 1 24); do
-		[ "$(grep -cF -e "$1" "$B5_PRIVATE_HOME/log.txt")" -ge "$2" ] && { b5_ok "log.txt says \"$1\""; return; }
+		count=$(grep -cF -e "$1" "$B5_PRIVATE_HOME/log.txt")
+		[ "$count" -ge "$2" ] && break
 		sleep 0.25
 	done
-	b5_note "log.txt does not say \"$1\" $2 time(s)"
+	[ "$count" = "$2" ] && b5_ok "log.txt says \"$1\"" \
+		|| b5_note "log.txt says \"$1\" $count time(s) instead of $2"
 }
 
 b5_outages=0
+b5_outputs=1
 b5_lose()  { b5_killSound; b5_outages=$((b5_outages + 1)); b5_logged "The sound output is gone" $b5_outages; }
-b5_regain() { b5_startSound; b5_logged "Selected output:" $((b5_outages + 1)); sleep 1; }
+b5_moved() { b5_outputs=$((b5_outputs + 1)); b5_logged "Selected output:" $b5_outputs; sleep 1; }
+b5_regain() { b5_startSound; b5_moved; }
 
 export B5_ALSOFT_DRIVERS=pulse
 b5_startSound
@@ -141,7 +155,28 @@ sleep 1
 b5_heard "the laser and the elevator"
 b5_music music1.ogg True "the level's music plays"
 
-# --- 1. Sounds and music that were there, the sounds slid meanwhile ----------
+# --- 1. Another default while the old output is still there ------------------
+# Ahead of the outages: OpenAL hears of a new default over a connection to the
+# server that it makes only once, and that does not outlive the server.
+if grep -q "OpenAL does not tell when the default output changes" "$B5_PRIVATE_HOME/log.txt"; then
+	echo "  - left out: another default, which this OpenAL does not tell the game about"
+else
+	pactl load-module module-null-sink sink_name=b5plugged rate=48000 >/dev/null
+	b5_hold F12
+	pactl set-default-sink b5plugged
+	sleep 2.5
+	b5_heard "the laser and the elevator, still at the old output while a video is made"
+	b5_hold F12
+	b5_moved
+	b5_heard "the laser and the elevator at the new one" b5plugged
+	# A headset's microphone becomes the default input, and that is no reason
+	# to move the output.
+	pactl set-default-source b5lost.monitor
+	b5_music music1.ogg True "the level's music plays on"
+	b5_logged "Selected output:" $b5_outputs
+fi
+
+# --- 2. Sounds and music that were there, the sounds slid meanwhile ----------
 b5_lose
 b5_music music1.ogg False "the music waits for an output"
 b5_clickAt 184 168
@@ -150,13 +185,13 @@ b5_regain
 b5_heard "the laser and the elevator, which the switch turned off and on meanwhile"
 b5_music music1.ogg True "the level's music plays on"
 
-# --- 2. Sounds of a level started meanwhile ----------------------------------
+# --- 3. Sounds of a level started meanwhile ----------------------------------
 b5_lose
 b5_hold F5
 b5_regain
 b5_heard "the laser and the elevator of the level started again meanwhile"
 
-# --- 3. Music started meanwhile ----------------------------------------------
+# --- 4. Music started meanwhile ----------------------------------------------
 b5_lose
 b5_key Escape
 b5_click Game.MenuPane.Menu.Quit

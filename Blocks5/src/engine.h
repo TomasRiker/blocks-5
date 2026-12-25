@@ -112,7 +112,7 @@ public:
 	// gives no instance, playSound() returns 0 and playMusic() starts nothing.
 	bool hasSound() const { return p_audioContext != 0; }
 	// False from the moment an output is lost while the game runs until
-	// recoverOutput() has found another. Asked by the music's thread as well.
+	// followOutput() has found another. Asked by the music's thread as well.
 	bool isOutputConnected() const;
 	std::string getBestOpenALDevice();
 	void drawOverlays();
@@ -574,7 +574,7 @@ private:
 	// OpenAL's output and its context, both or neither.
 	bool openSound();
 	void closeSound();
-	void recoverOutput();
+	void followOutput();
 
 	void setupCursor();
 	SDL_Cursor* createCursor(int factor) const;
@@ -688,7 +688,7 @@ private:
 	ALCdevice* p_audioDevice;
 	AudioCapture* p_audioCapture;
 	ALCcontext* p_audioContext;
-	bool outputLost;           // recoverOutput() is looking for another
+	bool outputLost;           // followOutput() is looking for another
 	uint outputCheckedAt;      // SDL_GetTicks() of its last look
 	uint logicRate;
 	// Indexed by the SDL keysym, whose range depends on the SDL header: hence

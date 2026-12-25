@@ -156,7 +156,7 @@ void SoundInstance::update()
 
 	// A loop has no end of its own. One that stopped all the same has lost its
 	// output, and playing it again does nothing until there is another
-	// (Engine::recoverOutput).
+	// (Engine::followOutput).
 	if(looping && state == AL_PLAYING && askState() == AL_STOPPED) alSourcePlay(sourceID);
 
 	if(Engine::inst().wasVolumeChanged()) setVolume(getVolume());
