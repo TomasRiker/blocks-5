@@ -37,12 +37,13 @@ differs completely between the platforms, which is why `swap` is a phase of its 
 **Natively it is somewhere in `present` and `swap`, whichever the driver picks — read those two as one
 number, unless the game runs with `-perf`.** Measured under llvmpipe with a `glFinish` inserted to find out:
 a single `present` carrying all of it read 14.9 ms and was really the level rasterizing; with the finish in place render issues in 2.2 ms
-and the finish takes another 5.9. Only a `glFinish` isolates the wait; splitting the swap out just stops
-one number pretending to be the blit. So under `-perf` the native build has one behind the render and one
-behind the present: `r:` is the game's own drawing with what the GPU took for it, `p:` the filter's
-likewise (the CRT filter's halation included), and `s:` what is left, the swap and its wait for the
-vertical blank. Measured under llvmpipe, the CRT filter at 1280x960: `r:` 1.6 `p:` 7.7 `s:` 10.5 without the
-two, 7.7, 7.7 and 4.1 with them, and the frame as long either way.
+and the finish takes another 5.9. Only waiting isolates it; splitting the swap out just stops
+one number pretending to be the blit. So under `-perf` the native build waits
+behind the render and again behind the present, by reading a pixel back rather than with a `glFinish`, in
+which an old Intel driver doesn't wait: `r:` is the game's own drawing with what the GPU took for it, `p:` the
+filter's likewise (the CRT filter's halation included), and `s:` what is left, the swap and its wait for the
+vertical blank. Measured under llvmpipe, the CRT filter at 1280x960: `r:` 1.6 `p:` 6.4 `s:` 9.1 without the
+two, 6.3, 6.3 and 3.6 with them, and the frame no longer for it.
 Without `-perf` the hook's `frames` still reads the unsplit way.
 
 **In the browser nothing here sees the GPU at all.** `SDL_GL_SwapBuffers` is `Browser.doSwapBuffers?.()`,

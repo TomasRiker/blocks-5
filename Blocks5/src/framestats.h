@@ -17,9 +17,9 @@ public:
 	// PRESENT and SWAP, wherever the driver picks, so read those two as one
 	// number. Measured under llvmpipe with a glFinish inserted: render issues
 	// in 2.2 ms and the finish after it takes another 5.9, which without the
-	// finish lands in PRESENT. Under -perf there is such a finish behind each
-	// of the two, so there they are the whole cost and SWAP is the swap and
-	// its wait for the screen.
+	// finish lands in PRESENT. Under -perf a pixel is read back behind each
+	// of the two, which waits for the drawing, so there they are the whole cost
+	// and SWAP is the swap and its wait for the screen.
 	//
 	// In the browser the GPU cost is outside every window here:
 	// SDL_GL_SwapBuffers does nothing off a worker, glFinish returns in

@@ -81,11 +81,14 @@ namespace
 #endif
 
 #ifndef __EMSCRIPTEN__
-// Waits until everything handed to GL so far has been drawn.
-static void finishDrawing()
+// Waits until everything drawn into the bound target is there, by reading a
+// pixel of it back. Not a glFinish, because not every driver waits in one: on
+// an Intel HD Graphics of 2010 the drawing still showed up in the swap's time.
+static void waitForDrawing()
 {
 	Renderer::DirectGL direct;
-	glFinish();
+	uchar pixel[4];
+	glReadPixels(0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
 }
 #endif
 
@@ -1445,7 +1448,7 @@ void Engine::mainLoopIteration()
 			// Frames take as long as without: the finish behind the swap
 			// waits for the same drawing anyway, and only the present's few
 			// calls could have been issued meanwhile.
-			if(performanceShown) finishDrawing();
+			if(performanceShown) waitForDrawing();
 #endif
 			phases[FrameStats::FS_RENDER] = 0.001f * static_cast<float>(getExactTimeUS() - renderBegin);
 			frameRendered = true;
@@ -1470,7 +1473,7 @@ void Engine::mainLoopIteration()
 			unbindFrameBuffer();
 			presentFrame();
 #ifndef __EMSCRIPTEN__
-			if(performanceShown) finishDrawing();
+			if(performanceShown) waitForDrawing();
 #endif
 			const uint64 swapBegin = getExactTimeUS();
 			phases[FrameStats::FS_PRESENT] = 0.001f * static_cast<float>(swapBegin - presentBegin);
@@ -1484,7 +1487,10 @@ void Engine::mainLoopIteration()
 			// the next pass starts as the picture goes up, so what its tick
 			// changes is up at the following one. The browser composites
 			// after the pass returns, and has nothing here to wait for.
-			finishDrawing();
+			{
+				Renderer::DirectGL direct;
+				glFinish();
+			}
 #endif
 			phases[FrameStats::FS_SWAP] = 0.001f * static_cast<float>(getExactTimeUS() - swapBegin);
 		}
