@@ -34,7 +34,8 @@ namespace
 		{GL_ONE, GL_ONE, GL_ONE, GL_ONE},                                       // BM_ADD_ALL
 		{GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA}, // BM_BAKE
 		{GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA},       // BM_PREMULTIPLIED
-		{GL_ZERO, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE_MINUS_SRC_ALPHA}      // BM_ERASE
+		{GL_ZERO, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE_MINUS_SRC_ALPHA},     // BM_ERASE
+		{GL_SRC_ALPHA, GL_ZERO, GL_ONE, GL_ZERO}                                // BM_OVER_BLACK
 	};
 
 	// No #version, as in upscaler.cpp: 110 on the desktop, 100 in the browser,

@@ -79,9 +79,13 @@ projection, an identity transform (or the caller's, with `keepTransform`) and no
 that covers part of it.** `ScreenRegion` (`screenregion.h`) takes boxes and gives back a few rectangles that cover
 them and never overlap. `Engine::borrowFrameCopy` copies such rectangles, `Renderer::wipe` and `rects` clear and
 draw them, and a `RecordScope` adds up the boxes for whoever cannot know beforehand where it draws. Three use it: the
-lava's two layers, the copy `Distortion` reads, and the GUI, which is drawn onto the cleared frame, copied off it and
-laid over the game at its opacity, and in a level is no more than the Menu button. Level 28, with lava, rain and a
-dim light, fills 3.5 million pixels a frame this way, and 5.6 million if each of them takes the whole screen.
+lava's two layers, the copy `Distortion` reads, and the GUI, which is drawn onto a wiped part of the frame, copied off
+it and laid over the game at its opacity, and in a level is no more than the Menu button. Level 28, with lava, rain and
+a dim light, fills 3.2 million pixels a frame this way, and 5.9 million if each of them takes the whole screen.
+
+**The frame is not cleared for a game state, which draws over all of it**: natively the last picture and the GUI are
+still in it. A skin's background may be transparent, and `BM_OVER_BLACK` keeps them from showing through. A test-hooks
+build fills the frame with magenta first, so a hole that a state leaves shows in `frames.sh`.
 
 **Nothing uses a stencil, and the framebuffer has none.** An Intel HD Graphics on GL 2.1 (driver
 8.15.10.2900) completes an FBO with a packed or a stencil-only renderbuffer and then fails every stencil

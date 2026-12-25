@@ -85,9 +85,11 @@ private:
 	Font* p_font;
 	Font* p_toolTipFont;
 	float opacity;
-	// The copy of the GUI on its way from render() to display(), and what it is of
+	// The copy of the GUI on its way from render() to display(), what it is of,
+	// and what of the frame was wiped for it
 	TextureRef copy;
 	ScreenRegion region;
+	ScreenRegion wiped;
 	Texture* p_skin;
 
 	// Valid only during an onKeyEvent(); isKeyRepeat() reads it.
