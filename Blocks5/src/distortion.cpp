@@ -6,8 +6,11 @@
 // itself.
 static const float STEEPEST = 0.95f;
 
-// How far the haze moves the picture at most, in pixels
+// How far the haze moves the picture at most, in pixels, and the hot air over
+// the lava, sideways and up and down
 static const float HAZE_REACH = 6.0f;
+static const float HEAT_REACH = 1.2f;
+static const float HEAT_REACH_Y = 0.5f;
 
 Distortion::Distortion()
 {
@@ -16,7 +19,7 @@ Distortion::Distortion()
 		for(int y = 0; y <= ROWS; y++)
 		{
 			shift[x][y] = push[x][y] = hazeShift[x][y] = Vec2f(0.0f, 0.0f);
-			weight[x][y] = 0.0f;
+			weight[x][y] = heat[x][y] = 0.0f;
 			hazeColor[x][y] = Vec4f(1.0f);
 		}
 	}
@@ -62,7 +65,7 @@ void Distortion::begin(const Vec2i& offset,
 			for(int y = 0; y <= ROWS; y++)
 			{
 				shift[x][y] = push[x][y] = Vec2f(0.0f, 0.0f);
-				weight[x][y] = 0.0f;
+				weight[x][y] = heat[x][y] = 0.0f;
 			}
 		}
 	}
@@ -125,19 +128,47 @@ void Distortion::addRing(const Vec2f& center,
 	}
 }
 
+void Distortion::addHeat(const Vec2i& cell)
+{
+	bent = true;
+
+	const int size = 16 / CELL;
+	const int x0 = cell.x * size, y0 = cell.y * size;
+	for(int y = max(0, y0 - 2 * size); y <= y0 + size; y++)
+	{
+		const float here = min(1.0f, 1.0f - static_cast<float>(y0 - y) / static_cast<float>(2 * size));
+		for(int x = x0; x <= x0 + size; x++) heat[x][y] = max(heat[x][y], here);
+	}
+}
+
 // What everything together does to each corner
 void Distortion::moveCorners()
 {
+	// The hot air rises in two waves that run through each other. Much shorter
+	// ones than these would slip through the grid.
+	const float first = clockPhase(time, 0.013f, 0.0f, extraMs);
+	const float second = clockPhase(time, 0.008f, 0.0f, extraMs);
 	for(int x = 0; x <= COLUMNS; x++)
 	{
 		for(int y = 0; y <= ROWS; y++)
 		{
-			if(weight[x][y] <= 0.0f) continue;
+			if(weight[x][y] <= 0.0f && heat[x][y] <= 0.0f) continue;
 
 			// The rings' average, each weighted by its own push: bombs side by
 			// side bend the picture as one does, where their sum would tear it
 			// to pieces.
-			shift[x][y] = clampShift(getPosition(x, y), push[x][y] / weight[x][y]);
+			Vec2f total(0.0f, 0.0f);
+			if(weight[x][y] > 0.0f) total = push[x][y] / weight[x][y];
+
+			if(heat[x][y] > 0.0f)
+			{
+				const float fx = static_cast<float>(x * CELL), fy = static_cast<float>(y * CELL);
+				const float a = 0.5f * sinf(first + 0.26f * fy + 0.15f * fx);
+				const float b = 0.5f * sinf(second + 0.18f * fy - 0.21f * fx);
+				total += heat[x][y] * Vec2f(HEAT_REACH * (a + b), HEAT_REACH_Y * (a - b));
+			}
+
+			shift[x][y] = clampShift(getPosition(x, y), total);
 		}
 	}
 }

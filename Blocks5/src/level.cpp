@@ -973,9 +973,9 @@ void Level::render()
 		renderer.setBlend(BM_NORMAL);
 	}
 
-	// The gas and the shock waves bend everything up to here. The hint note and
-	// the speech balloons come after, so that they stay readable, and so do the
-	// panel and the GUI, which are drawn over the level.
+	// The lava's heat, the gas and the shock waves bend everything up to here.
+	// The hint note and the speech balloons come after, so that they stay
+	// readable, and so do the panel and the GUI, which are drawn over the level.
 	renderDistortion(offset, fraction);
 
 	// render the layer on which overlays are shown
@@ -2179,6 +2179,14 @@ uint Level::getNumLavas() const
 	return numLavas;
 }
 
+// Whether lava is to be seen in a cell, as it may run on under the wall beside
+// it. Any tile over it counts as that wall, one with a free corner too. Outside
+// the level the lava runs on.
+bool Level::showsLava(const Vec2i& where) const
+{
+	return !isValidPosition(where) || ((getAIFlags(where) & 4) && !getTileAt(1, where));
+}
+
 void Level::countLava(int change)
 {
 	numLavas += change;
@@ -2642,6 +2650,26 @@ void Level::renderDistortion(const Vec2i& offset,
 {
 	Distortion& distortion = Distortion::inst();
 	distortion.begin(offset, time, 20.0f * fraction);
+
+	if(numLavas && !inEditor && !inPreview && Engine::inst().getDetails() > 0)
+	{
+		for(int i = 0; i < WIDTH * HEIGHT; i++)
+		{
+			const Vec2i cell(i % WIDTH, i / WIDTH);
+			if(!showsLava(cell)) continue;
+
+			// Lava with nothing but more of it all round is in motion anyway,
+			// and would be most of what there is to bend. What stands on the
+			// cell next to it may still be drawn on its way there from this one.
+			bool alone = true;
+			for(int k = 0; k < 9; k++)
+			{
+				const Vec2i beside = cell + Vec2i(k % 3 - 1, k / 3 - 1);
+				if(!showsLava(beside) || getAllObjectsAt(beside).size() > 1) alone = false;
+			}
+			if(!alone) distortion.addHeat(cell);
+		}
+	}
 
 	if(toxic > 0.1f) distortion.addHaze(toxic);
 

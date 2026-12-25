@@ -157,6 +157,7 @@ public:
 	// Each one counts itself in and out.
 	uint getNumLavas() const;
 	void countLava(int change);
+	bool showsLava(const Vec2i& where) const;
 	Texture* getBackground();
 	Texture* getHint();
 	Font* getHintFont();
