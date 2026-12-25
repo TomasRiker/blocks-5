@@ -14,7 +14,7 @@ public:
 	// The numbers are byte offsets. The blank line separates what render()
 	// reads from what only update() needs: the first six members are enough
 	// for a vertex and fit into one cache line together. A colour is a Vec4f:
-	// one 16-byte access and a single vector addition. sizeof(Particle) = 80.
+	// one 16-byte access and a single vector addition. sizeof(Particle) = 84.
 	struct Particle
 	{
 		float rotation;				//  0
@@ -36,7 +36,12 @@ public:
 		float gravity;				// 56
 		Vec4f deltaColor;			// 60
 		float deltaRotation;		// 76
-									// 80
+
+		// For one that has to fade in as well as out: with this many ticks
+		// left its colour stops moving by deltaColor and fades to nothing over
+		// the rest of its life instead. 0 leaves deltaColor alone.
+		ushort fadeOutTicks;		// 80
+									// 84 with the padding
 
 		// Everything to zero: the forty-nine callers of addParticle() declare
 		// a Particle on the stack and set only what they need, so a member none
@@ -46,7 +51,8 @@ public:
 			: rotation(0.0f), size(0.0f), color(0.0f),
 			  positionOnTexture(0), sizeOnTexture(0), position(0.0f),
 			  id(0), lifetime(0), deltaSize(0.0f), velocity(0.0f),
-			  damping(0.0f), gravity(0.0f), deltaColor(0.0f), deltaRotation(0.0f)
+			  damping(0.0f), gravity(0.0f), deltaColor(0.0f), deltaRotation(0.0f),
+			  fadeOutTicks(0)
 		{
 		}
 	};
@@ -99,8 +105,8 @@ private:
 	// One buffer for every particle system, which is what makes the size
 	// above affordable: it is scratch, filled and handed on within a single
 	// render() call, and rendering is single-threaded. The level editor holds
-	// six Levels of five systems each - the one being edited and the five
-	// palettes - so a buffer per system would be thirty megabytes, most of
+	// six Levels of seven systems each - the one being edited and the five
+	// palettes - so a buffer per system would be forty megabytes, most of
 	// it in palettes that never spawn a particle.
 	static Vertex* vertexBuffer();
 };
