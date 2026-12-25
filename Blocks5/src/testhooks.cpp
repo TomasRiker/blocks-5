@@ -490,8 +490,7 @@ namespace
 		// on the main thread. In the browser none of it waits for the GPU
 		// (WebGL takes a command and returns), so there these are what the
 		// game and the JavaScript cost, the half that starves the audio and
-		// drops frames. Natively the GPU's share lands in present and swap,
-		// under -perf in render and present, each its own.
+		// drops frames. Natively the GPU's share lands in present and swap.
 		{
 			const FrameStats& stats = Engine::inst().getFrameStats();
 			out += ",\"frames\":{\"count\":";

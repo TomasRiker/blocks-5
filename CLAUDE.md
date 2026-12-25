@@ -45,6 +45,8 @@ in no readme: the update check and the menu's version button take that for the v
 offered update can be seen without publishing one, and nothing else does — `.initialized` and the
 migration go by the real version. An eighth, `-framedelay <ms>` (`?framedelay=<ms>` in the browser), is
 the author's too: every rendered frame takes that much longer, a slow machine to try the input on.
+A ninth, `-novsync`, native only and in no readme either, has `-perf` show what a frame costs without the
+wait for the screen (`perf.md`).
 
 **Framebuffer objects, GL 2.0 shaders and vertex buffer objects are requirements; the game says so and
 stops where one is missing** (`GLExtensions::init`, `createFrameBuffer`, `createUpscalerGL`), so there is

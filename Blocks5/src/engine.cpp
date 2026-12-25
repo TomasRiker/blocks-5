@@ -80,18 +80,6 @@ namespace
 }
 #endif
 
-#ifndef __EMSCRIPTEN__
-// Waits until everything drawn into the bound target is there, by reading a
-// pixel of it back. Not a glFinish, because not every driver waits in one: on
-// an Intel HD Graphics of 2010 the drawing still showed up in the swap's time.
-static void waitForDrawing()
-{
-	Renderer::DirectGL direct;
-	uchar pixel[4];
-	glReadPixels(0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
-}
-#endif
-
 Engine::Engine()
 {
 	initialized = false;
@@ -162,6 +150,7 @@ Engine::Engine()
 	splashSkipped = false;
 	frameDelay = 0;
 	frameCapped = true;
+	vsync = true;
 	refreshDivider = 0;
 	frameCapCheckedAt = 0;
 	p_frameCapMonitor = 0;
@@ -572,7 +561,7 @@ bool Engine::init(const std::string& windowCaption,
 	// Vsync: the loop draws a picture each time the screen can show one, and
 	// a picture swapped in mid-refresh would tear. A driver set to override
 	// the application keeps its own setting; the loop copes with either.
-	SDL_GL_SetAttribute(SDL_GL_SWAP_CONTROL, 1);
+	SDL_GL_SetAttribute(SDL_GL_SWAP_CONTROL, vsync ? 1 : 0);
 #endif
 
 	// Load the icon. Without it the game goes on: the file is in data.zip,
@@ -663,7 +652,7 @@ bool Engine::init(const std::string& windowCaption,
 	// directly past the compositor: without the interval every swap tears.
 	p_setSwapInterval = reinterpret_cast<SwapIntervalFunction>(wglGetProcAddress("wglSwapIntervalEXT"));
 	p_getSwapInterval = reinterpret_cast<GetSwapIntervalFunction>(wglGetProcAddress("wglGetSwapIntervalEXT"));
-	if(p_setSwapInterval) p_setSwapInterval(1);
+	if(p_setSwapInterval) p_setSwapInterval(vsync ? 1 : 0);
 	if(p_getSwapInterval) swapInterval = p_getSwapInterval();
 #elif !defined(__EMSCRIPTEN__)
 	if(SDL_GL_GetAttribute(SDL_GL_SWAP_CONTROL, &swapInterval) != 0) swapInterval = -1;
@@ -1043,9 +1032,8 @@ void Engine::mainLoopIteration()
 		// What this turn costs, in ms. RENDER and PRESENT time the issuing of
 		// the draw calls; the GPU is paid for wherever the pipeline next
 		// catches up, natively the flush inside the swap, hence SWAP of its
-		// own. Under -perf each of the two waits for its drawing, natively.
-		// In the browser the page composites after this returns, so nothing
-		// here sees the GPU. See framestats.h.
+		// own. In the browser the page composites after this returns, so
+		// nothing here sees the GPU. See framestats.h.
 		const uint64 frameBegin = getExactTimeUS();
 		float phases[FrameStats::FS_NUM_PHASES];
 		for(int i = 0; i < FrameStats::FS_NUM_PHASES; i++) phases[i] = 0.0f;
@@ -1442,14 +1430,6 @@ void Engine::mainLoopIteration()
 				SDL_Delay(frameDelay);
 #endif
 			}
-#ifndef __EMSCRIPTEN__
-			// Here and behind the present, so that the overlay's r: and p:
-			// have what the GPU took and s: is the swap and its wait alone.
-			// Frames take as long as without: the finish behind the swap
-			// waits for the same drawing anyway, and only the present's few
-			// calls could have been issued meanwhile.
-			if(performanceShown) waitForDrawing();
-#endif
 			phases[FrameStats::FS_RENDER] = 0.001f * static_cast<float>(getExactTimeUS() - renderBegin);
 			frameRendered = true;
 		}
@@ -1472,9 +1452,6 @@ void Engine::mainLoopIteration()
 			const uint64 presentBegin = getExactTimeUS();
 			unbindFrameBuffer();
 			presentFrame();
-#ifndef __EMSCRIPTEN__
-			if(performanceShown) waitForDrawing();
-#endif
 			const uint64 swapBegin = getExactTimeUS();
 			phases[FrameStats::FS_PRESENT] = 0.001f * static_cast<float>(swapBegin - presentBegin);
 
@@ -4687,10 +4664,12 @@ void Engine::updateFrameCap()
 	const Uint32 now = SDL_GetTicks();
 	if(refreshDivider && now - frameCapCheckedAt < 1000) return;
 	frameCapCheckedAt = now;
-	if(!p_setSwapInterval || !frameCapped)
+	// The cap is a swap interval, so without vsync there is none.
+	if(!p_setSwapInterval || !frameCapped || !vsync)
 	{
-		if(!refreshDivider) printfLog(frameCapped ? "  Frame cap:        no swap interval, a frame every refresh\n"
-												  : "  Frame cap:        off (-uncapped)\n");
+		if(!refreshDivider) printfLog("  Frame cap:        %s\n", !vsync       ? "off (-novsync)" :
+																  !frameCapped ? "off (-uncapped)" :
+																				 "no swap interval, a frame every refresh");
 		refreshDivider = 1;
 		return;
 	}
