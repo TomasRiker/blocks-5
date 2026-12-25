@@ -23,11 +23,33 @@ public:
 	enum { BAKE_SIZE = 128 };
 
 private:
+	// The way the lava flows. A bend or a shear has a second direction, which is
+	// returned and mixed into dir by the share at each corner of the cell (top
+	// left, top right, bottom right, bottom left). Without one it is dir itself.
+	int getSecondDir(float* p_shareOut) const;
+	Vec2f getFlow(const Vec2f& where) const;
+
+	// Now and then the lava erupts or a few flames flicker over it.
+	enum Activity { AC_NONE, AC_ERUPTION, AC_FLAMES };
+	bool isOpenLava(const Vec2f& where) const;
+	void startActivity(Activity activity);
+	void updateActivity();
+	void addDrop(float strength);
+	void addFlames(float strength);
+	void addPatch(float sizeFrom, float sizeTo, float alphaFrom, float alphaTo, int lifetime);
+	void addLight(float size, float alpha, int lifetime);
+
 	void getAlpha1(const Vec2i& where, float* p_out);
 	void getAlpha2(const Vec2i& where, float* p_out);
 
 	int anim;
 	int dir;
+	Activity activity;
+	int activityTicks;
+	int activityLength;
+	Vec2f activitySpot;	// in pixels
+	Vec4f hotColor;		// the brightest and the average colour of the skin's lava
+	Vec4f bodyColor;
 };
 
 #endif

@@ -9,6 +9,26 @@
 // texture and not once, because the front pass halves the whole coordinate.
 const int SCROLL_PERIOD = 2 * Lava::BAKE_SIZE;
 
+// The seconds between two eruptions, and between two small fires, that a level
+// full of lava comes down to. With LAVA_HALF cells of it they come half as
+// often, and with fewer more rarely still.
+static const float ERUPTION_SECONDS = 8.0f;
+static const float FLAMES_SECONDS = 4.0f;
+static const float LAVA_HALF = 60.0f;
+
+// An eruption in ticks: the lava swells, throws drops, and burns out
+static const int SWELL_TICKS = 26;
+static const int JET_TICKS = 16;
+static const int BURN_OUT_TICKS = 34;
+
+// How far the flow carries a drop along at most, how far it lands to any side
+// without it, and how high it flies, all in pixels
+static const float DROP_REACH = 44.0f;
+static const float DROP_SPREAD = 14.0f;
+static const float DROP_HEIGHT = 48.0f;
+static const float DROP_GRAVITY = 0.1f;
+static const int DROP_BEADS = 4;
+
 namespace
 {
 	// sin^2 across n texels: 1 in the middle, 0 at both edges.
@@ -106,10 +126,43 @@ Lava::Lava(Level& level,
 	flags = OF_FIXED | OF_DONT_FALL | OF_NO_SHADOW;
 	this->dir = wrapIndex(dir, 20);
 	anim = 0;
+	activity = AC_NONE;
+	activityTicks = 0;
+	activityLength = 0;
+	activitySpot = Vec2f(0.0f, 0.0f);
+	hotColor = Vec4f(1.0f);
+	bodyColor = Vec4f(1.0f);
+	level.countLava(1);
 }
 
 Lava::~Lava()
 {
+	level.countLava(-1);
+}
+
+int Lava::getSecondDir(float* p_shareOut) const
+{
+	// The five shapes are straight, a bend to the left, one to the right, and
+	// the two shears. The second direction is a quarter or a half turn from the
+	// first, and it holds on one side of the cell: top, right, bottom, left.
+	static const int TURN[5] = {0, 3, 1, 2, 2};
+	static const int SIDE[5] = {0, 0, 0, 1, 3};
+	const int shape = dir / 4;
+	const int side = (dir + SIDE[shape]) % 4;
+	for(int k = 0; k < 4; k++) p_shareOut[k] = k == side || k == (side + 1) % 4 ? 1.0f : 0.0f;
+	return (dir + TURN[shape]) % 4;
+}
+
+// The flow at a spot of the cell, which is given from 0 to 1. Its length is 1,
+// or less where two directions mix.
+Vec2f Lava::getFlow(const Vec2f& where) const
+{
+	float share[4];
+	const Vec2f first = static_cast<Vec2f>(numberToDir(dir));
+	const Vec2f second = static_cast<Vec2f>(numberToDir(getSecondDir(share)));
+	const float s = (1.0f - where.y) * ((1.0f - where.x) * share[0] + where.x * share[1]) +
+					where.y * ((1.0f - where.x) * share[3] + where.x * share[2]);
+	return (1.0f - s) * first + s * second;
 }
 
 void Lava::onRender(RenderLayer layer,
@@ -172,34 +225,9 @@ void Lava::onRender(RenderLayer layer,
 
 		for(int i = 0; i < numPasses; i++)
 		{
-			float tl = 1.0f, tr = 1.0f, br = 1.0f, bl = 1.0f;
 			int ndir = dir;
-
-			if(i == 1)
-			{
-				switch(dir)
-				{
-				case 4: ndir += 3, tl = 1.0f, tr = 1.0f, br = 0.0f, bl = 0.0f; break;
-				case 5: ndir += 3, tl = 0.0f, tr = 1.0f, br = 1.0f, bl = 0.0f; break;
-				case 6: ndir += 3, tl = 0.0f, tr = 0.0f, br = 1.0f, bl = 1.0f; break;
-				case 7: ndir += 3, tl = 1.0f, tr = 0.0f, br = 0.0f, bl = 1.0f; break;
-
-				case 8: ndir += 1, tl = 1.0f, tr = 1.0f, br = 0.0f, bl = 0.0f; break;
-				case 9: ndir += 1, tl = 0.0f, tr = 1.0f, br = 1.0f, bl = 0.0f; break;
-				case 10: ndir += 1, tl = 0.0f, tr = 0.0f, br = 1.0f, bl = 1.0f; break;
-				case 11: ndir += 1, tl = 1.0f, tr = 0.0f, br = 0.0f, bl = 1.0f; break;
-
-				case 12: ndir += 2, tl = 0.0f, tr = 1.0f, br = 1.0f, bl = 0.0f; break;
-				case 13: ndir += 2, tl = 0.0f, tr = 0.0f, br = 1.0f, bl = 1.0f; break;
-				case 14: ndir += 2, tl = 1.0f, tr = 0.0f, br = 0.0f, bl = 1.0f; break;
-				case 15: ndir += 2, tl = 1.0f, tr = 1.0f, br = 0.0f, bl = 0.0f; break;
-
-				case 16: ndir += 2, tl = 1.0f, tr = 0.0f, br = 0.0f, bl = 1.0f; break;
-				case 17: ndir += 2, tl = 1.0f, tr = 1.0f, br = 0.0f, bl = 0.0f; break;
-				case 18: ndir += 2, tl = 0.0f, tr = 1.0f, br = 1.0f, bl = 0.0f; break;
-				case 19: ndir += 2, tl = 0.0f, tr = 0.0f, br = 1.0f, bl = 1.0f; break;
-				}
-			}
+			float share[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+			if(i == 1) ndir = getSecondDir(share);
 
 			// The scroll wraps at SCROLL_PERIOD, and the shift above is left
 			// to sinf and cosf: neither wobble period divides SCROLL_PERIOD,
@@ -218,10 +246,10 @@ void Lava::onRender(RenderLayer layer,
 
 			t += shift;
 
-			const Vec4f colors[4] = {Vec4f(1.0f, 1.0f, 1.0f, a[0] * tl),
-									 Vec4f(1.0f, 1.0f, 1.0f, a[1] * tr),
-									 Vec4f(1.0f, 1.0f, 1.0f, a[2] * br),
-									 Vec4f(1.0f, 1.0f, 1.0f, a[3] * bl)};
+			const Vec4f colors[4] = {Vec4f(1.0f, 1.0f, 1.0f, a[0] * share[0]),
+									 Vec4f(1.0f, 1.0f, 1.0f, a[1] * share[1]),
+									 Vec4f(1.0f, 1.0f, 1.0f, a[2] * share[2]),
+									 Vec4f(1.0f, 1.0f, 1.0f, a[3] * share[3])};
 
 			if(layer == RL_LAVA_FRONT) t /= 2.0f;
 			// From the tile's place in the level, so that neighbours carry
@@ -318,6 +346,8 @@ void Lava::onUpdate()
 		}
 	}
 
+	updateActivity();
+
 	if(!elevatorFound)
 	{
 		// Is there an object in the lava?
@@ -340,6 +370,316 @@ void Lava::onUpdate()
 	}
 
 	anim++;
+}
+
+// Whether there is lava around a spot, given in pixels, with nobody and no
+// platform on it.
+bool Lava::isOpenLava(const Vec2f& where) const
+{
+	// The outline takes some of the cell away, so a little to each side as well
+	const float margin = 5.0f;
+	Vec2i last(-1, -1);
+	for(int k = 0; k < 4; k++)
+	{
+		const Vec2f at = where + Vec2f(k % 2 ? margin : -margin, k / 2 ? margin : -margin);
+		const Vec2i cell(static_cast<int>(floorf(at.x / 16.0f)), static_cast<int>(floorf(at.y / 16.0f)));
+		if(cell == last) continue;
+		last = cell;
+
+		if(!level.isValidPosition(cell) || !(level.getAIFlags(cell) & 4)) return false;
+		const std::vector<Object*> objects = level.getObjectsAt(cell);
+		for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
+		{
+			if((*i)->getFlags() & (OF_MASSIVE | OF_ELEVATOR)) return false;
+		}
+	}
+
+	return true;
+}
+
+void Lava::startActivity(Activity activity)
+{
+	const Vec2f spot = static_cast<Vec2f>(position * 16) + Vec2f(random(5.0f, 11.0f), random(5.0f, 11.0f));
+	if(!isOpenLava(spot)) return;
+
+	// Somebody on the cell above would stand behind the flames.
+	const std::vector<Object*> objectsAbove = level.getObjectsAt(position + Vec2i(0, -1));
+	for(std::vector<Object*>::const_iterator i = objectsAbove.begin(); i != objectsAbove.end(); ++i)
+	{
+		if((*i)->getFlags() & (OF_MASSIVE | OF_ELEVATOR)) return;
+	}
+
+	this->activity = activity;
+	activitySpot = spot;
+	activityTicks = 0;
+	activityLength = activity == AC_ERUPTION ? SWELL_TICKS + JET_TICKS + BURN_OUT_TICKS : random(60, 130);
+
+	// The colours come from the two pictures the skin's lava is made of, as it
+	// is green in some skins, whose flame picture may still be orange.
+	Texture* const p_sprites = level.getSpritesTexture();
+	hotColor = bodyColor = Vec4f(0.0f, 0.0f, 0.0f, 0.0f);
+	float brightest = -1.0f;
+	for(int i = 0; i < 256; i++)
+	{
+		const Vec2i offset(i % 16, i / 16);
+		const Vec4f front = p_sprites->getPixel(Vec2i(32, 480) + offset);
+		bodyColor += (p_sprites->getPixel(Vec2i(0, 480) + offset) + front) / 256.0f;
+		if(front.r + front.g + front.b > brightest)
+		{
+			brightest = front.r + front.g + front.b;
+			hotColor = front;
+		}
+	}
+	// Purer, or both would look pale in front of the lava: the weakest of the
+	// three channels goes down by half.
+	Vec4f* const p_colors[2] = {&hotColor, &bodyColor};
+	for(int i = 0; i < 2; i++)
+	{
+		Vec4f& c = *p_colors[i];
+		if(c.r <= c.g && c.r <= c.b) c.r *= 0.5f;
+		else if(c.g <= c.b) c.g *= 0.5f;
+		else c.b *= 0.5f;
+	}
+	hotColor.a = bodyColor.a = 1.0f;
+}
+
+void Lava::updateActivity()
+{
+	if(activity == AC_NONE)
+	{
+		// Every cell has the same small chance, so the more lava there is, the
+		// more often something happens, but it levels off.
+		const float perSecond = 1.0f / (static_cast<float>(level.getNumLavas()) + LAVA_HALF);
+		const float perTick = 0.001f * static_cast<float>(Engine::inst().getLogicRate()) * perSecond;
+		const float dice = random(0.0f, 1.0f);
+		if(dice < perTick / ERUPTION_SECONDS) startActivity(AC_ERUPTION);
+		else if(dice < perTick / ERUPTION_SECONDS + perTick / FLAMES_SECONDS) startActivity(AC_FLAMES);
+		if(activity == AC_NONE) return;
+	}
+
+	// Whoever comes along must not be hidden.
+	if(activityTicks == activityLength || !isOpenLava(activitySpot))
+	{
+		activity = AC_NONE;
+		return;
+	}
+
+	const Vec2f flow = getFlow((activitySpot - static_cast<Vec2f>(position * 16)) / 16.0f);
+	if(activity == AC_FLAMES)
+	{
+		const float strength = sinf(3.14159265f * static_cast<float>(activityTicks) / static_cast<float>(activityLength));
+		addFlames(strength);
+		if(activityTicks % 3 == 0) addLight(random(1.5f, 3.5f), 0.022f * strength, 50);
+
+		// It drifts along, as far as this cell goes.
+		const Vec2f next = activitySpot + 0.08f * flow;
+		const Vec2f inCell = next - static_cast<Vec2f>(position * 16);
+		if(inCell.x >= 0.0f && inCell.y >= 0.0f && inCell.x < 16.0f && inCell.y < 16.0f && isOpenLava(next)) activitySpot = next;
+	}
+	else if(activityTicks < SWELL_TICKS)
+	{
+		// The lava swells: a dark patch spreads under bubbles that grow closer
+		// to the spot and brighter each time, and are gone when the next ones
+		// cover them.
+		if(!activityTicks) addPatch(0.4f, 1.9f, 0.0f, 0.65f, SWELL_TICKS);
+		const float t = static_cast<float>(activityTicks) / SWELL_TICKS;
+		const float angle = random(0.0f, 6.283f);
+		ParticleSystem::Particle p;
+		p.lifetime = static_cast<ushort>(random(10, 18));
+		p.damping = 1.0f;
+		p.positionOnTexture = Vec2b(32, 32);
+		p.sizeOnTexture = Vec2b(16, 16);
+		p.position = activitySpot + random(0.0f, 6.0f - 3.0f * t) * Vec2f(sinf(angle), 0.8f * cosf(angle));
+		p.color = bodyColor + (hotColor - bodyColor) * (t * random(0.4f, 1.0f));
+		p.color.a = 0.0f;
+		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, 1.0f / p.lifetime);
+		p.size = 0.1f;
+		p.deltaSize = (0.25f + 0.5f * t) / p.lifetime;
+		level.getParticleSystem()->addParticle(p);
+	}
+	else if(activityTicks < SWELL_TICKS + JET_TICKS)
+	{
+		const int t = activityTicks - SWELL_TICKS;
+		const float strength = 1.0f - 0.6f * static_cast<float>(t) / JET_TICKS;
+		if(!t)
+		{
+			for(int i = 0; i < 6; i++) addLight(random(2.0f, 5.0f), 0.05f, 12 + 7 * i);
+			addPatch(1.9f, 1.4f, 0.65f, 0.0f, 60);
+		}
+		for(int i = 0; i < 1 + t % 2; i++) addDrop(strength);
+		addFlames(strength);
+		if(t % 4 == 0)
+		{
+			// A little dark smoke, behind the drops
+			ParticleSystem::Particle p;
+			p.lifetime = static_cast<ushort>(random(60, 110));
+			p.damping = 0.95f;
+			p.gravity = random(-0.03f, -0.015f);
+			p.positionOnTexture = Vec2b(0, 0);
+			p.sizeOnTexture = Vec2b(16, 16);
+			p.position = activitySpot + Vec2f(random(-3.0f, 3.0f), -4.0f);
+			p.velocity = 0.2f * flow + Vec2f(random(-0.15f, 0.15f), random(-0.4f, -0.1f));
+			p.color = Vec4f(0.12f, 0.11f, 0.1f, random(0.2f, 0.35f));
+			p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
+			p.rotation = random(0.0f, 10.0f);
+			p.deltaRotation = random(-0.03f, 0.03f);
+			p.size = random(0.4f, 0.7f);
+			p.deltaSize = random(0.005f, 0.012f);
+			level.getBackParticleSystem()->addParticle(p);
+		}
+	}
+	else
+	{
+		const float left = static_cast<float>(activityLength - activityTicks) / BURN_OUT_TICKS;
+		addFlames(0.5f * left);
+	}
+
+	activityTicks++;
+}
+
+// A dark patch on the lava, against which what happens there stands out
+void Lava::addPatch(float sizeFrom,
+					float sizeTo,
+					float alphaFrom,
+					float alphaTo,
+					int lifetime)
+{
+	ParticleSystem::Particle p;
+	p.lifetime = static_cast<ushort>(lifetime);
+	p.damping = 1.0f;
+	p.positionOnTexture = Vec2b(32, 32);
+	p.sizeOnTexture = Vec2b(16, 16);
+	p.position = activitySpot;
+	p.color = 0.2f * bodyColor;
+	p.color.a = alphaFrom;
+	p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, (alphaTo - alphaFrom) / p.lifetime);
+	p.size = sizeFrom;
+	p.deltaSize = (sizeTo - sizeFrom) / p.lifetime;
+	level.getBackParticleSystem()->addParticle(p);
+}
+
+// A drop flies in an arc from the spot that erupts to another one on the lava,
+// where it leaves a short flash.
+void Lava::addDrop(float strength)
+{
+	const Vec2f flow = getFlow((activitySpot - static_cast<Vec2f>(position * 16)) / 16.0f);
+	const float angle = random(0.0f, 6.283f);
+	const float height = strength * random(0.3f, 1.0f) * DROP_HEIGHT;
+	const Vec2f target = activitySpot + random(0.1f, 1.0f) * DROP_REACH * flow +
+						 random(0.2f, 1.0f) * DROP_SPREAD * Vec2f(sinf(angle), 0.8f * cosf(angle));
+	if(!isOpenLava(target)) return;
+
+	// The ticks it takes up there and back, and the velocity that brings it to
+	// the target after as many steps of ParticleSystem::update
+	const int ticks = static_cast<int>(sqrtf(8.0f * height / DROP_GRAVITY));
+	const float t = static_cast<float>(ticks);
+	const Vec2f along = (target - activitySpot) / t;
+	const float size = random(0.22f, 0.55f);
+
+	// its shadow, which runs along on the lava
+	ParticleSystem::Particle p;
+	p.lifetime = static_cast<ushort>(ticks + 1);
+	p.damping = 1.0f;
+	p.positionOnTexture = Vec2b(32, 32);
+	p.sizeOnTexture = Vec2b(16, 16);
+	p.position = activitySpot;
+	p.velocity = along;
+	p.color = Vec4f(0.0f, 0.0f, 0.0f, 0.16f);
+	p.size = size;
+	level.getBackParticleSystem()->addParticle(p);
+
+	// The drop, drawn out into a short thread: each of its beads is some ticks
+	// behind the one before it on the same way, further back than the spot at
+	// first, so it is not to be seen before it gets there, which its alpha
+	// takes care of. A dark crust lies under all of them. They cool down.
+	p.gravity = DROP_GRAVITY;
+	const Vec2f start = along - Vec2f(0.0f, 0.5f * DROP_GRAVITY * (t - 1.0f));
+	const Vec4f hot = bodyColor + (hotColor - bodyColor) * random(0.6f, 1.0f);
+	for(int layer = 0; layer < 2; layer++)
+	{
+		for(int bead = DROP_BEADS - 1; bead >= 0; bead--)
+		{
+			const float late = 1.2f * static_cast<float>(bead);
+			const float beadSize = size * (1.0f - 0.2f * static_cast<float>(bead));
+			p.lifetime = static_cast<ushort>(static_cast<float>(ticks + 1) + late);
+			p.velocity = start - Vec2f(0.0f, DROP_GRAVITY * late);
+			p.position = activitySpot - late * start + Vec2f(0.0f, 0.5f * DROP_GRAVITY * late * (late + 1.0f));
+			p.color = layer ? hot : 0.45f * bodyColor;
+			p.deltaColor = layer ? (0.75f * bodyColor - p.color) / t : Vec4f(0.0f, 0.0f, 0.0f, 0.0f);
+			p.deltaColor.a = layer ? 0.5f : 0.3f / (late + 1.0f);
+			p.color.a = -late * p.deltaColor.a;
+			p.size = layer ? beadSize : beadSize + 0.09f;
+			p.deltaSize = -0.4f * p.size / t;
+			level.getParticleSystem()->addParticle(p);
+		}
+	}
+
+	// the flash where it lands
+	p.lifetime = static_cast<ushort>(random(12, 20));
+	p.gravity = 0.0f;
+	p.position = target;
+	p.velocity = Vec2f(0.0f, 0.0f);
+	p.color = Vec4f(hotColor.r, hotColor.g, hotColor.b, 0.0f);
+	p.deltaColor = Vec4f(bodyColor.r - hotColor.r, bodyColor.g - hotColor.g, bodyColor.b - hotColor.b, 1.0f) / p.lifetime;
+	p.size = 1.6f * size;
+	p.deltaSize = -0.9f * p.size / p.lifetime;
+	p.delay(ticks);
+	level.getGlowParticleSystem()->addParticle(p);
+}
+
+// Two flames like those of the fire (Fire::onUpdate), which fade in while they
+// shrink, but in the colours of the lava and leaning with its flow
+void Lava::addFlames(float strength)
+{
+	const Vec2f flow = getFlow((activitySpot - static_cast<Vec2f>(position * 16)) / 16.0f);
+	for(int i = 0; i < 2; i++)
+	{
+		// Three tongues, which rise and sink each at a pace of its own
+		const int tongue = random(-1, 1);
+		const float across = random(-3.0f, 3.0f);
+		const float reach = strength * (tongue ? 0.75f : 1.0f) * (0.8f + 0.2f * sinf((0.07f + 0.02f * tongue) * activityTicks + 2.0f * tongue));
+		const float cooler = random(0.0f, 0.4f);
+		ParticleSystem::Particle p;
+		p.lifetime = static_cast<ushort>((0.3f + 0.7f * reach) * random(44.0f, 80.0f));
+		p.damping = 0.9f;
+		p.gravity = -0.052f;
+		p.positionOnTexture = Vec2b(32, 32);
+		p.sizeOnTexture = Vec2b(16, 16);
+		p.position = activitySpot + Vec2f(4.0f * tongue + across, random(-1.5f, 1.5f));
+		p.velocity = Vec2f(-0.08f * across, random(-0.4f, -0.2f)) + 0.45f * flow;
+		p.color = hotColor + (bodyColor - hotColor) * cooler;
+		p.deltaColor = (0.75f * bodyColor - p.color) * 1.3f / p.lifetime;
+		p.color.a = 0.05f;
+		p.deltaColor.a = 1.1f / p.lifetime;
+		p.size = (0.3f + 0.7f * strength) * random(0.5f, 0.8f);
+		p.deltaSize = -0.85f * p.size / p.lifetime;
+		level.getParticleSystem()->addParticle(p);
+
+		// the white heat at the bottom, which is also what the night vision sees
+		if(i) continue;
+		p.lifetime = static_cast<ushort>(0.6f * p.lifetime);
+		p.color = Vec4f(hotColor.r, hotColor.g, hotColor.b, 0.0f);
+		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, 0.25f * strength / p.lifetime);
+		p.deltaSize = -0.95f * p.size / p.lifetime;
+		level.getGlowParticleSystem()->addParticle(p);
+	}
+}
+
+// The light it casts on the surroundings, which the night vision counts too
+void Lava::addLight(float size,
+					float alpha,
+					int lifetime)
+{
+	ParticleSystem::Particle p;
+	p.lifetime = static_cast<ushort>(lifetime);
+	p.damping = 1.0f;
+	p.positionOnTexture = Vec2b(32, 32);
+	p.sizeOnTexture = Vec2b(16, 16);
+	p.position = activitySpot;
+	p.color = Vec4f(bodyColor.r, bodyColor.g, bodyColor.b, alpha);
+	p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -alpha / p.lifetime);
+	p.size = size;
+	level.getGlowParticleSystem()->addParticle(p);
 }
 
 void Lava::frameBegin()

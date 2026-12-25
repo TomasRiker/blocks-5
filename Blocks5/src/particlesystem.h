@@ -49,6 +49,13 @@ public:
 			  damping(0.0f), gravity(0.0f), deltaColor(0.0f), deltaRotation(0.0f)
 		{
 		}
+
+		// Holds the particle back for some ticks, so that all of an effect can
+		// be added at once while its parts begin one after the other: it starts
+		// as many ticks further back on its way as it has to wait. Only for one
+		// that moves straight on (no damping, no gravity) and fades in from an
+		// alpha of 0, since waiting means an alpha below that.
+		void delay(int ticks);
 	};
 
 	typedef std::list<Particle> ParticleList;
