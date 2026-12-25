@@ -6,6 +6,18 @@
 // How long each picture of the embers takes to become the next
 static const int EMBER_TICKS = 12;
 
+// How long the flames stay behind an object that has begun to burn up
+static const int BURN_TICKS = 40;
+
+// The mark each fire's particles carry, by which it finds them again when it
+// goes out. The high bit stays clear, which the diamond machine's sparks have
+// set, and 0 would be no mark at all.
+static ushort nextParticleId()
+{
+	static uint counter = 0;
+	return static_cast<ushort>(1 + counter++ % 0x7FFF);
+}
+
 Fire::Fire(Level& level,
 		   const Vec2i& position) : Object(level, 100)
 {
@@ -13,6 +25,8 @@ Fire::Fire(Level& level,
 	warpTo(position);
 	flags = OF_FIXED;
 	anim = position.x * 5 + position.y * 200;
+	burnTicks = 0;
+	particleId = nextParticleId();
 }
 
 Fire::~Fire()
@@ -41,30 +55,48 @@ void Fire::onRender(RenderLayer layer,
 void Fire::onUpdate()
 {
 	ParticleSystem* p_particleSystem = level.getParticleSystem();
-	ParticleSystem* p_fireParticleSystem = level.getFireParticleSystem();
 	ParticleSystem* p_glowParticleSystem = level.getGlowParticleSystem();
 	const Vec2f corner = static_cast<Vec2f>(position * 16);
+	const std::vector<Object*> objectsOnMe = level.getObjectsAt(position);
 	ParticleSystem::Particle p;
+	p.id = particleId;
+
+	// Something that stands in the fire hides behind the flames, so they go
+	// behind it instead, the ones that are up already included. They stay there
+	// until what burns up has done so, or they would hide that.
+	bool occupied = false;
+	if(burnTicks)
+	{
+		burnTicks--;
+		occupied = true;
+	}
+	for(std::vector<Object*>::const_iterator i = objectsOnMe.begin(); i != objectsOnMe.end(); ++i)
+	{
+		if((*i)->getFlags() & (OF_MASSIVE | OF_ELEVATOR)) occupied = true;
+	}
+	if(occupied) p_particleSystem->moveParticles(particleId, level.getBackParticleSystem());
+	ParticleSystem* const p_flameSystem = occupied ? level.getBackParticleSystem() : p_particleSystem;
 
 	// The flames: three tongues that rise and sink, each at a pace of its own,
 	// and lean together. A particle is born wide and yellow at the bottom,
 	// moves in towards its tongue's middle on the way up and ends as an orange
 	// tip. It starts all but transparent and grows solid while it shrinks, so
 	// that none is ever seen to appear: at full strength each new one would make
-	// the bottom of the fire flicker. The core below does the same.
+	// the bottom of the fire flicker. The core below does the same. Behind an
+	// object they stand further apart and rise higher, to show around it.
 	const float time = static_cast<float>(anim);
 	const float lean = 0.2f * sinf(0.045f * time) + 0.08f * sinf(0.11f * time);
 	for(int i = 0; i < 2; i++)
 	{
 		const int tongue = random(-1, 1);
-		const float reach = (tongue ? 0.7f : 1.0f) * (0.8f + 0.2f * sinf((0.07f + 0.02f * tongue) * time + 2.0f * tongue));
+		const float reach = (tongue ? (occupied ? 0.6f : 0.7f) : 1.0f) * (0.8f + 0.2f * sinf((0.07f + 0.02f * tongue) * time + 2.0f * tongue));
 		const float across = random(-3.0f, 3.0f);
-		p.lifetime = static_cast<ushort>(reach * random(36.0f, 58.0f));
+		p.lifetime = static_cast<ushort>((occupied ? 1.25f : 1.0f) * reach * random(36.0f, 58.0f));
 		p.damping = 0.9f;
 		p.gravity = -0.042f;
 		p.positionOnTexture = Vec2b(34, 2);
 		p.sizeOnTexture = Vec2b(12, 12);
-		p.position = corner + Vec2f(8.0f + 3.0f * tongue + across, random(10.0f, 13.0f));
+		p.position = corner + Vec2f(8.0f + (occupied ? 5.0f : 3.0f) * tongue + across, occupied ? random(5.0f, 13.0f) : random(10.0f, 13.0f));
 		p.velocity = Vec2f(-0.08f * across + lean, random(-0.4f, -0.2f));
 		p.color = Vec4f(1.0f, random(0.85f, 1.0f), random(0.4f, 0.8f), 0.05f);
 		p.deltaColor = Vec4f(-0.05f, -0.7f, -0.6f, 1.2f) / p.lifetime;
@@ -72,12 +104,26 @@ void Fire::onUpdate()
 		p.deltaRotation = random(-0.03f, 0.03f);
 		p.size = random(0.5f, 0.8f);
 		p.deltaSize = -0.85f * p.size / p.lifetime;
-		p_particleSystem->addParticle(p);
+		p_flameSystem->addParticle(p);
 	}
 
+	if(occupied)
+	{
+		// Small flames that lick at the foot of the object, so that it stands in
+		// the fire and not before it.
+		p.lifetime = static_cast<ushort>(random(16, 28));
+		p.position = corner + Vec2f(8.0f + random(-7.0f, 7.0f), random(13.0f, 15.5f));
+		p.velocity = Vec2f(0.5f * lean, random(-0.2f, -0.05f));
+		p.size = random(0.38f, 0.55f);
+		p.deltaColor = Vec4f(-0.05f, -0.7f, -0.6f, 1.0f) / p.lifetime;
+		p.deltaSize = -0.85f * p.size / p.lifetime;
+		p.id = 0;
+		p_particleSystem->addParticle(p);
+		p.id = particleId;
+	}
 	// the white-hot core at the bottom, which rises and turns as the last flame
 	// above does
-	if(anim % 2)
+	else if(anim % 2)
 	{
 		p.lifetime = static_cast<ushort>(random(20, 36));
 		p.position = corner + Vec2f(8.0f + random(-3.0f, 3.0f), random(10.0f, 13.0f));
@@ -110,7 +156,8 @@ void Fire::onUpdate()
 	// The light on the surroundings, in the colours of the skin's own fire.
 	// It is also what brightens the fire in the night vision, which counts
 	// the glow system as light. Each is faint and lasts long, as many together
-	// make a steady light.
+	// make a steady light. With no core before the object it is a little
+	// brighter.
 	Vec4f light;
 	Vec2i lit;
 	if(anim % 3 == 0 && getSprites().sample(&light, &lit))
@@ -122,7 +169,7 @@ void Fire::onUpdate()
 		p.sizeOnTexture = Vec2b(16, 16);
 		p.position = corner + Vec2f(8.0f, 6.0f);
 		p.velocity = Vec2f(0.0f, 0.0f);
-		p.color = Vec4f(light.r, light.g, light.b, 0.02f);
+		p.color = Vec4f(light.r, light.g, light.b, occupied ? 0.028f : 0.02f);
 		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
 		p.rotation = 0.0f;
 		p.deltaRotation = 0.0f;
@@ -132,7 +179,6 @@ void Fire::onUpdate()
 	}
 
 	// Is there an object on the fire?
-	const std::vector<Object*> objectsOnMe = level.getObjectsAt(position);
 	for(std::vector<Object*>::const_iterator i = objectsOnMe.begin(); i != objectsOnMe.end(); ++i)
 	{
 		Object* p_obj = *i;
@@ -145,71 +191,53 @@ void Fire::onUpdate()
 			p_obj->setDestroyTime(p_obj->getDestroyTime() - 1);
 			if(!p_obj->getDestroyTime())
 			{
-				p_obj->disappear(0.2f);
-
-				Engine::inst().playSound("vaporize.ogg", false, 0.15f);
-
-				// debris
-				const Sprites& debris = p_obj->getSprites();
-				int n = debris.getTryCount(random(50, 80));
-				for(int i = 0; i < n; i++)
-				{
-					p.lifetime = static_cast<ushort>(random(60, 120));
-					p.damping = 0.9f;
-					p.gravity = -0.1f;
-					p.positionOnTexture = Vec2b(96, 0);
-					p.sizeOnTexture = Vec2b(16, 16);
-					Vec4f sampled;
-					Vec2i offset;
-					if(!debris.sample(&sampled, &offset)) continue;
-
-					p.position = p_obj->getDrawnPositionInPixels() + offset + Vec2i(random(-2, 2), random(-2, 2));
-					p.velocity = Vec2f(random(-0.2f, 0.2f), random(-0.2f, 0.2f));
-					p.color = sampled;
-					p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
-					p.rotation = random(0.0f, 10.0f);
-					p.deltaRotation = random(-0.1f, 0.1f);
-					p.size = random(0.5f, 1.5f);
-					p.deltaSize = random(0.01f, 0.05f);
-					if(randomInt() % 2) p_particleSystem->addParticle(p);
-					else p_fireParticleSystem->addParticle(p);
-				}
-
-				if(p_obj->getFlags() & OF_KILL_FIRE)
-				{
-					// The fire goes out now!
-					const Sprites& ownDebris = getSprites();
-					const int numTries = ownDebris.getTryCount(50);
-					for(int i = 0; i < numTries; i++)
-					{
-						p.lifetime = static_cast<ushort>(random(80, 150));
-						p.damping = 0.9f;
-						p.gravity = -0.03f;
-						p.positionOnTexture = Vec2b(0, 0);
-						p.sizeOnTexture = Vec2b(16, 16);
-
-						Vec4f sampled;
-						Vec2i offset;
-						if(!ownDebris.sample(&sampled, &offset)) continue;
-
-						p.position = position * 16 + offset + Vec2i(random(-2, 2), random(-2, 2));
-						p.velocity = Vec2f(random(-0.5f, 0.5f), random(-0.5f, 0.5f));
-						p.color = sampled;
-						const float dc = -0.5f / (p.lifetime + random(-25, 25));
-						p.deltaColor = Vec4f(dc, dc, dc, -p.color.a / p.lifetime);
-						p.rotation = random(0.0f, 10.0f);
-						p.deltaRotation = random(-0.1f, 0.1f);
-						p.size = random(0.6f, 0.9f);
-						p.deltaSize = random(0.01f, 0.02f);
-						if(randomInt() % 2) p_particleSystem->addParticle(p);
-						else p_fireParticleSystem->addParticle(p);
-					}
-
-					disappear(0.2f);
-				}
+				// The smoke of the dead fire belongs under the steam.
+				if(p_obj->getFlags() & OF_KILL_FIRE) goOut();
+				p_obj->burnUp();
+				burnTicks = BURN_TICKS;
 			}
 		}
 	}
 
 	anim++;
+}
+
+void Fire::goOut()
+{
+	disappear(0.2f);
+
+	// The flames that are up collapse where they are.
+	ParticleSystem* const p_systems[] = {level.getParticleSystem(), level.getGlowParticleSystem(), level.getBackParticleSystem()};
+	for(int i = 0; i < 3; i++)
+	{
+		for(ParticleSystem::ParticleList::iterator it = p_systems[i]->begin(); it != p_systems[i]->end(); ++it)
+		{
+			ParticleSystem::Particle& p = *it;
+			if(p.id != particleId || p.lifetime <= 12) continue;
+
+			p.lifetime = static_cast<ushort>(random(5, 12));
+			p.deltaSize = -p.size / p.lifetime;
+			p.deltaColor.a = -p.color.a / p.lifetime;
+		}
+	}
+
+	// dark smoke from the embers
+	ParticleSystem::Particle p;
+	for(int i = 0; i < 10; i++)
+	{
+		p.lifetime = static_cast<ushort>(random(60, 140));
+		p.damping = 0.9f;
+		p.gravity = random(-0.05f, -0.02f);
+		p.positionOnTexture = Vec2b(0, 0);
+		p.sizeOnTexture = Vec2b(16, 16);
+		p.position = static_cast<Vec2f>(position * 16) + Vec2f(8.0f + random(-5.0f, 5.0f), random(9.0f, 14.0f));
+		p.velocity = Vec2f(random(-0.2f, 0.2f), random(-0.2f, 0.0f));
+		p.color = Vec4f(0.35f, 0.32f, 0.3f, random(0.2f, 0.35f));
+		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
+		p.rotation = random(0.0f, 10.0f);
+		p.deltaRotation = random(-0.03f, 0.03f);
+		p.size = random(0.4f, 0.8f);
+		p.deltaSize = random(0.004f, 0.012f);
+		p_systems[0]->addParticle(p);
+	}
 }

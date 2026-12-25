@@ -64,6 +64,9 @@ public:
 	Particle* getNewParticle();
 	void clear();
 
+	// Hands every particle that carries this id over to another system.
+	void moveParticles(ushort id, ParticleSystem* p_target);
+
 	// The largest number of particles one system has had to draw since the
 	// last call, and 0 again afterwards. It is what sizes the vertex buffer,
 	// which every system shares, so which system it was does not matter. A
@@ -96,8 +99,8 @@ private:
 	// One buffer for every particle system, which is what makes the size
 	// above affordable: it is scratch, filled and handed on within a single
 	// render() call, and rendering is single-threaded. The level editor holds
-	// six Levels of four systems each - the one being edited and the five
-	// palettes - so a buffer per system would be twenty-four megabytes, most of
+	// six Levels of five systems each - the one being edited and the five
+	// palettes - so a buffer per system would be thirty megabytes, most of
 	// it in palettes that never spawn a particle.
 	static Vertex* vertexBuffer();
 };

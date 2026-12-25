@@ -76,6 +76,7 @@ public:
 	virtual bool reflectProjectile(Vec2f& velocity);
 	virtual void onFire();
 	virtual void burst();
+	void burnUp();
 
 	// Close what the player is being shown without leaving the field; only a
 	// showing hint note can. False leaves the key or the click to do what it
@@ -309,6 +310,10 @@ protected:
 
 private:
 	void takeFromPasser();
+
+	// The two ways burnUp() can look, particles alone.
+	void addFlames();
+	void addSteam();
 
 	// Clear, enter the texture, call updateSprites(). The only way sprites is
 	// ever filled - which is why updateSprites() can rely on an empty list.

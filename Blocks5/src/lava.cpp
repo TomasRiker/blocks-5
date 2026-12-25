@@ -333,34 +333,7 @@ void Lava::onUpdate()
 				p_obj->setDestroyTime(p_obj->getDestroyTime() - 1);
 				if(!p_obj->getDestroyTime())
 				{
-					p_obj->disappear(0.2f);
-
-					Engine::inst().playSound("vaporize.ogg", false, 0.15f);
-
-					// debris
-					const Sprites& debris = p_obj->getSprites();
-					int n = debris.getTryCount(random(50, 80));
-					for(int k = 0; k < n; k++)
-					{
-						p.lifetime = static_cast<ushort>(random(60, 120));
-						p.damping = 0.9f;
-						p.gravity = -0.1f;
-						p.positionOnTexture = Vec2b(96, 0);
-						p.sizeOnTexture = Vec2b(16, 16);
-						Vec4f sampled;
-						Vec2i offset;
-						if(!debris.sample(&sampled, &offset)) continue;
-
-						p.position = p_obj->getDrawnPositionInPixels() + offset + Vec2i(random(-2, 2), random(-2, 2));
-						p.velocity = Vec2f(random(-0.2f, 0.2f), random(-0.2f, 0.2f));
-						p.color = sampled;
-						p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
-						p.rotation = random(0.0f, 10.0f);
-						p.deltaRotation = random(-0.1f, 0.1f);
-						p.size = random(0.5f, 1.5f);
-						p.deltaSize = random(0.01f, 0.05f);
-						p_particleSystem->addParticle(p);
-					}
+					p_obj->burnUp();
 				}
 			}
 		}

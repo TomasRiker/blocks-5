@@ -16,7 +16,11 @@ public:
 	void onUpdate();
 
 private:
+	void goOut();
+
 	int anim;
+	int burnTicks;	// counts down while something burns up in it
+	ushort particleId;	// what its particles carry in Particle::id
 };
 
 #endif

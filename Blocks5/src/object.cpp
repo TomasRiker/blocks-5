@@ -4,6 +4,7 @@
 #include "elevator.h"
 #include "player.h"
 #include "tileset.h"
+#include "presets.h"
 #include "particlesystem.h"
 #include "teleportspiral.h"
 #include "engine.h"
@@ -1117,6 +1118,316 @@ void Object::burst()
 	}
 
 	disappear(0.2f);
+}
+
+// The flames of a burning object: how many there are, the ticks the fire takes
+// from the bottom of the object to its top, the ticks each spot then goes on
+// catching fire, and how long the longest of the flames lives. The whole lasts
+// a second and a half. All four are taste.
+static const int NUM_FLAMES = 140;
+static const float CLIMB_TICKS = 25.0f;
+static const float BURN_TICKS = 25.0f;
+static const float FLAME_TICKS = 42.0f;
+
+// The flare at the very start: how many flames shoot up, how long the longest
+// of them lives, and how many pixels it rises.
+static const int NUM_FLARE_FLAMES = 90;
+static const float FLARE_TICKS = 26.0f;
+static const float FLARE_HEIGHT = 66.0f;
+
+// Holds a particle back for some ticks, so that all of an effect can be added
+// at once while its parts begin one after the other: it starts as many ticks
+// further back on its way as it has to wait. Only for one that moves straight on
+// (no damping, no gravity) and fades in from an alpha of 0, since waiting means
+// an alpha below that.
+static void delayParticle(ParticleSystem::Particle& p,
+						  int ticks)
+{
+	const float t = static_cast<float>(ticks);
+	p.lifetime = static_cast<ushort>(p.lifetime + ticks);
+	p.position -= t * p.velocity;
+	p.size -= t * p.deltaSize;
+	p.color -= p.deltaColor * t;
+	p.rotation -= t * p.deltaRotation;
+}
+
+// Destroyed by fire or lava. What puts a fire out does not burn, it turns to
+// steam.
+void Object::burnUp()
+{
+	disappear(0.2f);
+
+	// the sound of both, the flames and the steam
+	Engine::inst().playSound("vaporize.ogg", false, 0.15f);
+
+	if(flags & OF_KILL_FIRE) addSteam();
+	else addFlames();
+}
+
+void Object::addFlames()
+{
+	ParticleSystem* const p_particleSystem = level.getParticleSystem();
+	ParticleSystem* const p_glowParticleSystem = level.getGlowParticleSystem();
+	ParticleSystem* const p_backParticleSystem = level.getBackParticleSystem();
+	const Vec2f corner = static_cast<Vec2f>(getDrawnPositionInPixels());
+	const Sprites& body = getSprites();
+	ParticleSystem::Particle p;
+	Vec4f sampled;
+	Vec2i offset;
+
+	// Random spots of the object, taken from its picture as the debris is, so
+	// that it burns in its own shape. They are as the object is seen on the
+	// screen, turned as it is, and the fire climbs from the lowest of them to
+	// the highest: this is what each has to wait for it, from 0 to 1.
+	std::vector<Vec2i> spots;
+	int left = 1000, right = -1000, top = 1000, bottom = -1000;
+	for(int tries = 20 * NUM_FLAMES; tries > 0 && spots.size() < NUM_FLAMES; tries--)
+	{
+		if(!body.sample(&sampled, &offset)) continue;
+
+		spots.push_back(offset);
+		left = min(left, offset.x);
+		right = max(right, offset.x);
+		top = min(top, offset.y);
+		bottom = max(bottom, offset.y);
+	}
+	const float perPixel = 1.0f / max(1, bottom - top);
+	const float middle = 0.5f * (left + right);
+	const float halfWidth = 0.5f * max(1, right - left);
+
+	// The charred remains: the object's own picture in small pieces, which turn
+	// black where they are and crumble, the lowest first. They take over from
+	// the object, which fades within ten ticks, so they start in its own colours and
+	// little larger than a pixel: where the picture is half transparent the
+	// tries find a piece half as often, and larger ones would fill it up.
+	p.damping = 1.0f;
+	p.gravity = 0.0f;
+	for(int i = body.getTryCount(130); i > 0; i--)
+	{
+		if(!body.sample(&sampled, &offset)) continue;
+
+		const float wait = clamp((bottom - offset.y) * perPixel, 0.0f, 1.0f);
+		p.lifetime = static_cast<ushort>(random(18, 35) + wait * CLIMB_TICKS);
+		p.positionOnTexture = Vec2b(37, 37);
+		p.sizeOnTexture = Vec2b(6, 6);
+		p.position = corner + offset + Vec2f(0.5f, 0.5f);
+		p.velocity = Vec2f(random(-0.02f, 0.02f), random(-0.06f, 0.02f));
+		p.color = Vec4f(sampled.r, sampled.g, sampled.b, 1.0f);
+		p.deltaColor = Vec4f(-1.5f * p.color.r, -2.0f * p.color.g, -2.0f * p.color.b, -0.4f) / p.lifetime;
+		p.rotation = 0.0f;
+		p.deltaRotation = 0.0f;
+		p.size = random(0.2f, 0.3f);
+		p.deltaSize = -0.7f * p.size / p.lifetime;
+		p_particleSystem->addParticle(p);
+	}
+
+	// The smoke, which rises out of it at a pace of its own, swells and thins
+	// out above the flames. It is almost black. Like the ash below it goes
+	// behind the objects, or it would hide this one before it has burnt.
+	for(size_t i = 0; i < spots.size(); i += 3)
+	{
+		p.lifetime = static_cast<ushort>(random(80, 190));
+		p.damping = 0.95f;
+		p.gravity = random(-0.032f, -0.01f);
+		p.positionOnTexture = Vec2b(0, 0);
+		p.sizeOnTexture = Vec2b(16, 16);
+		p.position = corner + spots[i] + Vec2f(0.5f, 0.5f);
+		p.velocity = Vec2f(random(-0.25f, 0.25f), 0.0f);
+		const float grey = random(0.05f, 0.16f);
+		p.color = Vec4f(grey, 0.95f * grey, 0.9f * grey, random(0.25f, 0.42f));
+		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
+		p.rotation = random(0.0f, 10.0f);
+		p.deltaRotation = random(-0.03f, 0.03f);
+		p.size = random(0.35f, 0.65f);
+		p.deltaSize = random(0.006f, 0.014f);
+		p_backParticleSystem->addParticle(p);
+	}
+
+	// The ash it leaves behind, which the flames hide until they die down.
+	// Every other flake settles at the bottom of the object and lies there for
+	// a while: the damping stops it after velocity / (1 - damping) pixels. The
+	// rest lingers where it is until the heat has picked it up, and drifts away.
+	for(size_t i = 0; i < spots.size(); i += 4)
+	{
+		const bool settles = i % 8 == 0;
+		p.lifetime = static_cast<ushort>(settles ? random(150, 300) : random(90, 170));
+		p.damping = settles ? 0.95f : 0.985f;
+		p.gravity = settles ? 0.0f : random(-0.012f, -0.005f);
+		p.positionOnTexture = Vec2b(32, 32);
+		p.sizeOnTexture = Vec2b(16, 16);
+		p.position = corner + spots[i] + Vec2f(0.5f, 0.5f);
+		if(settles) p.velocity = (1.0f - p.damping) * Vec2f(random(-9.0f, 9.0f), bottom + random(-1.5f, 0.5f) - spots[i].y);
+		else p.velocity = Vec2f(random(-0.2f, 0.2f), 0.0f);
+		const float grey = random(0.2f, 0.55f);
+		p.color = Vec4f(grey, 0.95f * grey, 0.9f * grey, 2.0f);
+		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
+		p.rotation = 0.0f;
+		p.deltaRotation = 0.0f;
+		p.size = random(0.12f, 0.22f);
+		p.deltaSize = 0.0f;
+		p_backParticleSystem->addParticle(p);
+	}
+
+	// The moment it catches fire the flames shoot up around it, higher than they
+	// burn at any other time, and are down again when the object itself is on
+	// fire. Behind it, or they would hide it.
+	p.damping = 1.0f;
+	p.gravity = 0.0f;
+	for(int i = 0; i < NUM_FLARE_FLAMES; i++)
+	{
+		const float across = random(-1.0f, 1.0f);
+		const float strength = 1.0f - 0.6f * across * across;
+		const float speed = random(0.3f, 1.0f);
+		p.lifetime = static_cast<ushort>(strength * random(0.7f, 1.0f) * FLARE_TICKS);
+		p.positionOnTexture = Vec2b(34, 2);
+		p.sizeOnTexture = Vec2b(12, 12);
+		p.position = corner + Vec2f(8.0f + 10.0f * across, random(7.0f, 14.0f));
+		p.velocity = Vec2f(-0.12f * across + random(-0.12f, 0.12f), -strength * speed * FLARE_HEIGHT / FLARE_TICKS);
+		p.color = Vec4f(1.0f, random(0.8f, 1.0f), random(0.4f, 0.8f), 0.0f);
+		p.deltaColor = Vec4f(-0.05f, -0.75f, -0.6f, 1.4f) / p.lifetime;
+		p.rotation = random(0.0f, 10.0f);
+		p.deltaRotation = random(-0.05f, 0.05f);
+		p.size = strength * (1.25f - 0.4f * speed) * random(0.8f, 1.1f);
+		p.deltaSize = -0.85f * p.size / p.lifetime;
+		delayParticle(p, random(0, 6));
+		p_backParticleSystem->addParticle(p);
+	}
+
+	// The flames, one from each spot, which rise from it, the highest over the
+	// object's middle, so that they end in a tip. Like the fire's own
+	// (Fire::onUpdate) each fades in while it shrinks. However small the
+	// object, it burns with the same number of them.
+	for(size_t i = 0; i < spots.size(); i++)
+	{
+		const float wait = (bottom - spots[i].y) * perPixel;
+		const float late = random(0.0f, 1.0f);
+		const int delay = static_cast<int>(wait * CLIMB_TICKS + late * BURN_TICKS);
+		const float across = (spots[i].x - middle) / halfWidth;
+		const float strength = (1.0f - 0.4f * late) * (1.0f - 0.45f * across * across);
+		const float speed = random(0.3f, 1.35f);
+		p.lifetime = static_cast<ushort>(strength * random(0.6f, 1.0f) * FLAME_TICKS);
+		p.positionOnTexture = Vec2b(34, 2);
+		p.sizeOnTexture = Vec2b(12, 12);
+		p.position = corner + spots[i] + Vec2f(0.5f, 0.5f);
+		p.velocity = Vec2f(-0.08f * across + random(-0.08f, 0.08f), -strength * speed);
+		p.color = Vec4f(1.0f, random(0.8f, 1.0f), random(0.4f, 0.8f), 0.0f);
+		p.deltaColor = Vec4f(-0.05f, -0.75f, -0.6f, 1.1f) / p.lifetime;
+		p.rotation = random(0.0f, 10.0f);
+		p.deltaRotation = random(-0.04f, 0.04f);
+		p.size = strength * (0.95f - 0.35f * speed) * random(0.8f, 1.1f);
+		p.deltaSize = -0.85f * p.size / p.lifetime;
+		delayParticle(p, delay);
+		p_particleSystem->addParticle(p);
+
+		// the white heat of the object itself, which stays where it is
+		if(i % 3 == 0)
+		{
+			p.lifetime = static_cast<ushort>(strength * random(14, 28));
+			p.position = corner + spots[i] + Vec2f(0.5f, 0.5f);
+			p.velocity = Vec2f(0.0f, -0.1f);
+			p.color = Vec4f(1.0f, 0.8f, 0.6f, 0.0f);
+			p.deltaColor = Vec4f(0.0f, -0.4f, -0.4f, 0.4f) / p.lifetime;
+			p.size = random(0.4f, 0.6f);
+			p.deltaSize = -0.8f * p.size / p.lifetime;
+			delayParticle(p, delay);
+			p_glowParticleSystem->addParticle(p);
+		}
+	}
+
+	// Sparks that fly off as it burns, cut out of the middle of the flame
+	// picture, as a white disc would not take on the colours of the skin.
+	for(size_t i = 0; i < spots.size(); i += 9)
+	{
+		p.lifetime = static_cast<ushort>(random(25, 60));
+		p.positionOnTexture = Vec2b(37, 5);
+		p.sizeOnTexture = Vec2b(6, 6);
+		p.position = corner + spots[i];
+		p.velocity = Vec2f(random(-0.35f, 0.35f), random(-1.1f, -0.4f));
+		p.color = Vec4f(2.0f, 1.8f, 1.2f, 0.0f);
+		p.deltaColor = Vec4f(-1.0f, -1.3f, -0.9f, 1.5f) / p.lifetime;
+		p.size = random(0.25f, 0.45f);
+		p.deltaSize = -0.8f * p.size / p.lifetime;
+		delayParticle(p, static_cast<int>((bottom - spots[i].y) * perPixel * CLIMB_TICKS + random(0.0f, 15.0f)));
+		p_glowParticleSystem->addParticle(p);
+	}
+
+	// The light it all casts, in the colours of the skin's fire: it spreads as
+	// the flames blaze up and goes down with them. What fades first is the
+	// brightest, as the flare lights up more than what burns after it.
+	Sprites fire;
+	level.getPresets()->getPresetSprites("Fire", &fire);
+	p.positionOnTexture = Vec2b(32, 32);
+	p.sizeOnTexture = Vec2b(16, 16);
+	p.position = corner + Vec2f(8.0f, 6.0f);
+	p.velocity = Vec2f(0.0f, 0.0f);
+	p.rotation = 0.0f;
+	p.deltaRotation = 0.0f;
+	for(int i = 0; i < 16; i++)
+	{
+		if(!fire.sample(&sampled, &offset)) continue;
+
+		p.lifetime = static_cast<ushort>(20 + 4 * i);
+		p.color = Vec4f(sampled.r, sampled.g, sampled.b, i < 6 ? 0.07f : 0.035f);
+		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
+		p.size = random(0.5f, 1.5f);
+		p.deltaSize = random(3.0f, 6.0f) / p.lifetime;
+		p_glowParticleSystem->addParticle(p);
+	}
+}
+
+void Object::addSteam()
+{
+	ParticleSystem* const p_particleSystem = level.getParticleSystem();
+	const Vec2f corner = static_cast<Vec2f>(getDrawnPositionInPixels());
+	const Sprites& body = getSprites();
+	ParticleSystem::Particle p;
+	Vec4f sampled;
+	Vec2i offset;
+
+	// The steam: a burst to the sides, thick and white at first, whose puffs
+	// slow down, swell and rise at a pace of their own, so that the cloud
+	// tears apart.
+	for(int i = 0; i < 70; i++)
+	{
+		const float r = random(0.0f, 6.283f);
+		const float thin = random(0.0f, 1.0f);
+		p.lifetime = static_cast<ushort>(random(40, 80) + 50.0f * thin);
+		p.damping = 0.92f;
+		p.gravity = -0.015f - 0.06f * thin;
+		p.positionOnTexture = i % 3 ? Vec2b(96, 0) : Vec2b(0, 0);
+		p.sizeOnTexture = Vec2b(16, 16);
+		p.position = corner + Vec2f(random(2.0f, 14.0f), random(5.0f, 14.0f));
+		p.velocity = random(0.2f, 1.2f) * Vec2f(1.4f * sinf(r), 0.6f * cosf(r));
+		const float white = random(0.85f, 1.0f);
+		p.color = Vec4f(white, white, 1.0f, i % 3 ? random(0.18f, 0.3f) : random(0.3f, 0.6f));
+		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
+		p.rotation = random(0.0f, 10.0f);
+		p.deltaRotation = random(-0.03f, 0.03f);
+		p.size = i % 3 ? random(0.8f, 1.6f) : random(0.4f, 0.8f);
+		p.deltaSize = random(0.005f, 0.02f);
+		p_particleSystem->addParticle(p);
+	}
+
+	// drops of it that splash up and fall
+	for(int i = body.getTryCount(18); i > 0; i--)
+	{
+		if(!body.sample(&sampled, &offset)) continue;
+
+		p.lifetime = static_cast<ushort>(random(20, 45));
+		p.damping = 0.97f;
+		p.gravity = 0.09f;
+		p.positionOnTexture = Vec2b(32, 32);
+		p.sizeOnTexture = Vec2b(16, 16);
+		p.position = corner + offset;
+		p.velocity = Vec2f(0.12f * (offset.x - 7.5f) + random(-0.3f, 0.3f), random(-2.2f, -0.6f));
+		p.color = Vec4f(sampled.r, sampled.g, sampled.b, 1.0f);
+		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -0.8f / p.lifetime);
+		p.rotation = 0.0f;
+		p.deltaRotation = 0.0f;
+		p.size = random(0.12f, 0.25f);
+		p.deltaSize = -0.3f * p.size / p.lifetime;
+		p_particleSystem->addParticle(p);
+	}
 }
 
 bool Object::changeInEditor(int mod)
