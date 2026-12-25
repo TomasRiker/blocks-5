@@ -103,6 +103,7 @@ Level::Level()
 	p_sprites = 0;
 	p_lava[0] = p_lava[1] = p_lava[2] = 0;
 	secondLavaBake = false;
+	numLavas = 0;
 	p_noise = 0;
 	noiseOffset1 = Vec2i(0, 0);
 	noiseOffset2 = Vec2i(0, 0);
@@ -2177,6 +2178,16 @@ Texture* Level::getSpritesTexture()
 bool Level::isSecondLavaBake() const
 {
 	return secondLavaBake;
+}
+
+uint Level::getNumLavas() const
+{
+	return numLavas;
+}
+
+void Level::countLava(int change)
+{
+	numLavas += change;
 }
 
 Texture* Level::getBackground()

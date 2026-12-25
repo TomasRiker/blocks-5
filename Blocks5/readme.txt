@@ -82,7 +82,8 @@ Changelog
             written in ink. Rock walls no longer lose their rim at an inner
             corner, and tiles whose colors did not fit their skin have new ones,
             such as frost in place of moss in the ice levels. Lava has soft
-            edges and no longer shows the tile grid.
+            edges, no longer shows the tile grid, and steams and erupts now and
+            then.
 
           - Levels 14, 22, 23 and 27 are laboratories now, with goggles for
             their characters, and play as before. Your own levels can use the

@@ -1135,22 +1135,6 @@ static const int NUM_FLARE_FLAMES = 90;
 static const float FLARE_TICKS = 26.0f;
 static const float FLARE_HEIGHT = 66.0f;
 
-// Holds a particle back for some ticks, so that all of an effect can be added
-// at once while its parts begin one after the other: it starts as many ticks
-// further back on its way as it has to wait. Only for one that moves straight on
-// (no damping, no gravity) and fades in from an alpha of 0, since waiting means
-// an alpha below that.
-static void delayParticle(ParticleSystem::Particle& p,
-						  int ticks)
-{
-	const float t = static_cast<float>(ticks);
-	p.lifetime = static_cast<ushort>(p.lifetime + ticks);
-	p.position -= t * p.velocity;
-	p.size -= t * p.deltaSize;
-	p.color -= p.deltaColor * t;
-	p.rotation -= t * p.deltaRotation;
-}
-
 // Destroyed by fire or lava. What puts a fire out does not burn, it turns to
 // steam.
 void Object::burnUp()
@@ -1289,7 +1273,7 @@ void Object::addFlames()
 		p.deltaRotation = random(-0.05f, 0.05f);
 		p.size = strength * (1.25f - 0.4f * speed) * random(0.8f, 1.1f);
 		p.deltaSize = -0.85f * p.size / p.lifetime;
-		delayParticle(p, random(0, 6));
+		p.delay(random(0, 6));
 		p_backParticleSystem->addParticle(p);
 	}
 
@@ -1316,7 +1300,7 @@ void Object::addFlames()
 		p.deltaRotation = random(-0.04f, 0.04f);
 		p.size = strength * (0.95f - 0.35f * speed) * random(0.8f, 1.1f);
 		p.deltaSize = -0.85f * p.size / p.lifetime;
-		delayParticle(p, delay);
+		p.delay(delay);
 		p_particleSystem->addParticle(p);
 
 		// the white heat of the object itself, which stays where it is
@@ -1329,7 +1313,7 @@ void Object::addFlames()
 			p.deltaColor = Vec4f(0.0f, -0.4f, -0.4f, 0.4f) / p.lifetime;
 			p.size = random(0.4f, 0.6f);
 			p.deltaSize = -0.8f * p.size / p.lifetime;
-			delayParticle(p, delay);
+			p.delay(delay);
 			p_glowParticleSystem->addParticle(p);
 		}
 	}
@@ -1347,7 +1331,7 @@ void Object::addFlames()
 		p.deltaColor = Vec4f(-1.0f, -1.3f, -0.9f, 1.5f) / p.lifetime;
 		p.size = random(0.25f, 0.45f);
 		p.deltaSize = -0.8f * p.size / p.lifetime;
-		delayParticle(p, static_cast<int>((bottom - spots[i].y) * perPixel * CLIMB_TICKS + random(0.0f, 15.0f)));
+		p.delay(static_cast<int>((bottom - spots[i].y) * perPixel * CLIMB_TICKS + random(0.0f, 15.0f)));
 		p_glowParticleSystem->addParticle(p);
 	}
 

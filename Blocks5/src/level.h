@@ -152,6 +152,11 @@ public:
 	Texture* getParticlesTexture();
 	// While the back of the lava is drawn from its second bake.
 	bool isSecondLavaBake() const;
+
+	// How many cells of lava there are, by which each keeps its eruptions rare.
+	// Each one counts itself in and out.
+	uint getNumLavas() const;
+	void countLava(int change);
 	Texture* getBackground();
 	Texture* getHint();
 	Font* getHintFont();
@@ -292,6 +297,7 @@ private:
 	Texture* p_sprites;
 	Texture* p_lava[3];   // back, front, the back's second bake
 	bool secondLavaBake;
+	uint numLavas;
 	Texture* p_noise;
 
 	// Where the two night-vision noise quads are cut from, drawn once a tick

@@ -9,6 +9,16 @@
 #include <xmmintrin.h>
 #endif
 
+void ParticleSystem::Particle::delay(int ticks)
+{
+	const float t = static_cast<float>(ticks);
+	lifetime = static_cast<ushort>(lifetime + ticks);
+	position -= t * velocity;
+	size -= t * deltaSize;
+	color -= deltaColor * t;
+	rotation -= t * deltaRotation;
+}
+
 ParticleSystem::ParticleSystem(Texture* p_sprites)
 {
 	p_sprites->addRef();
