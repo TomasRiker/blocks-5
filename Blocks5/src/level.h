@@ -273,6 +273,7 @@ public:
 		SKIN_RAIN,
 		SKIN_CLOUDS,
 		SKIN_SNOW,
+		SKIN_GAS,
 
 		SKIN_MAX
 	};

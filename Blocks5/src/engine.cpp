@@ -1839,7 +1839,7 @@ void Engine::update()
 
 	// The atlas closes its holes here, where the renderer holds nothing, so
 	// the page-to-page copies land where they should - not as each picture is
-	// given back, since a skin change gives back eleven and asks for eleven.
+	// given back, since a skin change gives back twelve and asks for twelve.
 	TextureAtlas::inst().repackIfWorthwhile();
 
 	// The on-screen pad labels its buttons with translated key names, so it
