@@ -126,8 +126,8 @@ Changelog
             an old monitor did.
 
           - The graphics engine has been modernized, and drawing is much faster,
-            above all in the browser and on phones, and the game no longer
-            spends time on parts of the picture that are hidden anyway. Even a
+            above all in the browser and on phones. The game no longer spends
+            time on parts of the picture that are hidden anyway. Even a
             laptop from around 2010 shows most levels at a steady 60 pictures
             per second, with the CRT monitor too. The game now needs a graphics
             card that can run shaders - anything made since about 2005 - and
