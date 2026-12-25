@@ -27,6 +27,7 @@ void fatalError(const std::string& title, const std::string& message)
 	// strings this code did not write.
 	EM_ASM({
 		var box = document.createElement("div");
+		box.id = "blocks5-fatal";
 		box.setAttribute("style",
 			"position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483647;" +
 			"background:#101820;color:#d0d8e0;font:16px monospace;padding:24px;" +
@@ -104,4 +105,16 @@ void fatalError(const std::string& title, const std::string& message)
 #endif
 
 	exit(1);
+}
+
+void graphicsError(const std::string& message)
+{
+#ifdef __EMSCRIPTEN__
+	const char* const p_advice = "Please update your browser and/or your graphics driver, and turn on "
+								 "hardware acceleration in the browser's settings.";
+#else
+	const char* const p_advice = "Please install or update your graphics driver. If that does not help, "
+								 "log.txt, in the folder with your saved games, says more.";
+#endif
+	fatalError("Blocks 5 - graphics error", message + "\n\n" + p_advice);
 }

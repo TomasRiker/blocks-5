@@ -168,15 +168,19 @@ async function launch(opts) {
 		}
 	});
 
-	await boot(page, o.query, o.bootTimeout);
+	if (o.boot !== false) await boot(page, o.query, o.bootTimeout);
 	return { browser, page };
+}
+
+async function open(page, query) {
+	await page.goto('http://127.0.0.1:' + PORT + '/blocks5.html' + (query || ''));
 }
 
 // Load the game, optionally with a query string - the diagnostics knobs in
 // pre.js are read from there, and a comparison between two of them wants the
 // same binary and the same browser on both sides.
 async function boot(page, query, timeoutMs) {
-	await page.goto('http://127.0.0.1:' + PORT + '/blocks5.html' + (query || ''));
+	await open(page, query);
 	await waitForDump(page, timeoutMs);
 }
 
@@ -355,6 +359,6 @@ async function finish(browser) {
 
 function note(text) { problems.push(text); }
 
-module.exports = { launch, boot, dump, find, clickPath, key, expectShown, expectState,
+module.exports = { launch, open, boot, dump, find, clickPath, key, expectShown, expectState,
                    shot, start, waitFor, shown, press, finish, note, problems,
                    resetStats, refuseStale };

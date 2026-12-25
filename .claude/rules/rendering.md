@@ -36,7 +36,11 @@ that is the whole of what differs: `MessageBoxA` under Windows, zenity or kdialo
 the file dialogs reach for), a DOM overlay in the browser. The Linux half uses `fork`/`execlp` rather
 than `system()`: the message carries strings the driver wrote, and an argument handed straight to the
 program needs no quoting and can carry no command. `execlp` returns only where the program is missing,
-so the child's `_exit(127)` is how the parent knows to try the other.
+so the child's `_exit(127)` is how the parent knows to try the other. Where the graphics are at fault it is
+called through `graphicsError()`, which puts under the message what the player can do: on a desktop that is
+the driver, in a browser also the browser itself and its hardware acceleration. `Engine::init` asks for the
+browser's WebGL itself, because SDL returns a display without any, and the first GL call then throws, which
+the player sees as a black page. `WebBuild/test/nographics.js` tries that and a refused shader.
 
 ## The renderer
 

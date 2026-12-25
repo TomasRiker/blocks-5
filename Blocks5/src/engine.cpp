@@ -618,11 +618,13 @@ bool Engine::init(const std::string& windowCaption,
 	// fast path, and the GL context survives every resize.
 	displaySize = windowedSize;
 	p_display = SDL_SetVideoMode(displaySize.x, displaySize.y, 32, SDL_OPENGL | SDL_RESIZABLE);
-	if(!p_display)
-	{
-		printfLog("+ ERROR: Could not set video mode (Error: %s).\n", SDL_GetError());
-		return false;
-	}
+	if(!p_display) graphicsError(std::string("The game could not open a window with OpenGL (") + SDL_GetError() + ").");
+#ifdef __EMSCRIPTEN__
+	// SDL returns a display here even where the browser gave it no WebGL, and
+	// the first GL call would throw, which leaves the page black.
+	if(!emscripten_webgl_get_current_context())
+		graphicsError("Blocks 5 draws with WebGL, which this browser does not have or has switched off.");
+#endif
 
 	// Back to where it last stood.
 	restoreWindowPosition();
@@ -2018,13 +2020,7 @@ void Engine::createUpscalerGL()
 	// buffer. Four vertices, refilled every frame, shared by all four
 	// filters.
 	glExtGenBuffers(1, &presentVertexBuffer);
-	if(!presentVertexBuffer)
-	{
-		fatalError("Blocks 5 - graphics error",
-				   "The graphics driver would not create a vertex buffer.\n\n"
-				   "There is nothing to be done about this from here; a driver\n"
-				   "update is the thing to try.");
-	}
+	if(!presentVertexBuffer) graphicsError("The graphics driver would not create a vertex buffer.");
 
 	// Four filters, each a program: SharpFit and CRT bring a fragment shader
 	// of their own, Sharp and Smooth use the base class's pass-through. The
@@ -2044,10 +2040,7 @@ void Engine::createUpscalerGL()
 			continue;
 		}
 
-		fatalError("Blocks 5 - graphics error",
-				   std::string("The \"") + (*i)->getName() + "\" display filter would not compile.\n\n"
-				   "log.txt, in the folder with your saved games, has the\n"
-				   "compiler's own message. A driver update is the thing to try.");
+		graphicsError(std::string("The \"") + (*i)->getName() + "\" display filter would not compile.");
 	}
 }
 
@@ -2097,10 +2090,8 @@ void Engine::createFrameBuffer()
 	{
 		char detail[64];
 		sprintf(detail, "status 0x%x", static_cast<unsigned>(status));
-		fatalError("Blocks 5 - graphics error",
-				   std::string("The graphics driver would not give the game a render\n"
-				   "target to draw into (") + detail + ").\n\n"
-				   "A driver update is the thing to try.");
+		graphicsError(std::string("The graphics driver would not give the game a render target to draw into (") +
+					  detail + ").");
 	}
 
 	printfLog("  Render target:    %dx%d in a %dx%d texture\n",

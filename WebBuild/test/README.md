@@ -113,6 +113,15 @@ What Quit brings up: that its text fits windows from a small phone's to a big
 screen's, the pointer shows, no click or key takes it away and F5 is left to the
 browser. A shot of each size lands in `$B5_SHOTS`.
 
+## A browser that cannot draw the game
+
+    node nographics.js
+
+Opens the page in a browser without WebGL, and twice more in one whose compiler
+refuses a shader of the renderer's, first the night vision's and then the main
+one. Each time the page has to say what is wrong and what may help. Init scripts
+make these browsers, so it is the same build that the other tests drive.
+
 ## The logic, to the tick
 
     node logic.js
