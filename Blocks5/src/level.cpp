@@ -721,10 +721,10 @@ void Level::render()
 
 		if(!inMenu)
 		{
-			// render the background image
-			renderer.setTexture(p_background->ref());
+			// Render the background image. The frame still holds the last
+			// picture, which must not show through a skin's transparent one.
 			const Vec2f corners[4] = {Vec2f(0.0f, 0.0f), Vec2f(640.0f, 0.0f), Vec2f(640.0f, 480.0f), Vec2f(0.0f, 480.0f)};
-			renderer.quad(renderer.state(), corners, corners, Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
+			renderer.quad(RenderState(p_background->ref(), BM_OVER_BLACK), corners, corners, Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
 		}
 	}
 

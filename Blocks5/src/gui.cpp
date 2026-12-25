@@ -142,7 +142,7 @@ namespace
 	const int BACKDROP_CORE = 2;
 }
 
-GUI::GUI() : region(ScreenRegion::RC_COPIED)
+GUI::GUI() : region(ScreenRegion::RC_COPIED), wiped(ScreenRegion::RC_COPIED)
 {
 	initialized = false;
 	p_root = 0;
@@ -254,19 +254,22 @@ void GUI::render()
 {
 	if(opacity == 1.0f || opacity == 0.0f) return;
 
-	// Drawn onto a cleared frame and copied off it, so that display() can
-	// put it back over the game at the chosen opacity. Only where there is any
-	// of it, which in a level is no more than a button.
+	// Drawn onto a frame that is wiped for it and copied off it, so that
+	// display() can put it back over the game at the chosen opacity. Only
+	// where there is any of it, which in a level is no more than a button.
+	// The place is known once it is drawn, so what is wiped is where it was
+	// the last time, and a GUI that has come to reach further is drawn again.
 	Renderer& renderer = Renderer::inst();
-	renderer.clear(Vec4f(0.0f, 0.0f, 0.0f, 0.0f));
-	renderer.setBlend(BM_NORMAL);
-
-	region.clear();
+	do
 	{
+		std::swap(wiped, region);
+		renderer.wipe(wiped.getRects());
+		renderer.setBlend(BM_NORMAL);
+		region.clear();
 		Renderer::RecordScope record(&region);
 		p_root->render();
 		renderToolTip();
-	}
+	} while(!wiped.contains(region));
 	copy = Engine::inst().borrowFrameCopy(region.getRects());
 }
 

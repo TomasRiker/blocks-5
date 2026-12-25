@@ -1731,10 +1731,17 @@ void Engine::render()
 	Renderer& renderer = Renderer::inst();
 	renderer.frameBegin(screenSize);
 
+#ifdef BLOCKS5_TEST_HOOKS
+	// Loud wherever the game state leaves a hole: the last frame would show
+	// there, which on most frames nobody would notice.
+	renderer.clear(Vec4f(1.0f, 0.0f, 1.0f, 1.0f));
+#endif
+
 	// render the GUI
 	GUI::inst().render();
 
-	// render the game
+	// Render the game, over all of the frame: what is in it is the last
+	// picture and the GUI.
 	GameState* p_gs = getGameState();
 	if(p_gs) p_gs->onRender();
 
