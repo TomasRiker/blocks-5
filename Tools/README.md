@@ -85,8 +85,9 @@ to be checked in for it: the headers mingw and OpenAL Soft file under other
 names (`<Windows.h>`, `<Shlobj.h>`, `<al.h>`) are written as forwarding headers
 into a throwaway directory.
 
-Two warnings count as errors: an integer handed to a float, and a double handed
-to a float. MSVC reports both as C4244 at the project's warning level and this
+Three warnings count as errors: an ambiguous call, which MSVC refuses, an
+integer handed to a float, and a double handed to a float. MSVC reports the last
+two as C4244 at the project's warning level and this
 compiler only under `-Wconversion`. The run fails on a file that has one and
 prints the lines; everything else `-Wconversion` says is dropped. What passes is
 a conversion of the whole vector, `static_cast<Vec2f>(v)`, or a

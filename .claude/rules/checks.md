@@ -118,6 +118,8 @@ single value. The second is what keeps the tree's one floating type one: `double
 the few values whose last bit the logic reads (`objects.md`), so a double mostly arrives out of a library
 call, and the family it catches is the unqualified
 `sin`, `cos` and `floor`, which are the C ones and take a double - so a float widens, goes through the
-double routine and narrows back. `sinf` and its cousins are the spelling that does not. For a warning sweep add
+double routine and narrows back. `sinf` and its cousins are the spelling that does not.
+A warning mingw gives without being asked fails the run too: **"ISO C++ says that these are ambiguous"**, a
+call it settles all the same and MSVC refuses. For a warning sweep add
 `-Wall -Wextra` and compare against the same sweep before your change, because the tree emits
 thousands of warnings that were all there in 2015.

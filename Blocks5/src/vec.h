@@ -145,12 +145,14 @@ public:
 		return true;
 	}
 
-	const T& operator [] (unsigned int index) const
+	// int and not unsigned: next to the conversion to T* below, an int index
+	// would otherwise be ambiguous where ptrdiff_t is int, as on Win32.
+	const T& operator [] (int index) const
 	{
 		return this->value[index];
 	}
 
-	T& operator [] (unsigned int index)
+	T& operator [] (int index)
 	{
 		return this->value[index];
 	}
