@@ -301,7 +301,7 @@ void GS_Credits::onEnter(const ParameterBlock& context)
 		p_sprites = p_level->getSpritesTexture();
 
 		// create the texture for the effect buffer
-		bufferID = engine.createFrameCopyTexture(false, true);
+		bufferID = engine.createFrameCopyTexture(true);
 	}
 
 	// Emptied, or a second visit would begin with the stars the first one

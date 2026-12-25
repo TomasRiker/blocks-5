@@ -713,8 +713,8 @@ bool Engine::init(const std::string& windowCaption,
 	setupCursor();
 
 	// create the textures for crossfading
-	oldImageID = createFrameCopyTexture(false, true);
-	newImageID = createFrameCopyTexture(false, true);
+	oldImageID = createFrameCopyTexture(true);
+	newImageID = createFrameCopyTexture(true);
 
 	// initialize OpenAL
 	printfLog("* Initializing OpenAL ...\n");
@@ -2270,19 +2270,20 @@ void Engine::releaseOffscreenTexture(uint textureID)
 	}
 }
 
-// Corners and uv are the game's pixels, and only what was copied may be read. The
-// id goes back like that of any other borrowed texture; 0 is no copy at all.
-TextureRef Engine::borrowFrameCopy(const Vec2i& from,
-								   const Vec2i& to)
+// The uv are the game's pixels, and only what was copied may be read. The id goes
+// back like that of any other borrowed texture; 0 is no copy at all.
+TextureRef Engine::borrowFrameCopy(const ScreenRegion::Rects& rects)
 {
-	const uint id = acquireOffscreenTexture(screenPow2Size);
+	const uint id = rects.empty() ? 0 : acquireOffscreenTexture(screenPow2Size);
 	if(!id) return TextureRef();
 
 	// Every pixel stays where it is in the frame, whose rows GL counts from the
 	// bottom up: hence the origin at the picture's top and the negative scale.
-	const Vec2i lower(max(from.x, 0), max(screenSize.y - to.y, 0));
-	const Vec2i upper(min(to.x, screenSize.x), min(screenSize.y - from.y, screenSize.y));
-	if(lower.x < upper.x && lower.y < upper.y) Renderer::inst().copyRegion(id, lower, lower, upper - lower);
+	for(ScreenRegion::Rects::const_iterator i = rects.begin(); i != rects.end(); ++i)
+	{
+		const Vec2i lower(i->from.x, screenSize.y - i->to.y);
+		Renderer::inst().copyRegion(id, lower, lower, i->to - i->from);
+	}
 
 	const Vec2f texel(1.0f / static_cast<float>(screenPow2Size.x), 1.0f / static_cast<float>(screenPow2Size.y));
 	const Vec2f extent(texel.x * static_cast<float>(screenSize.x), texel.y * static_cast<float>(screenSize.y));
@@ -5360,12 +5361,11 @@ const Vec2i& Engine::getScreenSize() const
 	return screenSize;
 }
 
-uint Engine::createFrameCopyTexture(bool withAlpha,
-									bool smooth)
+uint Engine::createFrameCopyTexture(bool smooth)
 {
 	// Repeating, not clamped: getFrameCopyRef's scale reaches the band
 	// through the wrap.
-	return Texture::createGLTexture(screenPow2Size, 0, withAlpha, smooth, false);
+	return Texture::createGLTexture(screenPow2Size, 0, false, smooth, false);
 }
 
 void Engine::captureFrame(uint textureID)

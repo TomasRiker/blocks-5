@@ -10,8 +10,6 @@ namespace
 	const int CAPTION_GAP = 6;
 }
 
-uint GUI_Element::numElementsRendered = 0;
-
 GUI_Element::GUI_Element(const std::string& name,
 						 GUI_Element* p_parent,
 						 const Vec2i& position,
@@ -83,8 +81,6 @@ void GUI_Element::render()
 	else renderChildren();
 
 	renderer.pop();
-
-	if(getType() != "GUI_Element") numElementsRendered++;
 }
 
 void GUI_Element::renderChildren()

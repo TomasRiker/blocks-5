@@ -12,7 +12,7 @@ static const float HAZE_REACH = 6.0f;
 static const float HEAT_REACH = 1.2f;
 static const float HEAT_REACH_Y = 0.5f;
 
-Distortion::Distortion()
+Distortion::Distortion() : region(ScreenRegion::RC_COPIED)
 {
 	for(int x = 0; x <= COLUMNS; x++)
 	{
@@ -280,17 +280,22 @@ void Distortion::render()
 	}
 	if(vertices.empty()) return;
 
-	// Only the part of the frame that is read is copied, with everything queued
-	// so far, and a pixel more on every side for the filter.
-	Vec2f from = vertices[0].uv, to = from;
-	for(std::vector<Vertex>::const_iterator i = vertices.begin(); i != vertices.end(); ++i)
+	// Only what is read of the frame is copied, with everything queued so far,
+	// and a pixel more on every side for the filter.
+	region.clear();
+	for(uint i = 0; i < vertices.size(); i += 4)
 	{
-		from = Vec2f(min(from.x, i->uv.x), min(from.y, i->uv.y));
-		to = Vec2f(max(to.x, i->uv.x), max(to.y, i->uv.y));
+		Vec2f from = vertices[i].uv, to = from;
+		for(uint k = i + 1; k < i + 4; k++)
+		{
+			const Vec2f& uv = vertices[k].uv;
+			from = Vec2f(min(from.x, uv.x), min(from.y, uv.y));
+			to = Vec2f(max(to.x, uv.x), max(to.y, uv.y));
+		}
+		region.add(from - Vec2f(1.0f, 1.0f), to + Vec2f(1.0f, 1.0f));
 	}
 	Engine& engine = Engine::inst();
-	const TextureRef copy = engine.borrowFrameCopy(Vec2i(static_cast<int>(floorf(from.x)) - 1, static_cast<int>(floorf(from.y)) - 1),
-												   Vec2i(static_cast<int>(ceilf(to.x)) + 1, static_cast<int>(ceilf(to.y)) + 1));
+	const TextureRef copy = engine.borrowFrameCopy(region.getRects());
 	if(!copy.id) return;
 	Renderer::inst().quads(RenderState(copy, BM_NORMAL), &vertices[0], static_cast<uint>(vertices.size()));
 	engine.releaseOffscreenTexture(copy.id);

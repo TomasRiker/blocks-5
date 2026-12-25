@@ -5,7 +5,7 @@
 CF_Mosaic::CF_Mosaic()
 {
 	// Sampled nearest: the blocks are the point.
-	bufferID = Engine::inst().createFrameCopyTexture(false, false);
+	bufferID = Engine::inst().createFrameCopyTexture(false);
 }
 
 CF_Mosaic::~CF_Mosaic()

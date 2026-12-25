@@ -123,8 +123,6 @@ public:
 	INLINE_GETTER(std::string, getLinkedElement, linkedElement);
 	INLINE_SETTER(std::string, setLinkedElement, linkedElement);
 
-	static uint numElementsRendered;
-
 protected:
 	bool useSkin() const;
 	void renderChildren();

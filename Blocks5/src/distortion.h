@@ -64,6 +64,7 @@ private:
 	Vec2f lower;	// the part of the field that is on the screen
 	Vec2f upper;
 	std::vector<Vertex> vertices;
+	ScreenRegion region;	// what they read of the frame
 };
 
 #endif
