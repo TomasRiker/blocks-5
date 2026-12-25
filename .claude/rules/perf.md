@@ -35,10 +35,15 @@ asynchronous, so the work is paid for wherever the pipeline is next made to catc
 differs completely between the platforms, which is why `swap` is a phase of its own.
 
 **Natively it is somewhere in `present` and `swap`, whichever the driver picks — read those two as one
-number.** Measured under llvmpipe with a `glFinish` inserted to find out: a single `present` carrying all
-of it read 14.9 ms and was really the level rasterizing; with the finish in place render issues in 2.2 ms
+number, unless the game runs with `-perf`.** Measured under llvmpipe with a `glFinish` inserted to find out:
+a single `present` carrying all of it read 14.9 ms and was really the level rasterizing; with the finish in place render issues in 2.2 ms
 and the finish takes another 5.9. Only a `glFinish` isolates the wait; splitting the swap out just stops
-one number pretending to be the blit.
+one number pretending to be the blit. So under `-perf` the native build has one behind the render and one
+behind the present: `r:` is the game's own drawing with what the GPU took for it, `p:` the filter's
+likewise (the CRT filter's halation included), and `s:` what is left, the swap and its wait for the
+vertical blank. Measured under llvmpipe, the CRT filter at 1280x960: `r:` 1.6 `p:` 7.7 `s:` 10.5 without the
+two, 7.7, 7.7 and 4.1 with them, and the frame as long either way.
+Without `-perf` the hook's `frames` still reads the unsplit way.
 
 **In the browser nothing here sees the GPU at all.** `SDL_GL_SwapBuffers` is `Browser.doSwapBuffers?.()`,
 which exists only on the worker path, so off the main thread it does nothing; measured, the swap is 0.00 ms
@@ -68,8 +73,8 @@ while a fifth of frames were missing their budget.
 
 One caveat on the work count. `total` includes `swap`, and **the native build asks for vsync**
 (`SDL_GL_SWAP_CONTROL`) and waits for the picture with a `glFinish` behind the swap, so on a real desktop
-that phase is mostly a *sleep*, and the work count can read a frame that merely waited as one that
-overran. Under Xvfb there is no vblank and `swap` is real work (6.9 ms by default, 6.8 with
+that phase is mostly a *sleep* (all but the swap itself under `-perf`), and the work count can read a frame
+that merely waited as one that overran. Under Xvfb there is no vblank and `swap` is real work (6.9 ms by default, 6.8 with
 `vblank_mode=0`); a pass then takes at least `MIN_PASS_MS` (4 ms), the floor where a driver ignores the
 request. On a screen of 200 Hz or more the frame cap (`Engine::updateFrameCap`, off under `-uncapped`)
 makes a frame wait for several refreshes, natively by the swap interval and in the browser by the main
