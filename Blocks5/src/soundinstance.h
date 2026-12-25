@@ -37,6 +37,8 @@ private:
 	SoundInstance(Sound& sound);
 	~SoundInstance();
 
+	int askState() const;   // OpenAL's, where state below is the owner's
+
 	Sound& sound;
 	uint sourceID;
 	uint serial;
@@ -44,6 +46,7 @@ private:
 	uint timestamp;
 	int priority;
 	bool looping;
+	int state;   // what the owner last asked for, AL_PLAYING, AL_PAUSED or AL_STOPPED
 	float volume;
 	float pitch;
 	float targetVolume;

@@ -221,6 +221,16 @@ own that has every looping sound in it. With the laser's look at its instance ta
 fails instead of standing empty, the game crashes as soon as the title's level loads; with OpenAL asked for its
 errors all the same, `log.txt` has one a frame and the script says so.
 
+**`LinuxBuild/test/lostsound.sh` takes the output away while a level is played** (`audio-video.md`), by killing a
+PulseAudio server of its own under the game, and starts it again. OpenAL Soft sees in that what it sees in a
+headset unplugged: with the shipped DLL in Wine it is `AUDCLNT_E_DEVICE_INVALIDATED`. That happens three times,
+and meanwhile the electricity switch slides the laser's and the elevator's sound down and up, the level is
+started again, or left for the menu's music. The sounds are judged by what the null sink plays and the music by
+the dump's `position`, which moves only as OpenAL plays what has been read. Against builds that each lack one
+part, every one fails: where a stopped source still deletes its loop the game crashes at the switch or at the
+next start of the level, where the loops are not started again the sink stays silent, where no other output is
+asked for the log names none, and where the music does not wait it runs on ten times as fast.
+
 **`LinuxBuild/test/quit.sh` presses the round Quit** in the level editor's menu and in the menu of a level
 played from it. Where the editor's level holds changes not saved it has to ask the question Leave Editor
 asks, and No - and Escape, in the level's menu - leave everything standing; Yes quits, and so does Quit at

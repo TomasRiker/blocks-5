@@ -11,6 +11,7 @@ SoundInstance::SoundInstance(Sound& sound) : sound(sound)
 	timestamp = ~0;
 	priority = 0;
 	looping = false;
+	state = AL_INITIAL;
 	volume = targetVolume = 1.0f;
 	pitch = targetPitch = 1.0f;
 	volumeSlideSpeed = 0.0f;
@@ -50,24 +51,28 @@ void SoundInstance::play(bool loop)
 
 	// play it
 	alSourcePlay(sourceID);
+	state = AL_PLAYING;
 }
 
 void SoundInstance::stop()
 {
 	if(!sourceID) return;
 	alSourceStop(sourceID);
+	state = AL_STOPPED;
 }
 
 void SoundInstance::pause()
 {
 	if(!sourceID) return;
 	alSourcePause(sourceID);
+	state = AL_PAUSED;
 }
 
 void SoundInstance::resume()
 {
 	if(!sourceID) return;
 	alSourcePlay(sourceID);
+	state = AL_PLAYING;
 }
 
 float SoundInstance::getVolume() const
@@ -149,6 +154,11 @@ void SoundInstance::update()
 {
 	if(!sourceID) return;
 
+	// A loop has no end of its own. One that stopped all the same has lost its
+	// output, and playing it again does nothing until there is another
+	// (Engine::recoverOutput).
+	if(looping && state == AL_PLAYING && askState() == AL_STOPPED) alSourcePlay(sourceID);
+
 	if(Engine::inst().wasVolumeChanged()) setVolume(getVolume());
 
 	if(volumeSlideSpeed > 0.0f)
@@ -189,8 +199,16 @@ bool SoundInstance::toBeRemoved() const
 {
 	if(!sourceID) return true;
 
+	// The owner of a loop keeps the pointer until it stops the loop itself.
+	if(looping) return state == AL_STOPPED;
+
 	// Is the sound finished?
-	ALint state = 0;
-	alGetSourcei(sourceID, AL_SOURCE_STATE, &state);
-	return state == AL_STOPPED;
+	return askState() == AL_STOPPED;
+}
+
+int SoundInstance::askState() const
+{
+	ALint sourceState = 0;
+	alGetSourcei(sourceID, AL_SOURCE_STATE, &sourceState);
+	return sourceState;
 }

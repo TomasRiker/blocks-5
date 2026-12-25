@@ -17,6 +17,8 @@ static EM_BOOL engineFullScreenHotkey(int, const EmscriptenKeyboardEvent*, void*
 // classes are called exactly that.
 #include "linux_window.h"
 #endif
+// For recoverOutput(): whether the output is still there, and moving to another.
+#include <AL/alext.h>
 #include "engine.h"
 #include "inputtime.h"
 #include "glextensions.h"
@@ -112,6 +114,8 @@ Engine::Engine()
 	p_display = 0;
 	p_audioDevice = 0;
 	p_audioContext = 0;
+	outputLost = false;
+	outputCheckedAt = 0;
 	p_currentMusic = 0;
 	soundVolume = musicVolume = menuMusicVolume = 1.0f;
 	p_stateToBeEntered = 0;
@@ -1918,6 +1922,8 @@ void Engine::saveTimePlayed()
 
 void Engine::updateSounds()
 {
+	recoverOutput();
+
 	// update the sounds
 	const std::unordered_multimap<std::string, Sound*>& sounds = Manager<Sound>::inst().getItems();
 	for(std::unordered_multimap<std::string, Sound*>::const_iterator i = sounds.begin(); i != sounds.end(); ++i) i->second->update();
@@ -2036,6 +2042,47 @@ void Engine::closeSound()
 		alcCloseDevice(p_audioDevice);
 		p_audioDevice = 0;
 	}
+}
+
+bool Engine::isOutputConnected() const
+{
+	// Stays as it is where OpenAL cannot tell, as in the browser, which finds
+	// another output by itself.
+	ALCint connected = ALC_TRUE;
+#ifndef __EMSCRIPTEN__
+	if(p_audioDevice) alcGetIntegerv(p_audioDevice, ALC_CONNECTED, 1, &connected);
+#endif
+	return connected != ALC_FALSE;
+}
+
+// The output can go away while the game runs: a headset is unplugged, or a
+// screen with the speakers in it is switched off. OpenAL stops everything then
+// and plays nothing until it is moved to another output. The one asked for is
+// the system's default, which may take a moment to become another, and there
+// may be none for now, so this goes on trying once a second. The loops and the
+// music start again by themselves (SoundInstance::update,
+// StreamedSound::pumpBuffers).
+void Engine::recoverOutput()
+{
+#ifndef __EMSCRIPTEN__
+	const uint now = SDL_GetTicks();
+	if(!hasSound() || now - outputCheckedAt < 1000) return;
+	outputCheckedAt = now;
+	if(isOutputConnected()) return;
+
+	if(!outputLost) printfLog("+ WARNING: The sound output is gone.\n");
+	outputLost = true;
+
+	// Asked for rather than linked against: a Linux system may have an OpenAL
+	// from before it.
+	const LPALCREOPENDEVICESOFT p_reopen =
+		reinterpret_cast<LPALCREOPENDEVICESOFT>(alcGetProcAddress(p_audioDevice, "alcReopenDeviceSOFT"));
+	// It says yes as well where the new output failed right after.
+	if(!p_reopen || !p_reopen(p_audioDevice, 0, 0) || !isOutputConnected()) return;
+
+	outputLost = false;
+	printfLog("  Selected output:  %s\n", alcGetString(p_audioDevice, ALC_ALL_DEVICES_SPECIFIER));
+#endif
 }
 
 std::string Engine::getBestOpenALDevice()
