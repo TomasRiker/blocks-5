@@ -254,8 +254,8 @@ void Renderer::init()
 #endif
 	if(!p_blendFuncSeparate)
 	{
-		fatalError("Blocks 5", "This OpenGL driver has no glBlendFuncSeparate, which OpenGL 1.4 "
-				   "and every later version have. Please install the graphics driver.");
+		graphicsError("This OpenGL driver has no glBlendFuncSeparate, which OpenGL 1.4 and every later "
+					  "version have.");
 	}
 
 	// The programs, one for the night vision and one for everything else.
@@ -267,11 +267,10 @@ void Renderer::init()
 	{
 		const char* p_version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
 		const char* p_renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
-		fatalError("Blocks 5", std::string(program ? "The night vision's" : "The renderer's") +
-				   " shader program could not be built (" + log + ").\n\n"
-				   "OpenGL reports version \"" + std::string(p_version ? p_version : "?") +
-				   "\" on \"" + std::string(p_renderer ? p_renderer : "?") +
-				   "\". Blocks 5 needs OpenGL 2.0; please install the graphics driver.");
+		graphicsError(std::string(program ? "The night vision's" : "The renderer's") +
+					  " shader program could not be built (" + log + ").\n\n"
+					  "OpenGL reports version \"" + std::string(p_version ? p_version : "?") +
+					  "\" on \"" + std::string(p_renderer ? p_renderer : "?") + "\".");
 	}
 	uniformProjection = glExtGetUniformLocation(program, "u_projection");
 	uniformTexture = glExtGetUniformLocation(program, "u_texture");

@@ -16,4 +16,8 @@
 // message itself is composed once, by the caller.
 void fatalError(const std::string& title, const std::string& message);
 
+// The same where the graphics are at fault, with what the player can do about
+// it under the message: in a browser that is not what it is on a desktop.
+void graphicsError(const std::string& message);
+
 #endif
