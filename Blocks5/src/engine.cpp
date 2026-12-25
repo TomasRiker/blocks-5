@@ -151,6 +151,7 @@ Engine::Engine()
 	frameDelay = 0;
 	frameCapped = true;
 	vsync = true;
+	soundWanted = true;
 	refreshDivider = 0;
 	frameCapCheckedAt = 0;
 	p_frameCapMonitor = 0;
@@ -712,23 +713,7 @@ bool Engine::init(const std::string& windowCaption,
 	// initialize OpenAL
 	printfLog("* Initializing OpenAL ...\n");
 
-	std::string bestDevice = getBestOpenALDevice();
-	if(bestDevice == "[NONE]")
-	{
-		printfLog("+ ERROR: Please install current version of OpenAL and audio drivers.\n");
-		return false;
-	}
-
-	printfLog("  ============================================================\n");
-	printfLog("  Selected output:  %s\n", bestDevice.c_str());
-	printfLog("  ============================================================\n");
-
-	p_audioDevice = alcOpenDevice(bestDevice.c_str());
-	if(!p_audioDevice)
-	{
-		printfLog("+ ERROR: Could not open audio device.\n");
-		return false;
-	}
+	if(!openSound()) printfLog("  Going on without sound.\n");
 
 	// OpenAL records only input devices, the microphone; a video needs the
 	// output, so audiocapture.cpp takes it by loopback - opened for each
@@ -746,54 +731,6 @@ bool Engine::init(const std::string& windowCaption,
 		// Every browser prints it, and WebBuild/test/harness.js expects its words.
 		printfLog("+ WARNING: No loopback capture here. Captured videos will be without audio!\n");
 	}
-
-	p_audioContext = alcCreateContext(p_audioDevice, 0);
-	if(!p_audioContext)
-	{
-		printfLog("+ ERROR: Could not create audio context (Error: %d).\n", alcGetError(p_audioDevice));
-		return false;
-	}
-
-	if(!alcMakeContextCurrent(p_audioContext))
-	{
-		printfLog("+ ERROR: Could not activate audio context (Error: %d).\n", alcGetError(p_audioDevice));
-		return false;
-	}
-
-	alcProcessContext(p_audioContext);
-
-#ifdef __EMSCRIPTEN__
-	// Emscripten's OpenAL schedules queued buffers as Web Audio nodes from a
-	// main-thread setInterval, only 0.1 s ahead, so a longer frame tears a hole
-	// in the streamed music - at the frame rate, not on the quarter-second
-	// buffer boundaries a starved queue would show. Half a second costs two
-	// more nodes on the one streaming source and no latency, since stopping,
-	// pausing and restarting go through AL.stopSourceAudio, which stops every
-	// scheduled node. Past one second there is nothing left to schedule: that
-	// is all four queued buffers hold. The effects are single nodes, never
-	// rescheduled.
-	//
-	// The 0.1 s is a constant the build folds into its scheduler, which takes
-	// another lookahead as an argument its own callers leave out. Every one of
-	// them goes through AL, so a wrapper there puts it in. All of it is
-	// Emscripten's (read out of emsdk 7.0.4) and may move, which the log says.
-	const double WEB_AUDIO_LOOKAHEAD = 0.5;
-	const int lookaheadRaised = EM_ASM_INT(
-	{
-		if(typeof AL === 'undefined' || typeof AL.scheduleSourceAudio !== 'function') return 0;
-		const schedule = AL.scheduleSourceAudio;
-		const seconds = $0;
-		AL.scheduleSourceAudio = (source, lookahead) => schedule(source, lookahead || seconds);
-		return 1;
-	}, WEB_AUDIO_LOOKAHEAD);
-
-	if(!lookaheadRaised) printfLog("+ WARNING: No AL.scheduleSourceAudio to wrap - the music will break up on a long frame.\n");
-	else printfLog("  Web Audio lookahead: %.0f ms\n", WEB_AUDIO_LOOKAHEAD * 1000.0);
-#endif
-
-	// Headroom for the mix. The individual sources stay as they are - only the
-	// finished mix gets quieter, before anything clamps it to [-1, 1].
-	alListenerf(AL_GAIN, MASTER_HEADROOM);
 
 	printfLog("* Initializing GUI ...\n");
 	if(!GUI::inst().init())
@@ -875,13 +812,9 @@ void Engine::exit()
 
 	// shut down OpenAL
 	printfLog("* Shutting down OpenAL ...\n");
-	alcSuspendContext(p_audioContext);
-	alcMakeContextCurrent(0);
-	alcDestroyContext(p_audioContext);
-	alcCloseDevice(p_audioDevice);
+	closeSound();
 	delete p_audioCapture;
 	p_audioCapture = 0;
-
 
 	// close the joysticks
 	for(std::vector<SDL_Joystick*>::const_iterator it = joysticks.begin();
@@ -1062,7 +995,8 @@ void Engine::mainLoopIteration()
 		// has an OpenGL error occurred?
 		reportGLError();
 
-		uint err = alGetError();
+		// Without a context the question itself is an error.
+		uint err = hasSound() ? alGetError() : AL_NO_ERROR;
 		if(err != AL_NO_ERROR)
 		{
 			printfLog("+ An OpenAL error occured (Error: %d).\n", err);
@@ -2003,6 +1937,105 @@ void Engine::updateSounds()
 	for(std::list<StreamedSound*>::const_iterator i = toBeDeleted.begin(); i != toBeDeleted.end(); ++i) (*i)->release();
 
 	if(volumeChanged) volumeChanged = false;
+}
+
+// False where there is no output to open, which on Windows can be as little as
+// a desktop with nothing plugged in. That must not keep the game from
+// starting: it goes on without sound, see hasSound().
+bool Engine::openSound()
+{
+	if(!soundWanted)
+	{
+		printfLog("  No output opened (-nosound)\n");
+		return false;
+	}
+
+	std::string bestDevice = getBestOpenALDevice();
+	if(bestDevice == "[NONE]")
+	{
+		printfLog("+ WARNING: OpenAL names no output.\n");
+		return false;
+	}
+
+	printfLog("  ============================================================\n");
+	printfLog("  Selected output:  %s\n", bestDevice.c_str());
+	printfLog("  ============================================================\n");
+
+	p_audioDevice = alcOpenDevice(bestDevice.c_str());
+	if(!p_audioDevice)
+	{
+		printfLog("+ WARNING: Could not open audio device.\n");
+		return false;
+	}
+
+	p_audioContext = alcCreateContext(p_audioDevice, 0);
+	if(!p_audioContext)
+	{
+		printfLog("+ WARNING: Could not create audio context (Error: %d).\n", alcGetError(p_audioDevice));
+		closeSound();
+		return false;
+	}
+
+	if(!alcMakeContextCurrent(p_audioContext))
+	{
+		printfLog("+ WARNING: Could not activate audio context (Error: %d).\n", alcGetError(p_audioDevice));
+		closeSound();
+		return false;
+	}
+
+	alcProcessContext(p_audioContext);
+
+#ifdef __EMSCRIPTEN__
+	// Emscripten's OpenAL schedules queued buffers as Web Audio nodes from a
+	// main-thread setInterval, only 0.1 s ahead, so a longer frame tears a hole
+	// in the streamed music - at the frame rate, not on the quarter-second
+	// buffer boundaries a starved queue would show. Half a second costs two
+	// more nodes on the one streaming source and no latency, since stopping,
+	// pausing and restarting go through AL.stopSourceAudio, which stops every
+	// scheduled node. Past one second there is nothing left to schedule: that
+	// is all four queued buffers hold. The effects are single nodes, never
+	// rescheduled.
+	//
+	// The 0.1 s is a constant the build folds into its scheduler, which takes
+	// another lookahead as an argument its own callers leave out. Every one of
+	// them goes through AL, so a wrapper there puts it in. All of it is
+	// Emscripten's (read out of emsdk 7.0.4) and may move, which the log says.
+	const double WEB_AUDIO_LOOKAHEAD = 0.5;
+	const int lookaheadRaised = EM_ASM_INT(
+	{
+		if(typeof AL === 'undefined' || typeof AL.scheduleSourceAudio !== 'function') return 0;
+		const schedule = AL.scheduleSourceAudio;
+		const seconds = $0;
+		AL.scheduleSourceAudio = (source, lookahead) => schedule(source, lookahead || seconds);
+		return 1;
+	}, WEB_AUDIO_LOOKAHEAD);
+
+	if(!lookaheadRaised) printfLog("+ WARNING: No AL.scheduleSourceAudio to wrap - the music will break up on a long frame.\n");
+	else printfLog("  Web Audio lookahead: %.0f ms\n", WEB_AUDIO_LOOKAHEAD * 1000.0);
+#endif
+
+	// Headroom for the mix. The individual sources stay as they are - only the
+	// finished mix gets quieter, before anything clamps it to [-1, 1].
+	alListenerf(AL_GAIN, MASTER_HEADROOM);
+
+	return true;
+}
+
+void Engine::closeSound()
+{
+	if(p_audioContext)
+	{
+		alcSuspendContext(p_audioContext);
+		alcMakeContextCurrent(0);
+		alcDestroyContext(p_audioContext);
+		p_audioContext = 0;
+	}
+
+	if(p_audioDevice)
+	{
+		alcCloseDevice(p_audioDevice);
+		p_audioDevice = 0;
+	}
 }
 
 std::string Engine::getBestOpenALDevice()
@@ -3523,7 +3556,7 @@ void Engine::playMusic(const std::string& filename,
 
 		currentMusicFilename = filename;
 
-		if(!filename.empty())
+		if(!filename.empty() && hasSound())
 		{
 			// load the new music
 			p_currentMusic = Manager<StreamedSound>::inst().request(filename);

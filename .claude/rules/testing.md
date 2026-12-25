@@ -213,6 +213,14 @@ game's.
 compiler a wrong source, so the failure takes the path a driver's own would, and the game has to start and
 stay on `SharpFit`. It clicks the greyed-out buttons by position, because `b5_click` refuses a disabled one.
 
+**`LinuxBuild/test/nosound.sh` leaves the game without a sound output** (`audio-video.md`), first by `-nosound`
+and then with `B5_ALSOFT_DRIVERS=none`: a driver OpenAL Soft does not know leaves it no other, so there is
+nothing to open on any machine, with a sound card or without. What can go wrong is an object that uses the
+instance it did not get, so the second start steps all the campaign's levels with `logic` and plays one of its
+own that has every looping sound in it. With the laser's look at its instance taken out, or with a `Sound` that
+fails instead of standing empty, the game crashes as soon as the title's level loads; with OpenAL asked for its
+errors all the same, `log.txt` has one a frame and the script says so.
+
 **`LinuxBuild/test/quit.sh` presses the round Quit** in the level editor's menu and in the menu of a level
 played from it. Where the editor's level holds changes not saved it has to ask the question Leave Editor
 asks, and No - and Escape, in the level's menu - leave everything standing; Yes quits, and so does Quit at

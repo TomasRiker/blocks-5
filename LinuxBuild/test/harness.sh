@@ -107,18 +107,18 @@ b5_start()
 		echo "  (no window manager - the fullscreen test is skipped)"
 	fi
 
-	# ALSOFT_DRIVERS=null: on a machine with no audio output the game would
-	# otherwise abort at startup, and that is not what this is about.
+	# ALSOFT_DRIVERS=null: an output that is there on every machine and plays
+	# to nobody. With none at all the game would run without its sounds.
 	# B5_ALSOFT_DRIVERS takes its place for a script that brings a sound
-	# server of its own (record.sh).
+	# server of its own (record.sh) or wants that (nosound.sh).
 	# LC_ALL=C: with no <Language> in config.xml the game takes the system's,
 	# and a check that reads a caption must not hang on the developer's
 	# locale. B5_UPDATE_URL is where a hooks build asks for the version
 	# instead of the website: a run that switches the check on, or a home
 	# whose config.xml has it on, must never ask the real one, and nothing
 	# listens on port 9. B5_ARGS appends further switches - -perf,
-	# -flushall and -framedelay, the three that change what a run measures
-	# or draws.
+	# -flushall, -framedelay and -nosound, the four that change what a run
+	# measures, draws or plays.
 	( cd "$B5_GAME" && ALSOFT_DRIVERS="${B5_ALSOFT_DRIVERS:-null}" LC_ALL=C \
 		B5_UPDATE_URL="${B5_UPDATE_URL:-http://127.0.0.1:9/version.txt}" \
 		"$B5_EXE" -windowed ${B5_ARGS:-} >"$B5_OUT/run.log" 2>&1 ) &

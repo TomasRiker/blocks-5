@@ -107,6 +107,10 @@ public:
 	void update();
 	void updateSounds();
 
+	// False where the machine has no sound output, and under -nosound. OpenAL
+	// then has no context and nothing calls it: a Sound loads no file and
+	// gives no instance, playSound() returns 0 and playMusic() starts nothing.
+	bool hasSound() const { return p_audioContext != 0; }
 	std::string getBestOpenALDevice();
 	void drawOverlays();
 	void drawPerformance();
@@ -177,6 +181,8 @@ public:
 	void uncapFrameRate() { frameCapped = false; }
 	// -novsync, before init(). Nothing in the browser can do it.
 	void disableVsync() { vsync = false; }
+	// -nosound, before init(): the game as it is on a machine with no output.
+	void disableSound() { soundWanted = false; }
 	void handleResize(int width, int height);   // on SDL_VIDEORESIZE
 	// Forget everything that has piled up in keys and mouse buttons: after
 	// anything that stopped the main loop, the input state is useless.
@@ -562,6 +568,10 @@ private:
 		float targetY;      // where it wants to go
 	};
 
+	// OpenAL's output and its context, both or neither.
+	bool openSound();
+	void closeSound();
+
 	void setupCursor();
 	SDL_Cursor* createCursor(int factor) const;
 	void updateCursorSize();
@@ -644,6 +654,7 @@ private:
 	uint frameDelay;           // -framedelay, in ms
 	bool frameCapped;          // false under -uncapped
 	bool vsync;                // false under -novsync
+	bool soundWanted;          // false under -nosound
 	uint refreshDivider;       // a frame every this many refreshes, 0 = not decided yet
 	uint frameCapCheckedAt;    // SDL_GetTicks() of the last look at the screen
 	void* p_frameCapMonitor;   // Win32: the HMONITOR whose rate the cap went by

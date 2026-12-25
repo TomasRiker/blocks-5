@@ -10,6 +10,14 @@ paths:
 
 # Audio and video: OpenAL, the mix, the sound files and recording
 
+**The game runs where there is no sound output**, which on Windows takes no more than a desktop with nothing
+plugged in: OpenAL Soft then opens no device. `Engine::openSound` puts the reason in the log and the game goes
+on without a context (`Engine::hasSound`), and as nobody may call OpenAL without one, nothing gets that far: a
+`Sound` loads no file and gives no instance, and `playMusic` requests no stream. So whoever calls `playSound` or
+`createInstance` has to live with a 0. The lockout and an empty source pool give one too, but only now and
+then, and here it is every time. `-nosound` (`?nosound=1`) is the same start by choice, and
+`LinuxBuild/test/nosound.sh` the check (`testing.md`).
+
 **Video recording** writes H.264 Baseline video and MP3 audio into an MP4, with no DLL involved:
 `libs/minih264` encodes video, `libs/shine` audio, `libs/minimp4` writes the container, all vendored source.
 Windows has decoded that combination natively since Windows 7 — container and H.264 since 7, the MP3 decoder
