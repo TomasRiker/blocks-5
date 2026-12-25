@@ -126,12 +126,6 @@ public:
 	// Quads with a colour per vertex: the particle systems, the distortion grid.
 	void quads(const RenderState& s, const Vertex* p_vertices, uint count);
 
-	// A quad whose uv goes through a matrix first, as GL's texture matrix
-	// did: the weather and the menu's clouds scroll that way. The matrix
-	// starts from the texel scale, so the whole texture must be the picture:
-	// only true of a WM_REPEAT texture, and checkTiling() cannot check it.
-	void scrolledQuad(const TextureRef& texture, const Mat4& textureMatrix, const Vec2f* p_corners, const Vec2f* p_uvs, const Vec4f& color);
-
 	// A quad that samples more than one copy of its picture, cut at the
 	// picture's edges into quads that each sample one, so that a tiling
 	// picture can live in an atlas page. size is the picture's own size in
@@ -164,6 +158,25 @@ public:
 	// shades of green, lit by its alpha, under two layers of the grain picture.
 	void nightVision(const TextureRef& copy, const TextureRef& grain, const Vec2f* p_corners,
 					 const Vec2f* p_grainUvs1, const Vec2f* p_grainUvs2);
+
+	// A layer of the weather: a picture, and the matrix that takes the caller's
+	// coordinates to those GL samples it with. The whole texture must be the
+	// picture, which is only true of a WM_REPEAT one, and nothing checks it.
+	struct WeatherLayer
+	{
+		WeatherLayer(const TextureRef& picture, const Mat4& scroll, float brightness, float alpha)
+			: textureID(picture.id), scroll(scroll), brightness(brightness), alpha(alpha) {}
+
+		uint textureID;
+		Mat4 scroll;
+		float brightness;
+		float alpha;
+	};
+
+	// The weather, one draw of a program of its own: up to three effects (rain,
+	// snow, clouds) with the same number of layers each, up to three, from the
+	// bottom up. light, from 0 to 1, dims them and what they are drawn over.
+	void weather(const std::vector<WeatherLayer>& layers, int layersPerEffect, const Vec2f* p_corners, float light);
 
 	// Flat geometry, all under the current blend; a point is the disc of
 	// the built-in texture.
@@ -223,7 +236,8 @@ public:
 		Vec2i previousSize;
 	};
 
-	// Adds to a region what is drawn, all but the 3D quads and the night vision.
+	// Adds to a region what is drawn, all but the 3D quads, the weather and the
+	// night vision.
 	class RecordScope
 	{
 	public:
@@ -283,6 +297,16 @@ private:
 		Vec2i scissorSize;
 	};
 
+	enum { MAX_EFFECTS = 3, MAX_LAYERS = 3 };
+	struct WeatherProgram
+	{
+		uint id;
+		int uniformProjection;
+		int uniformLight;
+		int uniformScroll[MAX_EFFECTS * MAX_LAYERS];
+		int uniformShade[MAX_EFFECTS * MAX_LAYERS];
+	};
+
 	void submit(const RenderState& s, const float* p_x, const float* p_y,
 				const float* p_u, const float* p_v, const Vec4f* p_colors);
 	void submitFlat(const float* p_x, const float* p_y, const Vec4f& color);
@@ -296,6 +320,8 @@ private:
 	void queueQuads(const RenderState& s, uint count);
 	void applyRareState();
 	void useProgram(uint id);
+	void initWeatherProgram(int effects, int layersPerEffect);
+	void drawOwnQuad(const Vertex* p_vertices);
 	void applyState();
 	void draw();
 	void record();
@@ -331,6 +357,7 @@ private:
 	// its buffers and arrays; the rest is known on its own.
 	uint program;
 	uint nightProgram;
+	WeatherProgram weatherPrograms[MAX_EFFECTS][MAX_LAYERS];	// [effects - 1][layers - 1]
 	uint vertexBuffer;
 	uint indexBuffer;
 	// The block and the disc, a picture like any other so that it can share a

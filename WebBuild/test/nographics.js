@@ -25,6 +25,7 @@ function refuseShader(text) {
 const CASES = [
 	['no-webgl', noWebGL, '', 'draws with WebGL, which this browser does not have'],
 	['night-vision', refuseShader, 'u_grain', 'The night vision\'s shader program could not be built'],
+	['weather', refuseShader, 'u_shade8', 'The weather\'s shader program could not be built'],
 	['renderer', refuseShader, 'texture2D(u_texture, v_uv) * v_color', 'The renderer\'s shader program could not be built'],
 ];
 
