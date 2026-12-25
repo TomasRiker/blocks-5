@@ -25,7 +25,7 @@ namespace
 	const float BLOCK_U = 8.5f, BLOCK_V = 8.5f;
 	const float DISC_U0 = 16.0f, DISC_V0 = 0.0f, DISC_U1 = 32.0f, DISC_V1 = 16.0f;
 
-	// The eight blend functions, in the order of BlendMode.
+	// The blend functions, in the order of BlendMode.
 	const GLenum BLEND_FACTORS[BM_COUNT][4] =
 	{
 		{GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE},                 // BM_NORMAL

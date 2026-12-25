@@ -270,7 +270,10 @@ void GUI::render()
 		p_root->render();
 		renderToolTip();
 	} while(!wiped.contains(region));
-	copy = Engine::inst().borrowFrameCopy(region.getRects());
+
+	// All that was wiped: the new region's rectangles may take in cells that
+	// were not, with the last picture still in them.
+	copy = Engine::inst().borrowFrameCopy(wiped.getRects());
 }
 
 void GUI::renderToolTip()
@@ -310,7 +313,7 @@ void GUI::display()
 	else if(copy.id)
 	{
 		// The copy render() took, over the game
-		Renderer::inst().rects(RenderState(copy, BM_NORMAL), region.getRects(), Vec4f(1.0f, 1.0f, 1.0f, opacity));
+		Renderer::inst().rects(RenderState(copy, BM_NORMAL), wiped.getRects(), Vec4f(1.0f, 1.0f, 1.0f, opacity));
 		Engine::inst().releaseOffscreenTexture(copy.id);
 		copy = TextureRef();
 	}
