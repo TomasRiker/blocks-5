@@ -16,6 +16,7 @@ ToxicGas::ToxicGas(Level& level,
 	warpTo(position);
 	flags = OF_PROXY | OF_NO_SHADOW;
 	spreadCounter = random(50, 80);
+	puffCounter[0] = puffCounter[1] = -1;
 
 	numInstances++;
 
@@ -59,30 +60,7 @@ void ToxicGas::onRemove()
 
 void ToxicGas::onUpdate()
 {
-	if(!(randomInt() % 3))
-	{
-		ParticleSystem* p_particleSystem = level.getParticleSystem();
-		ParticleSystem* p_fireParticleSystem = level.getFireParticleSystem();
-		ParticleSystem::Particle p;
-
-		p.lifetime = static_cast<ushort>(random(10, 20));
-		p.damping = 0.96f;
-		p.gravity = -0.005f;
-		if(randomInt() % 2) p.positionOnTexture = Vec2b(0, 64);
-		else p.positionOnTexture = Vec2b(0, 0);
-		p.sizeOnTexture = Vec2b(16, 16);
-		p.position = position * 16 + Vec2i(random(2, 14), random(2, 14));
-		const float r = random(0.0f, 6.283f);
-		p.velocity = random(0.0f, 1.0f) * Vec2f(sinf(r), cosf(r));
-		p.color = Vec4f(random(0.4f, 1.0f), random(0.75f, 1.0f), random(0.0f, 0.5f), random(0.5f, 1.5f));
-		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
-		p.rotation = random(0.0f, 10.0f);
-		p.deltaRotation = random(-0.05f, 0.05f);
-		p.size = 0.01f;
-		p.deltaSize = random(0.05f, 0.25f);
-		if(randomInt() % 2) p_particleSystem->addParticle(p);
-		else p_fireParticleSystem->addParticle(p);
-	}
+	addPuffs();
 
 	std::vector<Object*> objects = level.getObjectsAt(position);
 	for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
@@ -130,6 +108,61 @@ void ToxicGas::onUpdate()
 		}
 
 		spreadCounter = random(50, 80);
+	}
+}
+
+ParticleSystem::Particle ToxicGas::createPuff(float tone,
+											  float alpha,
+											  float size,
+											  float ticks,
+											  float fadeIn)
+{
+	ParticleSystem::Particle p;
+	p.lifetime = static_cast<ushort>(ticks * random(0.8f, 1.2f));
+	p.fadeOutTicks = static_cast<ushort>((1.0f - fadeIn) * p.lifetime);
+	p.damping = 1.0f;
+	p.positionOnTexture = Vec2b(static_cast<uchar>(64 * random(0, 1)), static_cast<uchar>(64 * random(0, 1)));
+	p.sizeOnTexture = Vec2b(64, 64);
+	p.color = Vec4f(0.2f + 0.65f * tone, 0.42f + 0.58f * tone, 0.05f + 0.25f * tone, 0.0f);
+	p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, alpha / (p.lifetime - p.fadeOutTicks));
+	p.rotation = random(0.0f, 6.283f);
+	p.deltaRotation = random(0.004f, 0.016f) * (randomInt() % 2 ? 1.0f : -1.0f);
+	p.size = size * random(0.8f, 1.2f) / 64.0f;
+	p.deltaSize = 0.4f * p.size / p.lifetime;
+	return p;
+}
+
+// The gas is made of large thin puffs that turn slowly and drift. Each one
+// fades in and out again, so that none is ever seen to appear or to go. The dark
+// ones lie behind the objects and the bright ones before them, which puts
+// whatever stands in the gas inside it.
+void ToxicGas::addPuffs()
+{
+	for(int i = 0; i < 2; i++)
+	{
+		// One puff every so many ticks, not one at random, or some cells would
+		// have none for a while. A new cloud starts with a few at once that end
+		// at different times. More puffs or stronger ones (the alphas) make the
+		// gas denser.
+		if(puffCounter[i] > 0)
+		{
+			puffCounter[i]--;
+			continue;
+		}
+		const bool behind = !i;
+		const int n = puffCounter[i] < 0 ? 3 : 1;
+		puffCounter[i] = behind ? random(38, 60) : random(48, 76);
+
+		for(int j = 0; j < n; j++)
+		{
+			ParticleSystem::Particle p = behind ?
+				createPuff(random(0.1f, 0.5f), random(0.3f, 0.5f), 36.0f, 110.0f - 25.0f * j, 0.4f) :
+				createPuff(random(0.6f, 1.0f), random(0.22f, 0.42f), 31.0f, 90.0f - 20.0f * j, 0.4f);
+			const float r = random(0.0f, 6.283f);
+			p.position = static_cast<Vec2f>(position * 16) + Vec2f(random(1.0f, 15.0f), random(1.0f, 15.0f));
+			p.velocity = random(0.02f, 0.1f) * Vec2f(sinf(r), cosf(r));
+			(behind ? level.getBackGasParticleSystem() : level.getGasParticleSystem())->addParticle(p);
+		}
 	}
 }
 

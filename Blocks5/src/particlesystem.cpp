@@ -50,7 +50,8 @@ uint ParticleSystem::takePeakCount()
 // #define PROFILE_PARTICLESYSTEM_RENDER
 #define PREFETCH_RENDER
 
-void ParticleSystem::render(float fraction)
+void ParticleSystem::render(float fraction,
+							float strength)
 {
 #ifdef PROFILE_PARTICLESYSTEM_RENDER
 	BEGIN_PROFILE(renderParticleSystem)
@@ -96,7 +97,8 @@ void ParticleSystem::render(float fraction)
 		const float rotation = p.rotation + fraction * p.deltaRotation;
 		float size = p.size + fraction * p.deltaSize;
 		if(size < 0.0f) size = 0.0f;
-		const Vec4f color = p.color + p.deltaColor * fraction;
+		Vec4f color = p.color + p.deltaColor * fraction;
+		color.a *= strength;
 		const Vec2f position = p.position + p.velocity * fraction;
 		const float sinR = sinf(rotation);
 		const float cosR = cosf(rotation);
