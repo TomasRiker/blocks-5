@@ -53,6 +53,12 @@ const char* p_skinFilenames[] = {"tileset.xml", "sprites.png", "particles.png", 
 const int LIGHT_CLOSE_TICKS = 7;
 const int LIGHT_OPEN_TICKS = 63;
 
+// The toxic gas in the night vision: how much brighter it is drawn, and how
+// strongly it glows where no light falls. 0 for the glow shows it only in the
+// light of something else.
+const float NIGHT_GAS_BRIGHTNESS = 0.4f;
+const float NIGHT_GAS_GLOW = 0.6f;
+
 // The ring an explosion sends through the picture: how long it lives in ticks,
 // how far it runs, how far it moves what is under it at the start (it fades to
 // nothing), and how far it reaches to either side of its radius, all in
@@ -115,6 +121,8 @@ Level::Level()
 	p_fireParticleSystem = 0;
 	p_glowParticleSystem = 0;
 	p_backParticleSystem = 0;
+	p_gasParticleSystem = 0;
+	p_backGasParticleSystem = 0;
 	p_rainParticleSystem = 0;
 	p_particleSprites = 0;
 	renderLayersPresent = 0;
@@ -205,6 +213,10 @@ void Level::clear()
 	p_glowParticleSystem = 0;
 	if(p_backParticleSystem) delete p_backParticleSystem;
 	p_backParticleSystem = 0;
+	if(p_gasParticleSystem) delete p_gasParticleSystem;
+	p_gasParticleSystem = 0;
+	if(p_backGasParticleSystem) delete p_backGasParticleSystem;
+	p_backGasParticleSystem = 0;
 	if(p_rainParticleSystem) delete p_rainParticleSystem;
 	p_rainParticleSystem = 0;
 	if(p_particleSprites) p_particleSprites->release();
@@ -776,6 +788,7 @@ void Level::render()
 
 	// render the middle ground
 	renderTiles(1, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
+	p_backGasParticleSystem->render(fraction);
 	p_backParticleSystem->render(fraction);
 	renderObjects(RL_MAIN, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
 
@@ -783,6 +796,15 @@ void Level::render()
 	renderer.setBlend(BM_ADDITIVE);
 	p_fireParticleSystem->render(fraction);
 	renderer.setBlend(BM_NORMAL);
+	p_gasParticleSystem->render(fraction);
+	if(shownNightVision && !inEditor)
+	{
+		// The night vision leaves only shades of green, in which the gas would
+		// hardly stand out from the floor, so there it is brighter.
+		renderer.setBlend(BM_ADDITIVE);
+		p_gasParticleSystem->render(fraction, NIGHT_GAS_BRIGHTNESS);
+		renderer.setBlend(BM_NORMAL);
+	}
 	p_particleSystem->render(fraction);
 	renderer.setBlend(BM_ADDITIVE);
 	p_glowParticleSystem->render(fraction);
@@ -922,6 +944,7 @@ void Level::render()
 			renderer.setBlend(BM_ADD_ALL);
 			renderObjects(RL_LIGHT, Vec2i(0, 0), Vec4f(1.0f), false);
 			p_glowParticleSystem->render(fraction);
+			p_gasParticleSystem->render(fraction, NIGHT_GAS_GLOW);
 			if(thunderstorm) lightning.render();
 		}
 		{
@@ -1057,6 +1080,8 @@ void Level::update()
 	p_fireParticleSystem->update();
 	p_glowParticleSystem->update();
 	p_backParticleSystem->update();
+	p_gasParticleSystem->update();
+	p_backGasParticleSystem->update();
 	p_rainParticleSystem->update();
 
 	// Let the AI traces fade, one step per tick off every cell that still
@@ -2129,6 +2154,16 @@ ParticleSystem* Level::getBackParticleSystem()
 	return p_backParticleSystem;
 }
 
+ParticleSystem* Level::getGasParticleSystem()
+{
+	return p_gasParticleSystem;
+}
+
+ParticleSystem* Level::getBackGasParticleSystem()
+{
+	return p_backGasParticleSystem;
+}
+
 Texture* Level::getParticlesTexture()
 {
 	return p_particleSprites;
@@ -2956,6 +2991,14 @@ void Level::loadSkin(bool forceReload)
 	ParticleSystem* p_oldBackParticleSystem = p_backParticleSystem;
 	p_backParticleSystem = new ParticleSystem(p_particleSprites);
 	if(p_oldBackParticleSystem) delete p_oldBackParticleSystem;
+	Texture* p_gasSprites = Manager<Texture>::inst().request("gas.png");
+	ParticleSystem* p_oldGasParticleSystem = p_gasParticleSystem;
+	p_gasParticleSystem = new ParticleSystem(p_gasSprites);
+	if(p_oldGasParticleSystem) delete p_oldGasParticleSystem;
+	ParticleSystem* p_oldBackGasParticleSystem = p_backGasParticleSystem;
+	p_backGasParticleSystem = new ParticleSystem(p_gasSprites);
+	if(p_oldBackGasParticleSystem) delete p_oldBackGasParticleSystem;
+	p_gasSprites->release();
 	ParticleSystem* p_oldRainParticleSystem = p_rainParticleSystem;
 	p_rainParticleSystem = new ParticleSystem(p_particleSprites);
 	if(p_oldRainParticleSystem) delete p_oldRainParticleSystem;

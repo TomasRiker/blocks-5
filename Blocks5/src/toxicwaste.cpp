@@ -37,28 +37,43 @@ void ToxicWaste::onExplosion()
 {
 	disappear(0.2f);
 
-	ParticleSystem* p_particleSystem = level.getParticleSystem();
-	ParticleSystem::Particle p;
+	const Vec2f center = static_cast<Vec2f>(getDrawnPositionInPixels()) + Vec2f(8.0f, 8.0f);
 
-	// green toxic gas cloud
-	for(int i = 0; i < 250; i++)
+	// The gas shoots out of the barrel, slows down and hangs there while it
+	// thins out. The faster a puff is, the sooner it is gone, so the cloud
+	// frays from the outside in.
+	for(int i = 0; i < 90; i++)
 	{
-		p.lifetime = static_cast<ushort>(random(150, 300));
-		p.damping = 0.96f;
-		p.gravity = -0.005f;
-		if(randomInt() % 2) p.positionOnTexture = Vec2b(0, 64);
-		else p.positionOnTexture = Vec2b(0, 0);
-		p.sizeOnTexture = Vec2b(16, 16);
-		p.position = getDrawnPositionInPixels() + Vec2i(random(6, 10), random(6, 10));
+		const bool behind = i % 3 == 0;
+		const float speed = random(0.1f, 1.0f);
 		const float r = random(0.0f, 6.283f);
-		p.velocity = random(0.0f, 3.0f) * Vec2f(sinf(r), cosf(r));
-		p.color = Vec4f(random(0.4f, 1.0f), random(0.75f, 1.0f), random(0.0f, 0.5f), random(0.15f, 0.4f));
-		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
-		p.rotation = random(0.0f, 10.0f);
-		p.deltaRotation = random(-0.05f, 0.05f);
-		p.size = random(0.3f, 1.0f);
-		p.deltaSize = random(0.0f, 0.025f);
-		p_particleSystem->addParticle(p);
+		ParticleSystem::Particle p = ToxicGas::createPuff(behind ? random(0.0f, 0.4f) : random(0.3f, 1.0f),
+														  random(0.25f, 0.45f), 23.0f, 230.0f - 110.0f * speed, 0.05f);
+		p.damping = 0.955f;
+		p.gravity = -0.002f;
+		p.position = center + Vec2f(random(-3.0f, 3.0f), random(-3.0f, 3.0f));
+		p.velocity = 2.6f * speed * Vec2f(sinf(r), cosf(r));
+		p.deltaRotation *= 1.5f;
+		p.deltaSize = random(1.0f, 1.6f) * p.size / p.lifetime;
+		(behind ? level.getBackGasParticleSystem() : level.getGasParticleSystem())->addParticle(p);
+	}
+
+	// drops of the waste itself
+	for(int i = 0; i < 24; i++)
+	{
+		ParticleSystem::Particle p;
+		p.lifetime = static_cast<ushort>(random(25, 50));
+		p.damping = 0.97f;
+		p.gravity = 0.09f;
+		p.positionOnTexture = Vec2b(96, 32);
+		p.sizeOnTexture = Vec2b(16, 16);
+		p.position = center + Vec2f(random(-4.0f, 4.0f), random(-5.0f, 3.0f));
+		p.velocity = Vec2f(random(-1.6f, 1.6f), random(-2.6f, -0.4f));
+		p.color = Vec4f(random(0.6f, 0.85f), 1.0f, random(0.1f, 0.3f), 1.0f);
+		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -0.7f / p.lifetime);
+		p.size = random(0.15f, 0.4f);
+		p.deltaSize = -0.4f * p.size / p.lifetime;
+		level.getParticleSystem()->addParticle(p);
 	}
 
 	// create the gas object
