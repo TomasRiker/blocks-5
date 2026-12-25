@@ -80,10 +80,7 @@ void GUI_EditBox::onRender()
 			}
 		}
 
-		// draw the caret
-		const float alpha = 0.6f + 0.4f * sinf(0.02f * Engine::inst().getTime());
-		renderer.hairline(static_cast<Vec2f>(c + Vec2i(0, py + 1)), static_cast<Vec2f>(c + Vec2i(0, py + 1 + p_font->getLineHeight())),
-						  Vec4f(1.0f, 1.0f, 1.0f, alpha));
+		gui.renderCaret(c + Vec2i(0, py + 1), p_font->getLineHeight(), Vec4f(1.0f));
 	}
 
 	renderer.pop();

@@ -8,6 +8,9 @@
 
 namespace
 {
+	// How much the GUI covers of the game behind it
+	const float OPACITY = 0.85f;
+
 	// How far a finger reaches, and how much nearer than any other the
 	// element it meant has to be, in reference pixels
 	// (Engine::getReferencePixelScale): a physical length, about the same on
@@ -142,7 +145,7 @@ namespace
 	const int BACKDROP_CORE = 2;
 }
 
-GUI::GUI() : region(ScreenRegion::RC_DRAWN)
+GUI::GUI() : region(ScreenRegion::RC_DRAWN), caret(Vec2i(0, 0), Vec2i(0, 0))
 {
 	initialized = false;
 	p_root = 0;
@@ -208,8 +211,6 @@ bool GUI::init()
 	// load the skin
 	p_skin = Manager<Texture>::inst().request("gui.png");
 
-	setOpacity(0.85f);
-
 	cursorPos = oldCursorPos = Engine::inst().getCursorPosition();
 	cursorOnPicture = Engine::inst().isCursorOnPicture();
 	oldRawCursorPos = Engine::inst().getRawCursorPosition();
@@ -256,11 +257,9 @@ void GUI::exit()
 
 void GUI::render()
 {
-	if(opacity == 1.0f || opacity == 0.0f) return;
-
 	// A picture of its own, so that display() can lay the GUI over the game at
-	// the chosen opacity. It is drawn only when something in it has changed,
-	// which in a level, with nothing but a button to show, is nearly never.
+	// its opacity. It is drawn only when something in it has changed, which in a
+	// level, with nothing but a button to show, is nearly never.
 	wanted.clear();
 	{
 		Renderer::RecordScope dryRun(&wanted);
@@ -289,6 +288,7 @@ void GUI::renderElements()
 {
 	Renderer& renderer = Renderer::inst();
 	renderer.setBlend(BM_NORMAL);
+	caret = ScreenRegion::Rect(Vec2i(0, 0), Vec2i(0, 0));
 	p_root->render();
 
 	// render the tool tip
@@ -306,6 +306,10 @@ void GUI::renderElements()
 			if(ttPos.x + ttDim.x > screenSize.x - 1) ttPos.x = screenSize.x - ttDim.x - 1;
 			if(ttPos.y + ttDim.y > screenSize.y) ttPos.y = screenSize.y - ttDim.y;
 
+			// The tool tip is all that can lie over the caret, since whatever else
+			// opens takes the focus from the text field.
+			if(caret.overlaps(ScreenRegion::Rect(ttPos, ttPos + ttDim))) caret.to = caret.from;
+
 			const Vec2f min = static_cast<Vec2f>(ttPos), max = static_cast<Vec2f>(ttPos + ttDim);
 			renderer.rect(min, max, Vec4f(1.0f, 1.0f, 0.5f, 0.9f));
 			renderer.hairlineRect(min, max, Vec4f(0.0f, 0.0f, 0.0f, 0.9f));
@@ -315,13 +319,32 @@ void GUI::renderElements()
 	}
 }
 
+void GUI::renderCaret(const Vec2i& top,
+					  int height,
+					  const Vec4f& color)
+{
+	// One pixel wide, to the left of the point, and no more of it than the field
+	// lets show
+	const Renderer& renderer = Renderer::inst();
+	const Vec2i at = static_cast<Vec2i>(renderer.transformed(static_cast<Vec2f>(top)));
+	const ScreenRegion::Rect clip = renderer.getClip();
+	caret.from = Vec2i(max(at.x - 1, clip.from.x), max(at.y, clip.from.y));
+	caret.to = Vec2i(min(at.x, clip.to.x), min(at.y + height, clip.to.y));
+	caretColor = color;
+}
+
 void GUI::display()
 {
-	if(opacity == 1.0f) renderElements();
-	else if(opacity > 0.0f)
+	Renderer& renderer = Renderer::inst();
+	const RenderState picture(Engine::inst().getOffscreenRef(pictureID), BM_NORMAL);
+	renderer.rects(picture, region.getRects(), Vec4f(1.0f, 1.0f, 1.0f, OPACITY));
+
+	if(caret.from.x < caret.to.x && caret.from.y < caret.to.y)
 	{
-		const RenderState picture(Engine::inst().getOffscreenRef(pictureID), BM_NORMAL);
-		Renderer::inst().rects(picture, region.getRects(), Vec4f(1.0f, 1.0f, 1.0f, opacity));
+		const float blink = 0.6f + 0.4f * sinf(0.02f * Engine::inst().getTime());
+		renderer.setBlend(BM_NORMAL);
+		renderer.rect(static_cast<Vec2f>(caret.from), static_cast<Vec2f>(caret.to),
+					  Vec4f(caretColor.r, caretColor.g, caretColor.b, OPACITY * blink));
 	}
 }
 
@@ -1081,16 +1104,6 @@ Font* GUI::getFont()
 Font* GUI::getToolTipFont()
 {
 	return p_toolTipFont;
-}
-
-float GUI::getOpacity() const
-{
-	return opacity;
-}
-
-void GUI::setOpacity(float opacity)
-{
-	this->opacity = clamp(opacity, 0.0f, 1.0f);
 }
 
 Texture* GUI::getSkin()

@@ -79,10 +79,7 @@ void GUI_MultiLineEditBox::onRender()
 			}
 		}
 
-		// draw the caret
-		const float alpha = 0.6f + 0.4f * sinf(0.02f * Engine::inst().getTime());
-		const Vec4f color = active ? Vec4f(1.0f, 1.0f, 1.0f, alpha) : Vec4f(0.5f, 0.5f, 0.5f, alpha);
-		renderer.hairline(static_cast<Vec2f>(c + Vec2i(0, 1)), static_cast<Vec2f>(c + Vec2i(0, 1 + p_font->getLineHeight())), color);
+		gui.renderCaret(c + Vec2i(0, 1), p_font->getLineHeight(), active ? Vec4f(1.0f) : Vec4f(0.5f, 0.5f, 0.5f, 1.0f));
 	}
 
 	renderer.pop();
