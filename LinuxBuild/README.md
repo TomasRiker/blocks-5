@@ -60,6 +60,7 @@ that the Visual Studio project compiles.
     test/record.sh      a video's sound, through a PulseAudio server of its own
     test/volume.sh      the effects, game music and menu music sliders
     test/nocrt.sh       a driver that will not compile the CRT filter
+    test/nosound.sh     a machine without a sound output, and -nosound
     test/quit.sh        Quit in the editor and in a level played from it
     test/logic.sh       whether levels still run like 1.1.2, to the tick
     test/logic/         the levels for that, and what 1.1.2 did in them
@@ -200,6 +201,16 @@ CRT filter, and with a `config.xml` that asks for that filter. The game has to
 start with SharpFit, have the compiler's message in `log.txt`, not offer the
 filter in the menu, grey it out in the options with its settings button, and
 stay with SharpFit when Cancel reads `config.xml` again.
+
+### Without sound
+
+    LinuxBuild/build.sh hooks && LinuxBuild/test/nosound.sh
+
+Starts under `-nosound`, and then with a driver OpenAL Soft does not know, so
+that it has no output to open. The game has to start all the same, say why it is
+silent in `log.txt`, run every level of the campaign for ten seconds of game
+time, play a level with everything in it that makes a lasting sound, and quit
+as ever.
 
 ### The volumes
 

@@ -1,6 +1,6 @@
 // pre.js - browser-side setup that must happen before main() runs.
 
-// Four knobs on the query string, the one way to reach them on a phone. All
+// Five knobs on the query string, the one way to reach them on a phone. All
 // become command-line arguments and nothing else:
 //
 //   ?perf=1         -perf, the frame timings on the screen.
@@ -8,6 +8,7 @@
 //                   the batching against, in the same binary.
 //   ?uncapped=1     -uncapped, a frame every animation frame however fast the
 //                   screen.
+//   ?nosound=1      -nosound, as in a browser with no Web Audio.
 //   ?framedelay=N   -framedelay N, every rendered frame N ms slower.
 //
 // A knob that set a Module property Emscripten reads would also have to be
@@ -33,6 +34,10 @@
 
   if (wants('uncapped')) {
     Module['arguments'] = (Module['arguments'] || []).concat(['-uncapped']);
+  }
+
+  if (wants('nosound')) {
+    Module['arguments'] = (Module['arguments'] || []).concat(['-nosound']);
   }
 
   var frameDelay = parseInt(query.get('framedelay'), 10);

@@ -24,7 +24,7 @@ make your own levels, having a look at the help is probably a good idea.
 
 Command Line Options
 ====================
-Blocks 5 understands six options. Upper and lower case do not matter.
+Blocks 5 understands seven options. Upper and lower case do not matter.
 
     -windowed      Start in a window.
     -fullscreen    Start in full screen.
@@ -44,6 +44,9 @@ Blocks 5 understands six options. Upper and lower case do not matter.
                    refreshes, still about 100 or more per second, which saves
                    the computer work. In a browser: ?uncapped=1. Under Linux
                    the game always draws at every refresh.
+    -nosound       Play without any sound, as the game does by itself on a
+                   computer that has no sound output. In a browser:
+                   ?nosound=1.
 
 While playing you can switch between full screen and windowed mode at any time
 with Alt+Enter.
@@ -156,7 +159,8 @@ Changelog
 
           - The installer needs neither the Visual C++ runtime nor OpenAL any
             more and works without administrator rights. The game brings its own
-            OpenAL Soft, which should end the sound problems some machines had.
+            OpenAL Soft, which should end the sound problems some machines had,
+            and now also runs on a computer that has no sound output.
 
           - The version number at the top left of the main menu is now a
             button that asks the website for a newer version and shows the

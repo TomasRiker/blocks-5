@@ -32,20 +32,21 @@ The game must run with `Blocks5\` as working directory (VS's default `$(ProjectD
 `data.zip` relative to the cwd. `Build.bat /run` does that; it must come last, since every argument
 after it goes to `blocks5.exe` untouched (`Build.bat Debug /rebuild /run -windowed`).
 
-Command line / launcher scripts — the whole list, all six documented in `readme.txt`: `-windowed`
-(`windowed.bat`), `-fullscreen`, `-nosplash`, `-perf`, `-flushall`, `-uncapped`. `-flushall` makes the renderer put
+Command line / launcher scripts — the whole list, all seven documented in `readme.txt`: `-windowed`
+(`windowed.bat`), `-fullscreen`, `-nosplash`, `-perf`, `-flushall`, `-uncapped`, `-nosound`. `-flushall` makes the renderer put
 every quad up on its own instead of batching it, the arm to measure the batching against and the
 bisecting tool for an ordering bug; `?flushall=1` is the same switch in the browser, as `?perf=1` is for
 `-perf`. `-uncapped` (`?uncapped=1`) turns off the frame cap, which gives a screen of 200 Hz or more a
-frame every few refreshes (`Engine::updateFrameCap`). `-nosplash`
+frame every few refreshes (`Engine::updateFrameCap`). `-nosound` (`?nosound=1`) starts the game as it
+starts where there is no sound output (`audio-video.md`). `-nosplash`
 skips the logo and jingle by *not requesting* `logo.png`, the path `GS_Loading` already takes when the
 texture will not load; only `soundPlayed` has to start `true`, because the jingle hangs off the time
-threshold rather than the logo. A seventh, `-updatecheckversion <x.y.z>`, is the author's and deliberately
+threshold rather than the logo. An eighth, `-updatecheckversion <x.y.z>`, is the author's and deliberately
 in no readme: the update check and the menu's version button take that for the version running, so an
 offered update can be seen without publishing one, and nothing else does — `.initialized` and the
-migration go by the real version. An eighth, `-framedelay <ms>` (`?framedelay=<ms>` in the browser), is
+migration go by the real version. A ninth, `-framedelay <ms>` (`?framedelay=<ms>` in the browser), is
 the author's too: every rendered frame takes that much longer, a slow machine to try the input on.
-A ninth, `-novsync`, native only and in no readme either, has `-perf` show what a frame costs without the
+A tenth, `-novsync`, native only and in no readme either, has `-perf` show what a frame costs without the
 wait for the screen (`perf.md`).
 
 **Framebuffer objects, GL 2.0 shaders and vertex buffer objects are requirements; the game says so and

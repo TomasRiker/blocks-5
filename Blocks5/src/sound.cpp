@@ -12,6 +12,11 @@ Sound::Sound(const std::string& filename, int) : Resource(filename)
 	lastInstanceCreatedAt = 0;
 	volumeFactor = Engine::inst().getSoundVolumeFactor(filename);
 
+	// Without an output there is nothing to load the file for. No error all
+	// the same: the looping sounds ask what the Manager gives them for an
+	// instance without looking.
+	if(!Engine::inst().hasSound()) return;
+
 	AudioStream* p_stream = AudioStream::open(filename);
 	if(!p_stream)
 	{
@@ -97,6 +102,9 @@ Sound::~Sound()
 
 SoundInstance* Sound::createInstance(bool forceCreation)
 {
+	// No buffer: there is no sound output (see the constructor).
+	if(!bufferID) return 0;
+
 	// The same sound twice within 10 ms is one too many: a dozen blocks landing
 	// in one tick make the same impact a dozen times, and stacked up that is
 	// not louder but broken. The one-shots from Engine::playSound() are what
