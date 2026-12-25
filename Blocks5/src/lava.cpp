@@ -9,11 +9,10 @@
 // texture and not once, because the front pass halves the whole coordinate.
 const int SCROLL_PERIOD = 2 * Lava::BAKE_SIZE;
 
-// The seconds between two eruptions, and between two small fires, that a level
-// full of lava comes down to. With LAVA_HALF cells of it they come half as
+// The seconds between two eruptions that a level full of lava comes down to, and
+// as many between two small fires. With LAVA_HALF cells of it they come half as
 // often, and with fewer more rarely still.
-static const float ERUPTION_SECONDS = 4.0f;
-static const float FLAMES_SECONDS = 2.0f;
+static const float ACTIVITY_SECONDS = 2.0f;
 static const float LAVA_HALF = 60.0f;
 
 // The ticks between two wisps of steam from one cell, on average
@@ -506,11 +505,11 @@ void Lava::updateActivity()
 	{
 		// Every cell has the same small chance, so the more lava there is, the
 		// more often something happens, but it levels off.
-		const float perSecond = 1.0f / (static_cast<float>(level.getNumLavas()) + LAVA_HALF);
-		const float perTick = 0.001f * static_cast<float>(Engine::inst().getLogicRate()) * perSecond;
+		const float seconds = ACTIVITY_SECONDS * (static_cast<float>(level.getNumLavas()) + LAVA_HALF);
+		const float chance = 0.001f * static_cast<float>(Engine::inst().getLogicRate()) / seconds;
 		const float dice = random(0.0f, 1.0f);
-		if(dice < perTick / ERUPTION_SECONDS) startActivity(AC_ERUPTION);
-		else if(dice < perTick / ERUPTION_SECONDS + perTick / FLAMES_SECONDS) startActivity(AC_FLAMES);
+		if(dice < chance) startActivity(AC_ERUPTION);
+		else if(dice < 2.0f * chance) startActivity(AC_FLAMES);
 		if(activity == AC_NONE) return;
 	}
 
