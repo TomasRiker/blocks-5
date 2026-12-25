@@ -22,7 +22,7 @@ enum RenderLayer
 	RL_EFFECT		= 0x040,	// beams and shots, drawn over the middle ground
 	RL_EDITOR		= 0x080,	// what only the level editor shows
 	RL_LIGHT		= 0x100,	// the lights night vision accumulates
-	RL_SPARKLE		= 0x200,	// the glints it puts on top of them
+	RL_SPARKLE		= 0x200,	// the glints it adds to the picture and to them
 	RL_OVERLAY		= 0x400,	// speech balloons and the hint note
 	RL_HINT_PREVIEW	= 0x800		// the hint editor's own preview of a note
 };

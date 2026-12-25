@@ -47,8 +47,8 @@ const char* p_skinFilenames[] = {"tileset.xml", "sprites.png", "particles.png", 
 // light changes in the first tick after a frame has shown the whole cover over
 // the old light, so that this frame is the one standing on screen while the
 // first frame of the new light is drawn: drawn for the first time, night
-// vision's blend and mask states can cost a driver tens of milliseconds - 45
-// to 113 measured under llvmpipe. A count of ticks cannot promise that frame,
+// vision's program and mask states can cost a driver tens of milliseconds - 80
+// to 103 measured under llvmpipe. A count of ticks cannot promise that frame,
 // because a machine that cannot keep up runs two ticks before it draws again,
 // and the one that closed the cover is then never drawn.
 const int LIGHT_CLOSE_TICKS = 7;
@@ -668,6 +668,10 @@ void Level::render()
 	const float fraction = getTickFraction();
 	const float extraMs = 20.0f * fraction;
 
+	// A driver that will not build the night vision's program shows all of it
+	// in daylight, the gas and the flash too.
+	const bool throughGoggles = shownNightVision && !inEditor && renderer.hasNightVision();
+
 	bool targetRaining = raining;
 	bool targetThunderstorm = thunderstorm;
 	if(inEditor) targetRaining = false, targetThunderstorm = false;
@@ -798,7 +802,7 @@ void Level::render()
 	p_fireParticleSystem->render(fraction);
 	renderer.setBlend(BM_NORMAL);
 	p_gasParticleSystem->render(fraction);
-	if(shownNightVision && !inEditor)
+	if(throughGoggles)
 	{
 		// The night vision leaves only shades of green, in which the gas would
 		// hardly stand out from the floor, so there it is brighter.
@@ -927,51 +931,7 @@ void Level::render()
 	// Thunderstorm
 	if(!inEditor && thunderstorm) lightning.render();
 
-	// Night vision
-	if(shownNightVision && !inEditor)
-	{
-		const Vec2f screen[4] = {Vec2f(-100.0f, -100.0f), Vec2f(740.0f, -100.0f), Vec2f(740.0f, 580.0f), Vec2f(-100.0f, 580.0f)};
-		{
-			// The alpha channel becomes the light field: wiped to zero, then
-			// the lights are added into it and nothing else is written.
-			Renderer::ColorMaskScope alphaOnly(false, false, false, true);
-			renderer.setBlend(BM_ZERO);
-			renderer.rect(screen[0], screen[2], Vec4f(0.0f, 0.0f, 0.0f, 0.0f));
-			renderer.setBlend(BM_ADD_ALL);
-			renderObjects(RL_LIGHT, Vec2i(0, 0), Vec4f(1.0f), false);
-			p_glowParticleSystem->render(fraction);
-			p_gasParticleSystem->render(fraction, NIGHT_GAS_GLOW);
-			if(thunderstorm) lightning.render();
-		}
-		{
-			// darken everything unlit
-			Renderer::ColorMaskScope colorOnly(true, true, true, false);
-			const float c = 21.0f / 255.0f;
-			renderer.setBlend(BM_DARKEN_UNLIT);
-			renderer.rect(screen[0], screen[2], Vec4f(c, c, c, c));
-			renderer.setBlend(BM_NORMAL);
-		}
-
-		// render the sparkle layer
-		renderObjects(RL_SPARKLE, Vec2i(0, 0), Vec4f(1.0f), false);
-
-		// render the noise
-		renderer.setBlend(BM_MULTIPLY);
-		renderer.setTexture(p_noise->ref());
-		// The windows update() cut, and not a second copy of their size: the
-		// two have to agree, and the tick is where the texture's real size
-		// was asked about.
-		const Vec2f o1 = static_cast<Vec2f>(noiseOffset1);
-		const Vec2f o2 = static_cast<Vec2f>(noiseOffset2);
-		const Vec2f w1 = static_cast<Vec2f>(noiseWindow1);
-		const Vec2f w2 = static_cast<Vec2f>(noiseWindow2);
-		const Vec2f uv1[4] = {o1, o1 + Vec2f(w1.x, 0.0f), o1 + w1, o1 + Vec2f(0.0f, w1.y)};
-		const Vec2f uv2[4] = {o2, o2 + Vec2f(w2.x, 0.0f), o2 + w2, o2 + Vec2f(0.0f, w2.y)};
-		const Vec4f green(0.4f, 1.0f, 0.4f, 1.0f);
-		renderer.quad(renderer.state(), screen, uv1, green);
-		renderer.quad(renderer.state(), screen, uv2, green);
-		renderer.setBlend(BM_NORMAL);
-	}
+	if(throughGoggles) renderNightVision(offset, fraction);
 
 	// The lava's heat, the gas and the shock waves bend everything up to here.
 	// The hint note and the speech balloons come after, so that they stay
@@ -984,8 +944,8 @@ void Level::render()
 	if(flash > 0.0f)
 	{
 		// draw the flash
-		const Vec4f color = shownNightVision ? Vec4f(0.0f, 1.0f, 0.0f, min(0.75f, actualFlash))
-											 : Vec4f(1.0f, 1.0f, 1.0f, min(0.5f, actualFlash));
+		const Vec4f color = throughGoggles ? Vec4f(0.0f, 1.0f, 0.0f, min(0.75f, actualFlash))
+										   : Vec4f(1.0f, 1.0f, 1.0f, min(0.5f, actualFlash));
 		renderer.rect(Vec2f(-100.0f, -100.0f), Vec2f(740.0f, 580.0f), color);
 	}
 
@@ -2643,6 +2603,54 @@ void Level::addShockWave(const Vec2i& center)
 	wave.center = static_cast<Vec2f>(center);
 	wave.age = 0;
 	shockWaves.push_back(wave);
+}
+
+void Level::renderNightVision(const Vec2i& offset,
+							  float fraction)
+{
+	Renderer& renderer = Renderer::inst();
+
+	// The whole screen, under the panel too: a skin's panel may be see-through
+	// in places, and the background would show there in daylight.
+	const Vec2f from = -static_cast<Vec2f>(offset);
+	const Vec2f to = from + Vec2f(640.0f, 480.0f);
+	const Vec2f corners[4] = {from, Vec2f(to.x, from.y), to, Vec2f(from.x, to.y)};
+	{
+		// The alpha channel becomes the light field: wiped to zero, then
+		// the lights are added into it and nothing else is written.
+		Renderer::ColorMaskScope alphaOnly(false, false, false, true);
+		renderer.setBlend(BM_ZERO);
+		renderer.rect(from, to, Vec4f(0.0f, 0.0f, 0.0f, 0.0f));
+		renderer.setBlend(BM_ADD_ALL);
+		renderObjects(RL_LIGHT, Vec2i(0, 0), Vec4f(1.0f), false);
+		p_glowParticleSystem->render(fraction);
+		p_gasParticleSystem->render(fraction, NIGHT_GAS_GLOW);
+		if(thunderstorm) lightning.render();
+		renderer.setBlend(BM_NORMAL);
+	}
+
+	// What glints is drawn into the picture and the field alike, and so is seen
+	// by its own light in the dark.
+	renderObjects(RL_SPARKLE, Vec2i(0, 0), Vec4f(1.0f), false);
+
+	// The noise lies on it in two layers of different scale. The windows are the
+	// ones update() cut, and not a second copy of their size, since the two have
+	// to agree. Each is stretched over the screen and 100 pixels all round.
+	Vec2f uv1[4], uv2[4];
+	for(int i = 0; i < 4; i++)
+	{
+		const Vec2f place = (corners[i] - from + Vec2f(100.0f, 100.0f)) / Vec2f(840.0f, 680.0f);
+		uv1[i] = static_cast<Vec2f>(noiseOffset1) + place * static_cast<Vec2f>(noiseWindow1);
+		uv2[i] = static_cast<Vec2f>(noiseOffset2) + place * static_cast<Vec2f>(noiseWindow2);
+	}
+
+	Engine& engine = Engine::inst();
+	const TextureRef copy = engine.borrowFrameCopy(Vec2i(0, 0), Vec2i(640, 480));
+	if(copy.id)
+	{
+		renderer.nightVision(copy, p_noise->ref(), corners, uv1, uv2);
+		engine.releaseOffscreenTexture(copy.id);
+	}
 }
 
 void Level::renderDistortion(const Vec2i& offset,

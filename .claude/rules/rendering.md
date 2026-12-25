@@ -49,8 +49,8 @@ is two things, the texture and the blend mode (`renderstate.h`), because those a
 quad to quad — where a scope begins or ends, where the stream is full, where the frame ends, and where
 something raw needs the screen in order. The test hook reports every one of those by reason
 (`batch.byReason`), which is the instrument every later tuning decision is made with. One GL 2.0 program
-draws everything: `texture2D * colour`, the colour clamped to 0..1 in the vertex stage on every platform,
-and no `discard`.
+draws everything but the night vision: `texture2D * colour`, the colour clamped to 0..1 in the vertex stage on
+every platform, and no `discard`.
 
 **Flat geometry is textured too.** The renderer owns a 32x32 texture with a white block and a soft disc.
 A rectangle, a line, a keycap frame or a beam samples the centre of a texel inside the block — the centre,
@@ -300,6 +300,16 @@ framebuffer. `captureOldImage()` calls `bindFrameBuffer()` first and runs before
 after the ticks that started the transition, so the FBO still holds the last frame shown, which is exactly
 the screen being faded out.
 
+**The night vision is one draw over a copy of the frame** (`Level::renderNightVision`), by the one other program
+the renderer has (`Renderer::nightVision`). The frame's alpha is its light field: wiped, then every light adds
+to it, and what glints (`RL_SPARKLE`) is drawn into the picture and the field alike, so that it is seen by its
+own light. The program reads both from the copy and writes the brightness as a shade of green, darkened by the
+field and under two layers of noise. Blends could do that too, all but the brightness, because a blend keeps the
+three colours apart, but they would go over every pixel four times: under llvmpipe on one core the night vision
+takes 6 ms this way, lights included, and 8 to 9 that way. Its quad and its copy are the screen's, so every pixel is
+made from the same one of the copy, whatever the camera shake does. It covers the screen under the panel too,
+because a skin's panel may be see-through: the space skin's has round corners.
+
 **What bends the picture goes through `Distortion`** (`distortion.cpp`), one grid for the toxic haze, the hot air
 over the lava and the explosions' shock waves alike: `Level::renderDistortion` calls `begin`, an `add...` for each
 effect that is going on, and `render`, which copies the part of the frame that is read, once, and draws the cells
@@ -391,7 +401,7 @@ set — `data/` and one skin, 8.7 Mtexel of which 6.2 can be packed — where on
 64 MB to keep 25 MB of pictures. Draws a frame when the atlas went in: **menu 29 to 6, plain 16.4 to 7.4,
 toxic 21 to 10, night and lava 24 to 14**. Two later changes took them further and the figures are worth
 re-reading rather than carrying — measured on the oracle at seed 12345, **menu 5.0, plain 3.3, toxic 5.0,
-night 12.9, lava 18.0**. What moved them is the lava's masking pass, skipped where a level has no lava,
+night 11.9, lava 18.0**. What moved them is the lava's masking pass, skipped where a level has no lava,
 and the renderer's own block and disc going into a page: the first flushes the renderer in every level
 that runs it, and the second stopped every crossing between flat and textured drawing from
 ending a batch.

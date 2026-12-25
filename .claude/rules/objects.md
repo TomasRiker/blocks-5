@@ -115,9 +115,10 @@ animation frame from run to run. `Engine::seedForLoad` is the third stream, call
 `0x40000000` clear of the tick's two. It is declared without a guard because `BLOCKS5_TEST_HOOKS` does not
 reach `level.cpp`, and is an empty function in a normal build.
 
-**All of it is night-vision-only**: `Level::render` walks `RL_LIGHT` inside `if(shownNightVision && !inEditor)`
-- the night vision as drawn, which a change of light switches under its cover - so a level without night
-vision draws no shines at all. The one place a per-frame random is still right is
+**All of it is night-vision-only**: `Level::renderNightVision` walks `RL_LIGHT`, and `Level::render` calls it only
+`throughGoggles` - not in the editor, not where the driver refused the program, and by `shownNightVision`, the night
+vision as drawn, which a change of light switches under its cover - so a level without night vision draws no shines
+at all. The one place a per-frame random is still right is
 `CF_Rewind`: a tape's snow, tracking jitter and seam shift belong to an analogue signal synchronised to
 nothing — which is also why a rewind transition cannot be captured by a byte-exact oracle.
 

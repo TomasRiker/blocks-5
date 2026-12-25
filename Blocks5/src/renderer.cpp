@@ -5,8 +5,8 @@
 #include "texture.h"
 
 // renderer.cpp - what renderer.h promises. The GL side is small on purpose:
-// one program, two buffers, and a flush that applies only what changed.
-// Everything else is arithmetic on the CPU.
+// one program for everything but the night vision, two buffers, and a flush
+// that applies only what changed. Everything else is arithmetic on the CPU.
 
 namespace
 {
@@ -24,7 +24,7 @@ namespace
 	const float BLOCK_U = 8.5f, BLOCK_V = 8.5f;
 	const float DISC_U0 = 16.0f, DISC_V0 = 0.0f, DISC_U1 = 32.0f, DISC_V1 = 16.0f;
 
-	// The nine blend functions, in the order of BlendMode.
+	// The eight blend functions, in the order of BlendMode.
 	const GLenum BLEND_FACTORS[BM_COUNT][4] =
 	{
 		{GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE},                 // BM_NORMAL
@@ -32,7 +32,6 @@ namespace
 		{GL_DST_COLOR, GL_ZERO, GL_ONE, GL_ONE},                                // BM_MULTIPLY
 		{GL_ZERO, GL_ZERO, GL_ZERO, GL_ZERO},                                   // BM_ZERO
 		{GL_ONE, GL_ONE, GL_ONE, GL_ONE},                                       // BM_ADD_ALL
-		{GL_ONE_MINUS_DST_ALPHA, GL_DST_ALPHA, GL_ONE, GL_ONE},                 // BM_DARKEN_UNLIT
 		{GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA}, // BM_BAKE
 		{GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA},       // BM_PREMULTIPLIED
 		{GL_ZERO, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE_MINUS_SRC_ALPHA}      // BM_ERASE
@@ -76,6 +75,40 @@ namespace
 		"    gl_FragColor = color;\n"
 		"}\n";
 
+	// The night vision, over a copy of the frame whose alpha is the light field.
+	// Its goggles know how bright something is and not which colour it has. The
+	// darkness is not quite black, or there would be no grain in it. v_color is
+	// no colour here but the two places in the grain.
+	const char* const p_nightFragmentShader =
+		"#ifdef GL_ES\n"
+		"#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
+		"precision highp float;\n"
+		"#else\n"
+		"precision mediump float;\n"
+		"#endif\n"
+		"#endif\n"
+		"uniform sampler2D u_texture;\n"
+		"uniform sampler2D u_grain;\n"
+		"varying vec2 v_uv;\n"
+		"varying vec4 v_color;\n"
+		"void main()\n"
+		"{\n"
+		"    vec4 frame = texture2D(u_texture, v_uv);\n"
+		"    float brightness = dot(frame.rgb, vec3(0.299, 0.587, 0.114));\n"
+		"    float seen = mix(21.0 / 255.0, brightness, frame.a);\n"
+		"    seen *= texture2D(u_grain, v_color.xy).g * texture2D(u_grain, v_color.zw).g;\n"
+		"    gl_FragColor = vec4(seen * vec3(0.16, 1.0, 0.16), 1.0);\n"
+		"}\n";
+
+	const char* getNightFragmentSource()
+	{
+#ifdef BLOCKS5_TEST_HOOKS
+		// A driver that will not compile it, for nonight.sh.
+		if(getenv("B5_BREAK_NIGHT")) return "void main() { gl_FragColor = broken; }\n";
+#endif
+		return p_nightFragmentShader;
+	}
+
 	uint compileStage(GLenum type, const char* p_source, const char* p_what, std::string* p_log)
 	{
 		const uint shader = glExtCreateShader(type);
@@ -93,6 +126,38 @@ namespace
 			return 0;
 		}
 		return shader;
+	}
+
+	// 0 with the driver's message in *p_log where it will not be built. Every
+	// program has the one vertex shader.
+	uint buildProgram(const char* p_fragmentSource, std::string* p_log)
+	{
+		uint program = 0;
+		const uint vs = compileStage(GL_VERTEX_SHADER, p_vertexShader, "vertex", p_log);
+		const uint fs = vs ? compileStage(GL_FRAGMENT_SHADER, p_fragmentSource, "fragment", p_log) : 0;
+		if(vs && fs)
+		{
+			program = glExtCreateProgram();
+			glExtAttachShader(program, vs);
+			glExtAttachShader(program, fs);
+			glExtBindAttribLocation(program, 0, "a_position");
+			glExtBindAttribLocation(program, 1, "a_uv");
+			glExtBindAttribLocation(program, 2, "a_color");
+			glExtLinkProgram(program);
+			GLint ok = 0;
+			glExtGetProgramiv(program, GL_LINK_STATUS, &ok);
+			if(!ok)
+			{
+				char info[1024] = "";
+				glExtGetProgramInfoLog(program, sizeof(info) - 1, 0, info);
+				*p_log = std::string("program: ") + info;
+				glExtDeleteProgram(program);
+				program = 0;
+			}
+		}
+		if(vs) glExtDeleteShader(vs);
+		if(fs) glExtDeleteShader(fs);
+		return program;
 	}
 
 	typedef void (APIENTRY* BlendFuncSeparateProc)(GLenum, GLenum, GLenum, GLenum);
@@ -159,9 +224,9 @@ Renderer::Renderer()
 	scissorOn = false;
 	scissorPosition = scissorSize = Vec2i(0, 0);
 	targetSize = Vec2i(0, 0);
-	program = vertexBuffer = indexBuffer = 0;
+	program = nightProgram = vertexBuffer = indexBuffer = 0;
 	p_builtIn = 0;
-	uniformProjection = uniformTexture = -1;
+	uniformProjection = uniformTexture = uniformNightProjection = -1;
 	glKnown = false;
 	glRareKnown = false;
 	glBinding = 0;
@@ -204,30 +269,7 @@ void Renderer::init()
 
 	// The program.
 	std::string log;
-	const uint vs = compileStage(GL_VERTEX_SHADER, p_vertexShader, "vertex", &log);
-	const uint fs = vs ? compileStage(GL_FRAGMENT_SHADER, p_fragmentShader, "fragment", &log) : 0;
-	if(vs && fs)
-	{
-		program = glExtCreateProgram();
-		glExtAttachShader(program, vs);
-		glExtAttachShader(program, fs);
-		glExtBindAttribLocation(program, 0, "a_position");
-		glExtBindAttribLocation(program, 1, "a_uv");
-		glExtBindAttribLocation(program, 2, "a_color");
-		glExtLinkProgram(program);
-		GLint ok = 0;
-		glExtGetProgramiv(program, GL_LINK_STATUS, &ok);
-		if(!ok)
-		{
-			char info[1024] = "";
-			glExtGetProgramInfoLog(program, sizeof(info) - 1, 0, info);
-			log = std::string("program: ") + info;
-			glExtDeleteProgram(program);
-			program = 0;
-		}
-	}
-	if(vs) glExtDeleteShader(vs);
-	if(fs) glExtDeleteShader(fs);
+	program = buildProgram(p_fragmentShader, &log);
 	if(!program)
 	{
 		const char* p_version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
@@ -245,6 +287,18 @@ void Renderer::init()
 	// can change them.
 	glExtUseProgram(program);
 	glExtUniform1i(uniformTexture, 0);
+
+	// The night vision's program, and the grain on unit 1. Without it the game
+	// goes on, and what is dark is shown in daylight.
+	nightProgram = buildProgram(getNightFragmentSource(), &log);
+	if(nightProgram)
+	{
+		uniformNightProjection = glExtGetUniformLocation(nightProgram, "u_projection");
+		glExtUseProgram(nightProgram);
+		glExtUniform1i(glExtGetUniformLocation(nightProgram, "u_texture"), 0);
+		glExtUniform1i(glExtGetUniformLocation(nightProgram, "u_grain"), 1);
+	}
+	else printfLog("- WARNING: Going on without the night vision (%s).\n", log.c_str());
 	glExtUseProgram(0);
 
 	// The buffers. The index buffer is built once: 0 1 2, 0 2 3 a quad, split
@@ -815,12 +869,7 @@ void Renderer::quads3D(const RenderState& s, const Mat4& transform, const Vertex
 	// projectionDirty see to that.
 	flush(FR_EXPLICIT);
 	applyRareState();
-	glExtUseProgram(program);
-	glExtBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
-	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
-	glExtEnableVertexAttribArray(0);
-	glExtEnableVertexAttribArray(1);
-	glExtEnableVertexAttribArray(2);
+	useProgram(program);
 	glExtUniformMatrix4fv(uniformProjection, 1, GL_FALSE, transform.m);
 	projectionDirty = true;
 	bindReal(s.texture.id);
@@ -857,6 +906,55 @@ void Renderer::quads3D(const RenderState& s, const Mat4& transform, const Vertex
 	if(cullBackFaces) glDisable(GL_CULL_FACE);
 	bindReal(current.texture.id);
 	glKnown = false;
+}
+
+void Renderer::nightVision(const TextureRef& copy, const TextureRef& grain, const Vec2f* p_corners,
+						   const Vec2f* p_grainUvs1, const Vec2f* p_grainUvs2)
+{
+	if(!nightProgram) return;
+
+	// One draw of its own, as in quads3D().
+	flush(FR_EXPLICIT);
+	applyRareState();
+	useProgram(nightProgram);
+	glExtUniformMatrix4fv(uniformNightProjection, 1, GL_FALSE, projection.m);
+
+	// The copy holds each pixel where the target does.
+	const TextureRef pictures[3] = {copy, grain, grain};
+	Vertex vertices[4];
+	float u[3][4], v[3][4];
+	for(int i = 0; i < 4; i++)
+	{
+		Vertex& vertex = vertices[i];
+		bakePoint(p_corners[i].x, p_corners[i].y, &vertex.position.x, &vertex.position.y);
+		const Vec2f texels[3] = {vertex.position, p_grainUvs1[i], p_grainUvs2[i]};
+		for(int k = 0; k < 3; k++)
+		{
+			u[k][i] = texels[k].x * pictures[k].texelScale.x + pictures[k].uvOrigin.x;
+			v[k][i] = texels[k].y * pictures[k].texelScale.y + pictures[k].uvOrigin.y;
+		}
+		vertex.uv = Vec2f(u[0][i], v[0][i]);
+		vertex.color = Vec4f(u[1][i], v[1][i], u[2][i], v[2][i]);
+	}
+	for(int k = 0; k < 3; k++) checkTiling(RenderState(pictures[k], BM_NORMAL), u[k], v[k]);
+
+	glExtActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, grain.id);
+	glExtActiveTexture(GL_TEXTURE0);
+	bindReal(copy.id);
+
+	// It replaces what is there, the alpha included.
+	glDisable(GL_BLEND);
+	glExtBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STREAM_DRAW);
+	pointAttributes2D();
+	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
+	counters.draws++;
+	counters.drawsByReason[FR_EXPLICIT]++;
+	counters.quads++;
+
+	bindReal(current.texture.id);
+	glKnown = false;
+	glBlendKnown = false;
 }
 
 void Renderer::rect(const Vec2f& min, const Vec2f& max, const Vec4f& color)
@@ -1115,17 +1213,22 @@ void Renderer::applyRareState()
 	glRareKnown = true;
 }
 
+void Renderer::useProgram(uint id)
+{
+	glExtUseProgram(id);
+	glExtBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
+	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
+	glExtEnableVertexAttribArray(0);
+	glExtEnableVertexAttribArray(1);
+	glExtEnableVertexAttribArray(2);
+}
+
 void Renderer::applyState()
 {
 	const RenderState& s = streamState;
 	if(!glKnown)
 	{
-		glExtUseProgram(program);
-		glExtBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
-		glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
-		glExtEnableVertexAttribArray(0);
-		glExtEnableVertexAttribArray(1);
-		glExtEnableVertexAttribArray(2);
+		useProgram(program);
 		glKnown = true;
 	}
 	applyRareState();

@@ -47,9 +47,9 @@ struct TextureRef
 	bool tiles;
 };
 
-// The nine blend functions the tree uses, by name: a mode maps onto one
+// The eight blend functions the tree uses, by name: a mode maps onto one
 // glBlendFuncSeparate quadruple in renderer.cpp, and a quadruple that is not
-// one of these is a bug that says so rather than a tenth mode.
+// one of these is a bug that says so rather than a ninth mode.
 enum BlendMode
 {
 	// colour factors / alpha factors
@@ -58,7 +58,6 @@ enum BlendMode
 	BM_MULTIPLY,      // DST_COLOR, ZERO / ONE, ONE
 	BM_ZERO,          // ZERO, ZERO / ZERO, ZERO
 	BM_ADD_ALL,       // ONE, ONE / ONE, ONE
-	BM_DARKEN_UNLIT,  // ONE_MINUS_DST_ALPHA, DST_ALPHA / ONE, ONE
 	BM_BAKE,          // SRC_ALPHA, ONE_MINUS_SRC_ALPHA / ONE, ONE_MINUS_SRC_ALPHA
 	BM_PREMULTIPLIED, // ONE, ONE_MINUS_SRC_ALPHA / ONE, ONE_MINUS_SRC_ALPHA
 	BM_ERASE,         // ZERO, ONE_MINUS_SRC_ALPHA / ZERO, ONE_MINUS_SRC_ALPHA
