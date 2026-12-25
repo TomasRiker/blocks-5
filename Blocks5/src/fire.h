@@ -19,6 +19,7 @@ private:
 	void goOut();
 
 	int anim;
+	int emberFade;	// counts down while the embers fade out
 	int burnTicks;	// counts down while something burns up in it
 	ushort particleId;	// what its particles carry in Particle::id
 };
