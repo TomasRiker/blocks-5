@@ -70,7 +70,7 @@ const float SHOCK_WAVE_RADIUS = 120.0f;
 const float SHOCK_WAVE_STRENGTH = 14.0f;
 const float SHOCK_WAVE_WIDTH = 28.0f;
 
-Level::Level()
+Level::Level() : lavaRegion(ScreenRegion::RC_DRAWN)
 {
 	tickedAt = ~0u;
 	heldFraction = 0.0f;
@@ -751,14 +751,22 @@ void Level::render()
 	// then laid over the frame. Both layers are baked by adding up shares, of
 	// the flow directions and, in the back, of the two bakes, which gives a
 	// premultiplied picture. The back is laid over the frame, the front added.
-	// Only where there is lava, since each pass costs a full-screen quad and
-	// two flushes.
+	// Only where there is lava, since filling the whole texture and the whole
+	// frame for each pass would cost an old graphics chip more than the lava.
 	if(renderLayersPresent & (RL_LAVA_BACK | RL_LAVA_FRONT))
 	{
 		if(lavaChanged)
 		{
 			Lava::mixFlows(*this);
 			lavaChanged = false;
+		}
+
+		lavaRegion.clear();
+		for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
+		{
+			if(!((*i)->getRenderLayers() & RL_LAVA_BACK)) continue;
+			const Vec2f corner = static_cast<Vec2f>((*i)->getPosition() * 16);
+			lavaRegion.add(renderer.transformed(corner), renderer.transformed(corner + Vec2f(16.0f, 16.0f)));
 		}
 
 		renderLava(RL_LAVA_BACK, p_lava[0], BM_PREMULTIPLIED);
@@ -1332,7 +1340,7 @@ void Level::renderLava(RenderLayer layer,
 		return;
 	}
 
-	renderer.clear(Vec4f(0.0f, 0.0f, 0.0f, 0.0f));
+	renderer.wipe(lavaRegion.getRects());
 	renderer.setBlend(BM_ADDITIVE);
 	renderer.setTexture(p_texture->ref());
 	renderObjects(layer, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
@@ -1363,17 +1371,10 @@ void Level::renderLava(RenderLayer layer,
 
 	// The texture's rows run bottom up, as GL draws them, and the picture
 	// fills its top left 640x480.
-	const Vec2f s = static_cast<Vec2f>(engine.getScreenSize());
-	const Vec2f corners[4] = {Vec2f(0.0f, 0.0f), Vec2f(s.x, 0.0f), s, Vec2f(0.0f, s.y)};
-	Vec2f uvs[4];
-	for(int i = 0; i < 4; i++)
-		uvs[i] = Vec2f(corners[i].x / size.x, 1.0f - corners[i].y / size.y);
-	renderer.push();
-	renderer.loadIdentity();
-	renderer.quad(RenderState(TextureRef(target, Vec2f(1.0f, 1.0f)), composeBlend), corners, uvs, Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
-	renderer.pop();
+	const TextureRef picture(target, Vec2f(1.0f / size.x, -1.0f / size.y), Vec2f(0.0f, 1.0f), Vec2f(1.0f, -1.0f), false);
+	renderer.rects(RenderState(picture, composeBlend), lavaRegion.getRects(), Vec4f(1.0f));
 
-	// Back in the pool while the quad still waits in the batch: the next
+	// Back in the pool while the quads still wait in the batch: the next
 	// beginRenderToTexture flushes before it draws into the texture again.
 	engine.releaseOffscreenTexture(target);
 }
@@ -2644,7 +2645,7 @@ void Level::renderNightVision(const Vec2i& offset,
 	}
 
 	Engine& engine = Engine::inst();
-	const TextureRef copy = engine.borrowFrameCopy(Vec2i(0, 0), Vec2i(640, 480));
+	const TextureRef copy = engine.borrowFrameCopy(ScreenRegion::Rects(1, ScreenRegion::Rect(Vec2i(0, 0), Vec2i(640, 480))));
 	if(copy.id)
 	{
 		renderer.nightVision(copy, p_noise->ref(), corners, uv1, uv2);

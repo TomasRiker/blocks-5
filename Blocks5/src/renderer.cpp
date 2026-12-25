@@ -271,6 +271,7 @@ Renderer::Renderer()
 	projection = Mat4::identity();
 	projectionDirty = true;
 	flushAll = false;
+	p_record = 0;
 	queued = 0;
 	resetStats();
 
@@ -857,6 +858,36 @@ void Renderer::quad(const Vec2f* p_corners, const Vec4f* p_colors)
 	submit(flatState(), x, y, u, v, p_colors);
 }
 
+void Renderer::rects(const RenderState& s, const ScreenRegion::Rects& rects, const Vec4f& color)
+{
+	const Vec4f colors[4] = {color, color, color, color};
+	for(ScreenRegion::Rects::const_iterator i = rects.begin(); i != rects.end(); ++i)
+	{
+		const Vec2f from = static_cast<Vec2f>(i->from), to = static_cast<Vec2f>(i->to);
+		const Vec2f corners[4] = {from, Vec2f(to.x, from.y), to, Vec2f(from.x, to.y)};
+		pushQuad(s, corners, corners, colors);
+	}
+}
+
+void Renderer::wipe(const ScreenRegion::Rects& rects)
+{
+#ifdef __EMSCRIPTEN__
+	// All of the target: that is free on a phone, while a part would have it load
+	// what the target held before.
+	clear(Vec4f(0.0f));
+#else
+	const RenderState nothing = flatState().with(BM_ZERO);
+	const Vec2f uvs[4] = {Vec2f(BLOCK_U, BLOCK_V), Vec2f(BLOCK_U, BLOCK_V), Vec2f(BLOCK_U, BLOCK_V), Vec2f(BLOCK_U, BLOCK_V)};
+	const Vec4f colors[4] = {Vec4f(0.0f), Vec4f(0.0f), Vec4f(0.0f), Vec4f(0.0f)};
+	for(ScreenRegion::Rects::const_iterator i = rects.begin(); i != rects.end(); ++i)
+	{
+		const Vec2f from = static_cast<Vec2f>(i->from), to = static_cast<Vec2f>(i->to);
+		const Vec2f corners[4] = {from, Vec2f(to.x, from.y), to, Vec2f(from.x, to.y)};
+		pushQuad(nothing, corners, uvs, colors);
+	}
+#endif
+}
+
 void Renderer::triangles(const RenderState& s, const Vertex* p_vertices, uint count)
 {
 	// A triangle is a quad whose fourth corner repeats its third: the
@@ -1294,6 +1325,7 @@ void Renderer::flush(FlushReason reason)
 
 	applyState();
 	draw();
+	if(p_record) record();
 
 	counters.draws++;
 	counters.drawsByReason[reason]++;
@@ -1304,6 +1336,27 @@ void Renderer::flush(FlushReason reason)
 	// The binding is the current texture again, which a raw upload or copy
 	// after a setTexture relies on.
 	bindReal(current.texture.id);
+}
+
+void Renderer::record()
+{
+	for(uint q = 0; q < queued; q += 4)
+	{
+		Vec2f from = stream[q].position, to = from;
+		for(uint i = q + 1; i < q + 4; i++)
+		{
+			const Vec2f& p = stream[i].position;
+			from = Vec2f(min(from.x, p.x), min(from.y, p.y));
+			to = Vec2f(max(to.x, p.x), max(to.y, p.y));
+		}
+		if(scissorOn)
+		{
+			const Vec2f lower = static_cast<Vec2f>(scissorPosition), upper = static_cast<Vec2f>(scissorPosition + scissorSize);
+			from = Vec2f(max(from.x, lower.x), max(from.y, lower.y));
+			to = Vec2f(min(to.x, upper.x), min(to.y, upper.y));
+		}
+		if(from.x < to.x && from.y < to.y) p_record->add(from, to);
+	}
 }
 
 void Renderer::clear(const Vec4f& color)
@@ -1389,6 +1442,21 @@ Renderer::ScissorScope::~ScissorScope()
 	renderer.scissorOn = previousOn;
 	renderer.scissorPosition = previousPosition;
 	renderer.scissorSize = previousSize;
+}
+
+Renderer::RecordScope::RecordScope(ScreenRegion* p_region)
+{
+	Renderer& renderer = Renderer::inst();
+	renderer.flush(FR_SCOPE);
+	p_previous = renderer.p_record;
+	renderer.p_record = p_region;
+}
+
+Renderer::RecordScope::~RecordScope()
+{
+	Renderer& renderer = Renderer::inst();
+	renderer.flush(FR_SCOPE);
+	renderer.p_record = p_previous;
 }
 
 Renderer::DirectGL::DirectGL()

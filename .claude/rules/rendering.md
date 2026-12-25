@@ -1,6 +1,6 @@
 ---
 paths:
-  - "Blocks5/src/{renderer,renderstate,level,texture,textureatlas,tileset,sprite,particlesystem,lightning,distortion,lava,glextensions,engine,crossfade,hint}.{cpp,h}"
+  - "Blocks5/src/{renderer,renderstate,screenregion,level,texture,textureatlas,tileset,sprite,particlesystem,lightning,distortion,lava,glextensions,engine,crossfade,hint}.{cpp,h}"
   - "Blocks5/src/cf_*.{cpp,h}"
   - "Blocks5/src/vec.h"
   - "Blocks5/src/renderlayer.h"
@@ -75,13 +75,21 @@ drawing, and a clear obeys the scopes as a draw does. A render target of another
 projection, an identity transform (or the caller's, with `keepTransform`) and no scissor, and
 `endTarget` puts all three back.
 
+**Filling pixels is what an old graphics chip is short of, so nothing goes over the whole screen for a picture
+that covers part of it.** `ScreenRegion` (`screenregion.h`) takes boxes and gives back a few rectangles that cover
+them and never overlap. `Engine::borrowFrameCopy` copies such rectangles, `Renderer::wipe` and `rects` clear and
+draw them, and a `RecordScope` adds up the boxes for whoever cannot know beforehand where it draws. Three use it: the
+lava's two layers, the copy `Distortion` reads, and the GUI, which is drawn onto the cleared frame, copied off it and
+laid over the game at its opacity, and in a level is no more than the Menu button. Level 28, with lava, rain and a
+dim light, fills 3.5 million pixels a frame this way, and 5.6 million if each of them takes the whole screen.
+
 **Nothing uses a stencil, and the framebuffer has none.** An Intel HD Graphics on GL 2.1 (driver
 8.15.10.2900) completes an FBO with a packed or a stencil-only renderbuffer and then fails every stencil
 test on it, so the two things that masked with one now mask without. The star wipe draws the new frame
 inside the star as triangles whose uv is their own screen position (`Renderer::transformed`). The lava
 draws each of its two layers into a frame-sized texture under the caller's transform, takes away as
-much of it as the edge sprites' alpha says (`BM_ERASE`, so a soft edge cuts softly), and lays the texture over the frame, the back
-with `BM_PREMULTIPLIED` and the front with `BM_ADD_ALL`. Both are baked with `BM_ADDITIVE`: a cell draws
+much of it as the edge sprites' alpha says (`BM_ERASE`, so a soft edge cuts softly), and lays the texture over the frame
+where there is lava, the back with `BM_PREMULTIPLIED` and the front with `BM_ADD_ALL`. Both are baked with `BM_ADDITIVE`: a cell draws
 a quad per flow direction at its corners, and the shares at a corner, the mean of the cells around it
 (`Lava::mixFlows`), add up to 1, so cells that flow in different directions agree along their edge.
 Blending the quads over each other would not agree where three directions meet.
@@ -316,7 +324,7 @@ because a skin's panel may be see-through: the space skin's has round corners.
 
 **What bends the picture goes through `Distortion`** (`distortion.cpp`), one grid for the toxic haze, the hot air
 over the lava and the explosions' shock waves alike: `Level::renderDistortion` calls `begin`, an `add...` for each
-effect that is going on, and `render`, which copies the part of the frame that is read, once, and draws the cells
+effect that is going on, and `render`, which copies the parts of the frame that are read, once, and draws the cells
 that bend, once. A new effect that bends is one more `add...`, never a copy and a grid of its own. What it costs is
 the cells, not the copy: under llvmpipe the copy takes 0.1 ms and the field's 4000 cells take 5, so a cell that
 nothing moves is left out. Only the haze needs them all, and larger ones for it would save too little to be worth a

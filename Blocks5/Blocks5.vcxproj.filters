@@ -430,6 +430,9 @@
     <ClCompile Include="src\renderer.cpp">
       <Filter>Engine</Filter>
     </ClCompile>
+    <ClCompile Include="src\screenregion.cpp">
+      <Filter>Engine</Filter>
+    </ClCompile>
     <ClCompile Include="src\util.cpp">
       <Filter>Engine</Filter>
     </ClCompile>
@@ -1213,6 +1216,9 @@
       <Filter>Engine</Filter>
     </ClInclude>
     <ClInclude Include="src\renderer.h">
+      <Filter>Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="src\screenregion.h">
       <Filter>Engine</Filter>
     </ClInclude>
     <ClInclude Include="src\renderstate.h">

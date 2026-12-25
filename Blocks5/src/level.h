@@ -301,6 +301,7 @@ private:
 	bool secondLavaBake;
 	uint numLavas;
 	bool lavaChanged;     // lava has come, gone or moved since Lava::mixFlows()
+	ScreenRegion lavaRegion;
 	Texture* p_noise;
 
 	// Where the two night-vision noise quads are cut from, drawn once a tick

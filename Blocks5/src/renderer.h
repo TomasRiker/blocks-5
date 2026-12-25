@@ -8,6 +8,7 @@
 // .claude/rules/rendering.md has the design, renderer.cpp the reasons.
 
 #include "renderstate.h"
+#include "screenregion.h"
 
 class Texture;
 
@@ -144,6 +145,11 @@ public:
 	void quad(const RenderState& s, const Vec2f* p_corners, const Vec2f* p_uvs, const Vec4f* p_colors);
 	void quad(const Vec2f* p_corners, const Vec4f* p_colors);
 
+	// Rectangles of the target, whatever the transform, out of a picture as large
+	// as it is: every pixel from its own place. wipe() clears them to nothing.
+	void rects(const RenderState& s, const ScreenRegion::Rects& rects, const Vec4f& color);
+	void wipe(const ScreenRegion::Rects& rects);
+
 	// Triangles, three vertices each: the hint's note mesh, the star wipe,
 	// the scrollbar arrows.
 	void triangles(const RenderState& s, const Vertex* p_vertices, uint count);
@@ -217,6 +223,16 @@ public:
 		Vec2i previousSize;
 	};
 
+	// Adds to a region what is drawn, all but the 3D quads and the night vision.
+	class RecordScope
+	{
+	public:
+		RecordScope(ScreenRegion* p_region);
+		~RecordScope();
+	private:
+		ScreenRegion* p_previous;
+	};
+
 	// Raw GL for the length of a bracket: the constructor flushes, so that
 	// what the raw code reads or replaces is on the target, and the
 	// destructor makes the renderer forget what GL holds.
@@ -282,6 +298,7 @@ private:
 	void useProgram(uint id);
 	void applyState();
 	void draw();
+	void record();
 	void checkRecord();
 	void checkTiling(const RenderState& s, const float* p_u, const float* p_v);
 	void bakePoint(float x, float y, float* p_outX, float* p_outY) const;
@@ -308,6 +325,7 @@ private:
 
 	Vec2i targetSize;
 	std::vector<Target> targets;
+	ScreenRegion* p_record;	// the RecordScope's, or 0
 
 	// GL objects, and what GL is believed to hold. glKnown covers the program,
 	// its buffers and arrays; the rest is known on its own.

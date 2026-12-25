@@ -142,7 +142,7 @@ namespace
 	const int BACKDROP_CORE = 2;
 }
 
-GUI::GUI()
+GUI::GUI() : region(ScreenRegion::RC_COPIED)
 {
 	initialized = false;
 	p_root = 0;
@@ -206,7 +206,6 @@ bool GUI::init()
 	// load the skin
 	p_skin = Manager<Texture>::inst().request("gui.png");
 
-	texID = 0;
 	setOpacity(0.85f);
 
 	cursorPos = oldCursorPos = Engine::inst().getCursorPosition();
@@ -240,10 +239,6 @@ void GUI::exit()
 	delete p_root;
 	p_root = 0;
 
-	// delete the texture
-	Renderer::inst().deleteTexture(texID);
-	texID = 0;
-
 	// release the skin and the fonts
 	if(p_skin) p_skin->release();
 	p_font->release();
@@ -260,16 +255,19 @@ void GUI::render()
 	if(opacity == 1.0f || opacity == 0.0f) return;
 
 	// Drawn onto a cleared frame and copied off it, so that display() can
-	// put the whole of it back over the game at the chosen opacity.
+	// put it back over the game at the chosen opacity. Only where there is any
+	// of it, which in a level is no more than a button.
 	Renderer& renderer = Renderer::inst();
 	renderer.clear(Vec4f(0.0f, 0.0f, 0.0f, 0.0f));
 	renderer.setBlend(BM_NORMAL);
 
-	GUI_Element::numElementsRendered = 0;
-	p_root->render();
-	renderToolTip();
-
-	if(GUI_Element::numElementsRendered) Engine::inst().captureFrame(texID);
+	region.clear();
+	{
+		Renderer::RecordScope record(&region);
+		p_root->render();
+		renderToolTip();
+	}
+	copy = Engine::inst().borrowFrameCopy(region.getRects());
 }
 
 void GUI::renderToolTip()
@@ -300,25 +298,18 @@ void GUI::renderToolTip()
 
 void GUI::display()
 {
-	if(opacity == 0.0f || (opacity != 1.0f && !GUI_Element::numElementsRendered)) return;
-
 	if(opacity == 1.0f)
 	{
 		Renderer::inst().setBlend(BM_NORMAL);
-
-		GUI_Element::numElementsRendered = 0;
 		p_root->render();
 		renderToolTip();
 	}
-	else
+	else if(copy.id)
 	{
-		// The copy render() took, over the game; its texel scale puts the
-		// coordinates in pixels.
-		Engine& engine = Engine::inst();
-		const Vec2f screenSize = static_cast<Vec2f>(engine.getScreenSize());
-		const Vec2f corners[4] = {Vec2f(0.0f, 0.0f), Vec2f(screenSize.x, 0.0f), screenSize, Vec2f(0.0f, screenSize.y)};
-		Renderer::inst().quad(RenderState(engine.getFrameCopyRef(texID), BM_NORMAL), corners, corners,
-							  Vec4f(1.0f, 1.0f, 1.0f, opacity));
+		// The copy render() took, over the game
+		Renderer::inst().rects(RenderState(copy, BM_NORMAL), region.getRects(), Vec4f(1.0f, 1.0f, 1.0f, opacity));
+		Engine::inst().releaseOffscreenTexture(copy.id);
+		copy = TextureRef();
 	}
 }
 
@@ -1087,21 +1078,7 @@ float GUI::getOpacity() const
 
 void GUI::setOpacity(float opacity)
 {
-	opacity = clamp(opacity, 0.0f, 1.0f);
-	this->opacity = opacity;
-
-	if(opacity == 1.0f && texID)
-	{
-		// delete the texture
-		Renderer::inst().deleteTexture(texID);
-		texID = 0;
-	}
-
-	if(opacity != 1.0f && !texID)
-	{
-		// create the texture, with alpha: the GUI is drawn onto nothing
-		texID = Engine::inst().createFrameCopyTexture(true, true);
-	}
+	this->opacity = clamp(opacity, 0.0f, 1.0f);
 }
 
 Texture* GUI::getSkin()
