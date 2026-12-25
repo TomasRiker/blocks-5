@@ -12,10 +12,10 @@ stable, because sources and rule files cite them.
 
 Open: 6 (the campaign half), 13, 19, 22 (a try on Windows), 28, 29, 30, 36, 37,
 40, 46 (a try on Windows), 61 (a try on Windows), 62 (a try on Windows), 66
-(the author's, in gui.psd), 67 (the author's, in the tileset PSDs) and 68.
+(the author's, in gui.psd), 67 (the author's, in the tileset PSDs), 68 and 69.
 Item 41 was tried and decided against, and item 65 decided against untried.
 Everything else is done.
-Sixty-eight entries, and nothing checks this line against the headings below it,
+Sixty-nine entries, and nothing checks this line against the headings below it,
 so an item finished and not struck from here goes unnoticed. Read it against them.
 
 
@@ -2505,3 +2505,43 @@ Two things to decide:
   levels not yet solved, which it never has.
 - **Precision.** Whole seconds read as a puzzle's time and tenths as a race's.
   The milliseconds stored allow either.
+
+
+69. Go on after the browser has dropped the graphics context
+------------------------------------------------------------
+For after the release of 1.2.0. A browser may take the WebGL context away,
+mostly on a phone while the tab is in the background, and every texture, shader
+and buffer goes with it. The page then says so and asks for a reload
+(`webglcontextlost` in `WebBuild/shell.html`), which costs the running attempt
+at a level. How often it really happens nobody has measured.
+
+It can go on instead. The browser gives the context back, empty, if the handler
+calls `preventDefault`, as ours does, and says so with `webglcontextrestored`.
+Until then the main loop has to stand still, and after it everything has to be
+made again. What is there for that already:
+
+- the pictures: `Manager<Texture>::reload` reads them all again, as the level
+  editor's Refresh does (`Level::loadSkin(true)`), but the atlas has to drop its
+  pages first (`TextureAtlas::exit`), or they go back into dead ones
+- the frame and the pool of textures to draw into: `Engine::destroyFrameBuffer`
+  and `createFrameBuffer`
+- the filters: `Engine::destroyUpscalerGL` and `createUpscalerGL`
+
+What is missing:
+
+- the renderer's shaders, its two buffers and its built-in picture, all made in
+  `Renderer::init`, and its record of what GL holds
+- what is drawn or worked out once and then kept: the lava (`Lava::bake`) and an
+  open hint note (`Hint`)
+- the copies of the frame: a running crossfade has lost its old picture and
+  should end at once, and the credits have a copy of their own for the trails
+
+Chromium's `WEBGL_lose_context` drops and restores a context on command, so a
+script in `WebBuild/test` can compare a picture from before with one from after,
+in the menu, in a level with lava and an open note, and with the CRT filter.
+
+This is for the browser alone. On Windows the context lasts as long as the
+window: SDL's flags never change, and Windows keeps the graphics memory through
+a suspend. Only a driver that crashes or is updated takes it away, and OpenGL
+reports that to nobody who has not asked for it with a newer extension
+(`WGL_ARB_create_context_robustness`), which SDL 1.2 cannot do.
