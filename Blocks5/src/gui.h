@@ -26,6 +26,10 @@ public:
 	// A soft black patch, alpha in its middle and fading out over softness
 	// pixels to its edge, for what has to read against a busy picture.
 	void renderBackdrop(const Vec2i& targetPosition, const Vec2i& size, int softness, float alpha);
+	// A text field's caret, down from this point. It blinks, so it is not part of
+	// the GUI's picture, which would have to be drawn anew in every tick: display()
+	// draws it on top.
+	void renderCaret(const Vec2i& top, int height, const Vec4f& color);
 
 	GUI_Element* getElement(const std::string& fullName);
 	GUI_Element* operator [] (const std::string& fullName);
@@ -33,8 +37,6 @@ public:
 	GUI_Element* getRoot();
 	Font* getFont();
 	Font* getToolTipFont();
-	float getOpacity() const;
-	void setOpacity(float opacity);
 	Texture* getSkin();
 	void setSkin(Texture* p_skin);
 	const Vec2i& getCursorPos() const;
@@ -85,7 +87,6 @@ private:
 	GUI_Element* p_root;
 	Font* p_font;
 	Font* p_toolTipFont;
-	float opacity;
 	// The GUI's picture, a texture of its own, and where in it the GUI is. All
 	// else in it is empty.
 	uint pictureID;
@@ -95,6 +96,9 @@ private:
 	Renderer::Recording drawn;
 	Renderer::Recording wanted;
 	uint numLoads;
+	// The caret's pixels on the screen, none where there is no caret to see
+	ScreenRegion::Rect caret;
+	Vec4f caretColor;
 	Texture* p_skin;
 
 	// Valid only during an onKeyEvent(); isKeyRepeat() reads it.
