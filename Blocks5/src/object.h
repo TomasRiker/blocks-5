@@ -255,6 +255,10 @@ protected:
 	Vec2d shownPosition;
 
 	Glide glide;
+	// The ticks from step to step of what moves on by itself at a pace of its
+	// own, 0 for everything else. Its first step is then drawn as the start of
+	// a run and not as a step of its own (updateGlide).
+	int steadyInterval;
 	uint flags;
 	int depth;
 	bool ghost;
