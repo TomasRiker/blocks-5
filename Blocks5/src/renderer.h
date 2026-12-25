@@ -154,6 +154,13 @@ public:
 	// crossfades and the credits' stars. The 2D stack does not apply.
 	void quads3D(const RenderState& s, const Mat4& transform, const Vertex3* p_vertices, uint count, bool cullBackFaces);
 
+	// The night vision, one draw of a program of its own: a copy of the frame in
+	// shades of green, lit by its alpha, under two layers of the grain picture.
+	// Without that program, which a driver may refuse, it draws nothing.
+	void nightVision(const TextureRef& copy, const TextureRef& grain, const Vec2f* p_corners,
+					 const Vec2f* p_grainUvs1, const Vec2f* p_grainUvs2);
+	bool hasNightVision() const { return nightProgram != 0; }
+
 	// Flat geometry, all under the current blend; a point is the disc of
 	// the built-in texture.
 	void rect(const Vec2f& min, const Vec2f& max, const Vec4f& color);
@@ -269,6 +276,7 @@ private:
 	void pushQuad(const RenderState& s, const Vec2f* p_positions, const Vec2f* p_uvs, const Vec4f* p_colors);
 	void requireState(const RenderState& s);
 	void applyRareState();
+	void useProgram(uint id);
 	void applyState();
 	void draw();
 	void checkRecord();
@@ -300,6 +308,7 @@ private:
 	// GL objects, and what GL is believed to hold. glKnown covers the program,
 	// its buffers and arrays; the rest is known on its own.
 	uint program;
+	uint nightProgram;
 	uint vertexBuffer;
 	uint indexBuffer;
 	// The block and the disc, a picture like any other so that it can share a
@@ -307,6 +316,7 @@ private:
 	Texture* p_builtIn;
 	int uniformProjection;
 	int uniformTexture;
+	int uniformNightProjection;
 	bool glKnown;
 	bool glRareKnown;
 	uint glBinding;

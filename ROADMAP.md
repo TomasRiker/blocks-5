@@ -2332,8 +2332,8 @@ What is in the way:
 - **Taking the frame** is there: `Engine::captureFrame` into a texture from
   `createFrameCopyTexture`, drawn back through `getFrameCopyRef` - what the
   crossfades and `GUI::render`'s own fade use (`rendering.md`).
-- **The blur is not.** The renderer draws everything with one program,
-  `texture2D * colour`. A blur is a program of its own, two passes of a
+- **The blur is not.** The renderer draws everything but the night vision with
+  one program, `texture2D * colour`. A blur is a program of its own, two passes of a
   separable Gaussian at half or a quarter of 640x480, which a phone affords;
   raw GL lives only in the files that own it, so it goes into `renderer.cpp`
   or a file that `verify.py`'s `RAW_GL_FILES` names with its reason. Behind

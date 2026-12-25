@@ -220,7 +220,7 @@ def c_hooks_layout(p):
 # inside an otherwise English line, which the majority rule cannot see.
 @case('comments', 'Blocks5/src/level.cpp')
 def c_german_word(p):
-    p.replace('// render the sparkle layer', '// render the "Funkel-Layer"')
+    p.replace('// render the special effect layer', '// render the "Funkel-Layer"')
 
 
 # The shape the conversion to RenderLayer actually got wrong: a comparison
@@ -301,10 +301,10 @@ def c_raw_gl_owner(p):
 
 # An owner with nothing left to own is reported: the entry would otherwise
 # read as a considered exception while standing for nothing. u_crt.cpp owns
-# raw GL for its nine uniform lookups and nothing else.
+# raw GL for its uniform lookups and nothing else.
 @case('raw_gl', 'Blocks5/src/u_crt.cpp')
 def c_raw_gl_idle_owner(p):
-    for i in range(9):
+    for i in range(p.original.count(b'glExtGetUniformLocation(')):
         p.replace('glExtGetUniformLocation(', 'lookupUniform(')
 
 

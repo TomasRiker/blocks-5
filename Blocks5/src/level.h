@@ -391,6 +391,7 @@ private:
 	static bool rainSoundOn;
 	static bool thunderstormSoundOn;
 
+	void renderNightVision(const Vec2i& offset, float fraction);
 	void renderDistortion(const Vec2i& offset, float fraction);
 	Vec4f lightChangeCover() const;
 };

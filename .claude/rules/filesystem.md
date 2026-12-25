@@ -137,7 +137,7 @@ build output is scrolling past; the toast is for the run where nobody read it.
 level folders — the game's examples and the player's own — listed last in the campaign box under
 `$LS_SINGLE_LEVELS`. The editor gives the
 puzzle away by design — `level.cpp`
-skips the darkness there (`if(shownNightVision && !inEditor)`) and `teleporter.cpp` draws a line to every
+skips the darkness there (`throughGoggles`) and `teleporter.cpp` draws a line to every
 teleporter's destination.
 
 It carries **no progress**, and that is what `isSingleLevels()` is asked about in five places: every

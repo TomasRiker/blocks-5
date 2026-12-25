@@ -125,13 +125,13 @@ void Laser::onRender(RenderLayer layer,
 			float x = static_cast<float>(counter) * 0.8f;
 			Vec4f color;
 			if(layer == RL_EFFECT) color = Vec4f(1.0f, 0.25f, 0.0f, on * deathCountDown * (0.2f + 0.05f * sinf(x)));
-			else color = Vec4f(0.0f, 0.25f, 0.0f, 0.4f * on * deathCountDown * (0.2f + 0.05f * sinf(x)));
+			else color = Vec4f(0.25f, 0.25f, 0.25f, 0.25f * on * deathCountDown * (0.2f + 0.05f * sinf(x)));
 			renderer.polyline(beamPoints, 6.0f, color);
 			renderer.point(drawnP, 6.0f, color);
 
 			const float green = 0.625f + 0.025f * glowJitter;
 			if(layer == RL_EFFECT) color = Vec4f(1.0f, green, 0.0f, on * deathCountDown * (0.9f + 0.1f * cosf(x)));
-			else color = Vec4f(0.0f, green, 0.0f, 0.4f * on * deathCountDown * (0.9f + 0.1f * cosf(x)));
+			else color = Vec4f(green, green, green, 0.25f * on * deathCountDown * (0.9f + 0.1f * cosf(x)));
 			renderer.polyline(beamPoints, 2.0f, color);
 			renderer.point(drawnP, 4.0f, color);
 

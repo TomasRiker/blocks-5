@@ -74,22 +74,23 @@ void LightBarrierSender::onRender(RenderLayer layer,
 			// the core, four for the glow.
 			renderer.translate(-sp.x + BEAM_DRAW_OFFSET, -sp.y + BEAM_DRAW_OFFSET);
 
-			// The sparkle pass is what night vision shows of the beam: it is
-			// drawn after the quad that darkens everything unlit, so the light
-			// field does not multiply it down. The daylight beam is faint
-			// beside the laser's on purpose, and scaling it down again as the
-			// laser scales its own would leave nothing to see in the dark, so
-			// this is the laser's sparkle colour at half its factor, with only
-			// this beam's own widths kept.
+			// The sparkle pass is what night vision shows of the beam: it adds
+			// to the light field as well, so it is seen where nothing else
+			// shines, and white, since only its brightness counts there. The
+			// daylight beam is faint beside the laser's on purpose, and scaling
+			// it down again as the laser scales its own would leave nothing to
+			// see in the dark, so this is the laser's sparkle and only a little
+			// weaker, with this beam's own widths kept.
 			float x = static_cast<float>(counter) * 0.8f;
 			Vec4f color;
 			if(layer == RL_EFFECT) color = Vec4f(1.0f, 0.1f, 0.0f, 0.2f + 0.05f * sinf(x));
-			else color = Vec4f(0.0f, 0.25f, 0.0f, 0.2f * (0.2f + 0.05f * sinf(x)));
+			else color = Vec4f(0.25f, 0.25f, 0.25f, 0.2f * (0.2f + 0.05f * sinf(x)));
 			renderer.polyline(beamPoints, 4.0f, color);
 			renderer.point(drawnP, 4.0f, color);
 
+			const float bright = 0.625f + 0.025f * glowJitter;
 			if(layer == RL_EFFECT) color = Vec4f(1.0f, 0.225f + 0.025f * glowJitter, 0.0f, 0.3f + 0.1f * cosf(x));
-			else color = Vec4f(0.0f, 0.625f + 0.025f * glowJitter, 0.0f, 0.2f * (0.9f + 0.1f * cosf(x)));
+			else color = Vec4f(bright, bright, bright, 0.2f * (0.9f + 0.1f * cosf(x)));
 			renderer.polyline(beamPoints, 2.0f, color);
 			renderer.point(drawnP, 2.0f, color);
 
