@@ -668,9 +668,8 @@ void Level::render()
 	const float fraction = getTickFraction();
 	const float extraMs = 20.0f * fraction;
 
-	// A driver that will not build the night vision's program shows all of it
-	// in daylight, the gas and the flash too.
-	const bool throughGoggles = shownNightVision && !inEditor && renderer.hasNightVision();
+	// The editor shows a dark level in daylight.
+	const bool throughGoggles = shownNightVision && !inEditor;
 
 	bool targetRaining = raining;
 	bool targetThunderstorm = thunderstorm;

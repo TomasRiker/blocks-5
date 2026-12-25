@@ -156,10 +156,8 @@ public:
 
 	// The night vision, one draw of a program of its own: a copy of the frame in
 	// shades of green, lit by its alpha, under two layers of the grain picture.
-	// Without that program, which a driver may refuse, it draws nothing.
 	void nightVision(const TextureRef& copy, const TextureRef& grain, const Vec2f* p_corners,
 					 const Vec2f* p_grainUvs1, const Vec2f* p_grainUvs2);
-	bool hasNightVision() const { return nightProgram != 0; }
 
 	// Flat geometry, all under the current blend; a point is the disc of
 	// the built-in texture.
