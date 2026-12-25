@@ -66,11 +66,10 @@ public:
 	void update();
 	void renderObjects(RenderLayer layer, const Vec2i& offset, const Vec4f& color, bool shadow);
 	void sortObjects();
+	void renderLava();
 	// The offset is not a position: it places the glow relative to the cell
 	// the object is drawn in, inside the caller's matrix, so that the many
 	// glows along a beam (renderBeamShines) need no matrix bracket each.
-	// One lava layer, through a texture, see render().
-	void renderLava(RenderLayer layer, Texture* p_texture, BlendMode composeBlend);
 	void renderShine(float intensity, float size, const Vec2f& offset = Vec2f(0.0f));
 	// Dims every shine until it is set back to 1. Object::render() puts it
 	// round onRender(), so that no class has to know that its light fades.
@@ -150,9 +149,6 @@ public:
 
 	Texture* getSpritesTexture();
 	Texture* getParticlesTexture();
-	// While the back of the lava is drawn from its second bake.
-	bool isSecondLavaBake() const;
-
 	// How many cells of lava there are, by which each keeps its eruptions rare.
 	// Each one counts itself in and out.
 	uint getNumLavas() const;
@@ -299,11 +295,10 @@ private:
 	uint* p_tiles;
 	uint* p_aiFlags;
 	Texture* p_sprites;
-	Texture* p_lava[3];   // back, front, the back's second bake
-	bool secondLavaBake;
+	enum LavaPicture { LP_BACK1, LP_BACK2, LP_FRONT, LP_EDGES, NUM_LAVA_PICTURES };
+	Texture* p_lava[NUM_LAVA_PICTURES];
 	uint numLavas;
 	bool lavaChanged;     // lava has come, gone or moved since Lava::mixFlows()
-	ScreenRegion lavaRegion;
 	Texture* p_noise;
 
 	// Where the two night-vision noise quads are cut from, drawn once a tick

@@ -20,10 +20,18 @@ public:
 	// Works out how the directions mix at the corners of all lava in the level.
 	static void mixFlows(Level& level);
 
+	// The quads of this cell as Renderer::lava takes them
+	void writeQuads(std::vector<LavaVertex>& vertices) const;
+
 	// The texture the lava draws from, made at skin load out of the 16x16
 	// picture at origin in the sprites, which must keep its pixels.
 	static Texture* bake(Texture* p_sprites, const Vec2i& origin, uint seed);
 	enum { BAKE_SIZE = 128 };
+
+	// How much of the lava its edges leave, in the alpha: a tile for each of the
+	// 256 ways in which the eight cells around one can be lava or not.
+	static Texture* bakeEdges();
+	enum { EDGES_SIZE = 256 };
 
 private:
 	// The way the lava flows. A bend or a shear has a second direction, which is
@@ -43,9 +51,6 @@ private:
 	void addFlames(float strength);
 	void addPatch(float sizeFrom, float sizeTo, float alphaFrom, float alphaTo, int lifetime);
 	void addLight(float size, float alpha, int lifetime);
-
-	void getAlpha1(const Vec2i& where, float* p_out);
-	void getAlpha2(const Vec2i& where, float* p_out);
 
 	int anim;
 	int dir;

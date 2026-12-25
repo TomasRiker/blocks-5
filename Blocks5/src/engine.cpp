@@ -2308,8 +2308,7 @@ TextureRef Engine::getOffscreenRef(uint textureID) const
 }
 
 bool Engine::beginRenderToTexture(uint textureID,
-								  const Vec2i& size,
-								  bool keepTransform)
+								  const Vec2i& size)
 {
 	if(!textureID) return false;
 
@@ -2336,7 +2335,7 @@ bool Engine::beginRenderToTexture(uint textureID,
 	// The projection, the transform and the scissor are the renderer's:
 	// no scissor of the frame's clips the target.
 	glViewport(0, 0, size.x, size.y);
-	Renderer::inst().beginTarget(size, keepTransform);
+	Renderer::inst().beginTarget(size);
 	return true;
 }
 

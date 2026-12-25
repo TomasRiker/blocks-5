@@ -145,14 +145,14 @@ public:
 
 	// A second target: draw into a texture instead of into the framebuffer.
 	// In between, (0,0) is the top left corner of the texture; afterwards
-	// everything is back the way the rest of the frame expects it.
-	// keepTransform draws under the caller's transform. false: not possible.
-	bool beginRenderToTexture(uint textureID, const Vec2i& size, bool keepTransform = false);
+	// everything is back the way the rest of the frame expects it. false: not
+	// possible.
+	bool beginRenderToTexture(uint textureID, const Vec2i& size);
 	void endRenderToTexture();
 
 	// Borrow a texture to draw into and hand it back, from a pool the Engine
-	// deletes with the framebuffer: two hint notes overlap while one fades out,
-	// and the lava borrows one too. acquire gives 0 where it does not work.
+	// deletes with the framebuffer: for a hint note, the GUI and a level's
+	// tiles. acquire gives 0 where it does not work.
 	uint acquireOffscreenTexture(const Vec2i& size);
 	void releaseOffscreenTexture(uint textureID);
 	// Such a texture of 1024x512 as a picture in the frame's own pixels

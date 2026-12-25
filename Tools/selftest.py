@@ -238,15 +238,15 @@ def c_layer_bits(p):
     p.replace('renderLayers |= RL_MAIN;', 'renderLayers = RL_MAIN;')
 
 
-# A raw draw in an onRender with no bracket around it: the lava's edge pass,
-# which otherwise hands everything to the renderer.
+# A raw draw in an onRender with no bracket around it: the lava's light, which
+# otherwise hands everything to the renderer.
 # --- raw_gl: every gl* call outside the files that own raw GL, whatever its
 # shape. One case per family of name - gl*, glu*, glExt* - because the pattern
 # is one alternation and a family dropped from it would go unnoticed.
 @case('raw_gl', 'Blocks5/src/lava.cpp')
 def c_raw_gl_draw(p):
-    p.replace('\tif(layer == RL_LAVA_EDGE)\n\t{\n\t\tEngine& engine = Engine::inst();\n',
-              '\tif(layer == RL_LAVA_EDGE)\n\t{\n\t\tEngine& engine = Engine::inst();\n'
+    p.replace('\tif(layer == RL_LIGHT)\n\t{\n',
+              '\tif(layer == RL_LIGHT)\n\t{\n'
               '\t\tglBegin(GL_QUADS);\n\t\tglEnd();\n')
 
 

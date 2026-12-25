@@ -53,7 +53,7 @@ is two things, the texture and the blend mode (`renderstate.h`), because those a
 quad to quad — where a scope begins or ends, where the stream is full, where the frame ends, and where
 something raw needs the screen in order. The test hook reports every one of those by reason
 (`batch.byReason`), which is the instrument every later tuning decision is made with. One GL 2.0 program
-draws everything but the weather and the night vision: `texture2D * colour`, the colour clamped to 0..1 in the
+draws everything but the weather, the lava and the night vision: `texture2D * colour`, the colour clamped to 0..1 in the
 vertex stage on every platform, and no `discard`.
 
 **Flat geometry is textured too.** The renderer owns a 32x32 texture with a white block and a soft disc.
@@ -72,16 +72,15 @@ and nesting is the C stack — a scissor inside a scissor clips to their interse
 and a list clip their contents, the level select its preview. Drawing inside a scope is ordinary batched
 drawing, and a clear obeys the scopes as a draw does. A render target of another size
 (`Renderer::beginTarget`, inside `Engine::beginRenderToTexture`'s framebuffer switch) pushes the
-projection, an identity transform (or the caller's, with `keepTransform`) and no scissor, and
-`endTarget` puts all three back.
+projection, an identity transform and no scissor, and `endTarget` puts all three back.
 
 **Filling pixels is what an old graphics chip is short of, so nothing goes over the whole screen for a picture that
 covers part of it.** `ScreenRegion` (`screenregion.h`) takes boxes and gives back a few rectangles that cover them and
-never overlap. `Engine::borrowFrameCopy` copies such rectangles, `Renderer::wipe` and `rects` clear and draw them. Five
+never overlap. `Engine::borrowFrameCopy` copies such rectangles, `Renderer::wipe` and `rects` clear and draw them. Four
 use it: the level's background, drawn only where neither the panel nor an opaque tile lies over it, which in most levels
-is nowhere, the floor and the walls, the lava's two layers, the copy `Distortion` reads, and the GUI, which in a level is
-no more than the Menu button. And `GS_Game` clips the level where the panel hides it. Level 28, with lava, rain and a dim
-light, fills 1.7 million pixels a frame this way, and 5 million if each of them takes the whole screen.
+is nowhere, the floor and the walls, the copy `Distortion` reads, and the GUI, which in a level is no more than the Menu
+button. And `GS_Game` clips the level where the panel hides it. Level 28, with lava, rain and a dim
+light, fills 1.4 million pixels a frame this way, and 2.3 million if each of them takes the whole screen.
 
 **The GUI keeps its picture from one frame to the next**, in a texture of its own that `GUI::display` lays over the game
 at the GUI's opacity, and is drawn again only when something in it has changed. No widget has to report that, be it for a
@@ -99,13 +98,8 @@ frame with magenta first, so a hole that a state leaves shows in `frames.sh`.
 **Nothing uses a stencil, and the framebuffer has none.** An Intel HD Graphics on GL 2.1 (driver
 8.15.10.2900) completes an FBO with a packed or a stencil-only renderbuffer and then fails every stencil
 test on it, so the two things that masked with one now mask without. The star wipe draws the new frame
-inside the star as triangles whose uv is their own screen position (`Renderer::transformed`). The lava
-draws each of its two layers into a frame-sized texture under the caller's transform, takes away as
-much of it as the edge sprites' alpha says (`BM_ERASE`, so a soft edge cuts softly), and lays the texture over the frame
-where there is lava, the back with `BM_PREMULTIPLIED` and the front with `BM_ADD_ALL`. Both are baked with `BM_ADDITIVE`: a cell draws
-a quad per flow direction at its corners, and the shares at a corner, the mean of the cells around it
-(`Lava::mixFlows`), add up to 1, so cells that flow in different directions agree along their edge.
-Blending the quads over each other would not agree where three directions meet.
+inside the star as triangles whose uv is their own screen position (`Renderer::transformed`). The lava's
+program multiplies it by what its edges leave of it, which is softer as well.
 
 **The transform is baked in `float`, in GL's own arithmetic, and that is what makes a frame byte-exact.**
 `Renderer::push`, `pop`, `translate`, `scale`, `rotate` and `loadIdentity` keep a 2D affine stack of
@@ -329,6 +323,17 @@ them up where blending would go over the screen once for each. There are nine su
 effects of one to three layers. A light with a colour is still a quad under `BM_MULTIPLY`, as every light is where
 there is no weather.
 
+**The lava is one draw as well** (`Level::renderLava`, `Renderer::lava`). Its back is two pictures that fade into each
+other in slow waves, its front a third one that swells and fades, and both end in a soft edge where the lava does. With
+blended passes that takes a texture as large as the frame for each layer, six times as many pixels and four changes of
+the target. The program adds the three up, each with a share that every corner has for itself, and
+multiplies the sum by the alpha of a fourth picture, in which `Lava::bakeEdges` has worked out what the pieces of
+`lava_edges.png` leave of a cell, for each of the 256 ways in which the eight cells around it can be lava or not. A cell
+has a quad for every flow direction at its corners. Their shares at a corner, the mean of the cells around it
+(`Lava::mixFlows`), add up to 1, so cells that flow in different directions agree along their edge. The quads have to add
+up for that, since blending them over each other would not agree where three directions meet: the first one hides the floor
+for all of them, and the others have no alpha.
+
 **The night vision is one draw over a copy of the frame** (`Level::renderNightVision`), by a program of its own
 (`Renderer::nightVision`). The frame's alpha is its light field: wiped, then every light adds
 to it, and what glints (`RL_SPARKLE`) is drawn into the picture and the field alike, so that it is seen by its
@@ -386,18 +391,16 @@ again at every level, so the float costs nothing a player can reach — this is 
 here would buy only a tidier number in a probe.
 
 **The lava is the one whose period is not the texture**, and getting it wrong is a jump of half a tile.
-Its four cousins scroll through the matrix they hand `Renderer::weather`; `Lava::onRender` writes the texels
-into its quad's uv itself, from the tile's place in the level, on a 128x128 texture `Lava::bake` makes at
-skin load out of the sprite sheet's two 16x16 lava pictures, and `Renderer::tiledQuad` cuts the quad at
-the texture's edges so that every piece samples one copy — a period of 128, and a uv rebased per piece,
-so what the reduction protects here is the float the CPU forms rather than the shader's varying. But the
-front pass halves the *whole* coordinate (`t /= 2.0`) before it draws, so a jump of 128 moves that pass
+Its four cousins scroll through the matrix they hand `Renderer::weather`; `Lava::writeQuads` writes the texels
+into its quads' uv itself, from the tile's place in the level, on the 128x128 textures `Lava::bake` makes at
+skin load out of the sprite sheet's two 16x16 lava pictures — a period of 128. But the
+front scrolls at half the speed, so a jump of 128 moves it
 by half a period and only 256 moves it by one. `SCROLL_PERIOD` is therefore twice the texture, also
-exact for the back pass at two periods. The `shift` beside it is `2·sin(0.1·anim)`
+exact for the back at two periods. The `wobble` beside it is `2·sin(0.1·anim)`
 and `3·cos(0.05·anim)`, and each of those reduces at a **turn** rather than at the tile: neither wobble
 period divides 256, so reducing what feeds them by the tile would jog the wobble every time it came round,
 while a turn cannot move a sine at all. Measured over `anim` 0..900000, both signs and both axes, the
-sampled fraction agrees to 4e-12 of a texel; a wrap at 16 puts the front pass out by exactly 0.5.
+sampled fraction agrees to 4e-12 of a texel; a wrap at 16 puts the front out by exactly 0.5.
 
 **A phase is emphatically *not* reduced**, and `clockPhase` (`util.h`) exists to say so where a reader
 would otherwise reach for the obvious. `sinf` and `cosf` reduce their own argument, against the real π
@@ -436,21 +439,17 @@ that runs it, and the second stopped every crossing between flat and textured dr
 ending a batch.
 
 **A picture says at its request whether it tiles**, because that is what decides whether it can share.
-`Manager<T>::request` carries the resource type's options and `Texture::WrapMode` is three: `WM_CLAMP`,
-nothing samples outside it; `WM_WRAP`, `Renderer::tiledQuad` cuts the quad at the picture's edges so that
-every piece samples one copy, which packs; `WM_REPEAT`, GL wraps it at the *texture's* edge, so inside a
+`Manager<T>::request` carries the resource type's options and `Texture::WrapMode` is two: `WM_CLAMP`,
+nothing samples outside it; `WM_REPEAT`, GL wraps it at the *texture's* edge, so inside a
 page it would read whatever was packed next door — a texture of its own. `Texture::NEVER_PACK` beside
 the mode keeps a picture out for a reason that is not wrapping: the loading screen's `logo.png` is drawn
 once and never again, and a quarter of a megatexel is the wrong thing to hold a page slot for — or to
-leave a hole in one when it goes. Only the weather is `WM_REPEAT`:
-its uv is rotated with the scroll, so the cuts a split would need are not axis-aligned in screen space and
-the pieces would not be quads. The lava's three bakes are `WM_WRAP` and pack like any
-other picture.
+leave a hole in one when it goes. Only the weather's pictures and the lava's three bakes are `WM_REPEAT`, and both
+are drawn by programs of their own, which end a batch anyway.
 
 **Every picture gets a texel of gutter, and it is exact rather than a fudge.** Linear filtering reaches one
 texel past the coordinate it was given and there are no mipmaps anywhere in this game, so a copy of the
-picture's own edge returns the same texel `GL_CLAMP_TO_EDGE` returned, and a copy of the opposite edge the
-same texel `GL_REPEAT` returned. **The arithmetic is exact**, because a page's edge is a power of two:
+picture's own edge returns the same texel `GL_CLAMP_TO_EDGE` returned. **The arithmetic is exact**, because a page's edge is a power of two:
 `px/pageEdge` and `origin/pageEdge` are both exact in float and their sum is exactly
 `(px + origin)/pageEdge` — measured, 0 mismatches over 200,000 random float32 cases, since scaling by a
 power of two commutes with rounding. All twenty oracle scenes were byte-identical when the atlas went in.
@@ -487,8 +486,7 @@ where 2015 blended `(255, 255, 255, 0)`. The oracle moves eight of the twenty sc
 `quads3D`, the crossfades, the night vision's noise sampled whole — so this is not a corner nobody visits.
 
 The clamp gutter therefore preserves the behaviour 2015 *had*, while wrapping would restore the mode it ran
-in and a bleed it never suffered. Which is also why the three modes do not collapse into two: `WM_WRAP`
-earns its place for pieces that genuinely tile, whose opposite edge is their own art.
+in and a bleed it never suffered.
 
 **Nothing has to be told that a picture moved**, and that is what the whole design rests on: uv is written
 in the picture's own texels everywhere in the tree and turned into the page's by the renderer alone, in
@@ -512,7 +510,7 @@ which shipped. It runs on `Renderer::quads3D` as well as on `queueQuads`, becaus
 by the 3D path and the check covered only the 2D one. Proved by injection: with the old `random(0, 23)`
 put back, the `credits` scene reports `a quad samples texel 192.0, 752.0 of a picture 256 x 720`.
 
-`Texture::applyWrapMode` is where the three modes become GL's two, and WebGL 1 forces its hand for a
+`Texture::applyWrapMode` tells GL the mode, and WebGL 1 forces its hand for a
 non-power-of-two picture: it is complete only sampled with `GL_CLAMP_TO_EDGE` and without mipmaps, and
 otherwise every access returns pure black, silently and with no GL error. So a `WM_REPEAT` picture that is
 not a power of two is clamped with a warning — deliberately under Windows too, where NPOT with `GL_REPEAT`

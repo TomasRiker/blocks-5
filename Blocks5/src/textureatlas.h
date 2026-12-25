@@ -15,9 +15,7 @@ class Texture;
 //
 // That is why the wrap mode is declared at the request: GL_REPEAT wraps at the
 // *texture's* edge, so a WM_REPEAT picture in a page would read whatever was
-// packed next door, and it keeps a texture of its own. A WM_WRAP picture does
-// share a page, because Renderer::tiledQuad cuts the quad so that no piece
-// reads past an edge; its gutter copies the opposite edge rather than its own.
+// packed next door, and it keeps a texture of its own.
 //
 // The page coordinate is exact because a page's edge is a power of two:
 // px/pageEdge and origin/pageEdge are both exact in float, and their sum

@@ -35,7 +35,6 @@ namespace
 		{GL_ONE, GL_ONE, GL_ONE, GL_ONE},                                       // BM_ADD_ALL
 		{GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA}, // BM_BAKE
 		{GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA},       // BM_PREMULTIPLIED
-		{GL_ZERO, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE_MINUS_SRC_ALPHA},     // BM_ERASE
 		{GL_SRC_ALPHA, GL_ZERO, GL_ONE, GL_ZERO},                               // BM_OVER_BLACK
 		{GL_ONE, GL_ZERO, GL_ONE, GL_ZERO}                                      // BM_REPLACE
 	};
@@ -101,6 +100,48 @@ namespace
 		"    float seen = mix(21.0 / 255.0, brightness, frame.a);\n"
 		"    seen *= texture2D(u_grain, v_color.xy).g * texture2D(u_grain, v_color.zw).g;\n"
 		"    gl_FragColor = vec4(seen * vec3(0.16, 1.0, 0.16), 1.0);\n"
+		"}\n";
+
+	// The lava. The attributes carry a LavaVertex: a_position has the place in the
+	// edges' picture as well, a_uv those in the back's and the front's, and a_color
+	// is no colour but the shares.
+	const char* const p_lavaVertexShader =
+		"attribute vec4 a_position;\n"
+		"attribute vec4 a_uv;\n"
+		"attribute vec4 a_color;\n"
+		"uniform mat4 u_projection;\n"
+		"varying vec2 v_edges;\n"
+		"varying vec4 v_uv;\n"
+		"varying vec4 v_shares;\n"
+		"void main()\n"
+		"{\n"
+		"    gl_Position = u_projection * vec4(a_position.xy, 0.0, 1.0);\n"
+		"    v_edges = a_position.zw;\n"
+		"    v_uv = a_uv;\n"
+		"    v_shares = a_color;\n"
+		"}\n";
+
+	const char* const p_lavaFragmentShader =
+		"#ifdef GL_ES\n"
+		"#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
+		"precision highp float;\n"
+		"#else\n"
+		"precision mediump float;\n"
+		"#endif\n"
+		"#endif\n"
+		"uniform sampler2D u_back1;\n"
+		"uniform sampler2D u_back2;\n"
+		"uniform sampler2D u_front;\n"
+		"uniform sampler2D u_edges;\n"
+		"varying vec2 v_edges;\n"
+		"varying vec4 v_uv;\n"
+		"varying vec4 v_shares;\n"
+		"void main()\n"
+		"{\n"
+		"    vec3 lava = v_shares.x * texture2D(u_back1, v_uv.xy).rgb +\n"
+		"                v_shares.y * texture2D(u_back2, v_uv.xy).rgb +\n"
+		"                v_shares.z * texture2D(u_front, v_uv.zw).rgb;\n"
+		"    gl_FragColor = texture2D(u_edges, v_edges).a * vec4(lava, v_shares.w);\n"
 		"}\n";
 
 	// The weather's shaders, for one to three effects (rain, snow, clouds) of one
@@ -268,6 +309,13 @@ namespace
 		glExtVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(5 * sizeof(float)));
 	}
 
+	void pointAttributesLava()
+	{
+		glExtVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(LavaVertex), reinterpret_cast<const void*>(0));
+		glExtVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(LavaVertex), reinterpret_cast<const void*>(4 * sizeof(float)));
+		glExtVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(LavaVertex), reinterpret_cast<const void*>(8 * sizeof(float)));
+	}
+
 	// Where a caller's texels become the coordinate GL samples with - quads3D
 	// repeats it for its own path - so no caller adds the atlas origin itself:
 	// a cache holding uv in its own picture's texels (the tile grid, the font,
@@ -344,10 +392,10 @@ Renderer::Renderer()
 	scissorOn = false;
 	scissorPosition = scissorSize = Vec2i(0, 0);
 	targetSize = Vec2i(0, 0);
-	program = nightProgram = vertexBuffer = indexBuffer = 0;
+	program = nightProgram = lavaProgram = vertexBuffer = indexBuffer = 0;
 	memset(weatherPrograms, 0, sizeof(weatherPrograms));
 	p_builtIn = 0;
-	uniformProjection = uniformTexture = uniformNightProjection = -1;
+	uniformProjection = uniformTexture = uniformNightProjection = uniformLavaProjection = -1;
 	glKnown = false;
 	glRareKnown = false;
 	glBinding = 0;
@@ -390,24 +438,31 @@ void Renderer::init()
 					  "version have.");
 	}
 
-	// The programs: nine for the weather, one for the night vision and one for
-	// everything else. All are built here, so that a driver that refuses one says
-	// so at the start and not in the middle of a game. The weather's take an old
-	// one a third of a second.
+	// The programs: nine for the weather, one each for the night vision and the
+	// lava, and one for everything else. All are built here, so that a driver that
+	// refuses one says so at the start and not in the middle of a game. The
+	// weather's take an old one a third of a second.
 	program = buildProgram("The renderer's", p_vertexShader, p_fragmentShader);
 	nightProgram = buildProgram("The night vision's", p_vertexShader, p_nightFragmentShader);
+	lavaProgram = buildProgram("The lava's", p_lavaVertexShader, p_lavaFragmentShader);
 	uniformProjection = glExtGetUniformLocation(program, "u_projection");
 	uniformTexture = glExtGetUniformLocation(program, "u_texture");
 	uniformNightProjection = glExtGetUniformLocation(nightProgram, "u_projection");
+	uniformLavaProjection = glExtGetUniformLocation(lavaProgram, "u_projection");
 
-	// The picture is on unit 0 and the night vision's grain on unit 1, for
-	// good. Uniforms live in the program, not in the context, so nothing
-	// outside this file can change them.
+	// Which picture is on which unit stays as it is set here. Uniforms live in
+	// the program, not in the context, so nothing outside this file can change
+	// them.
 	glExtUseProgram(program);
 	glExtUniform1i(uniformTexture, 0);
 	glExtUseProgram(nightProgram);
 	glExtUniform1i(glExtGetUniformLocation(nightProgram, "u_texture"), 0);
 	glExtUniform1i(glExtGetUniformLocation(nightProgram, "u_grain"), 1);
+	glExtUseProgram(lavaProgram);
+	glExtUniform1i(glExtGetUniformLocation(lavaProgram, "u_back1"), 0);
+	glExtUniform1i(glExtGetUniformLocation(lavaProgram, "u_back2"), 1);
+	glExtUniform1i(glExtGetUniformLocation(lavaProgram, "u_front"), 2);
+	glExtUniform1i(glExtGetUniformLocation(lavaProgram, "u_edges"), 3);
 	for(int effects = 1; effects <= MAX_EFFECTS; effects++)
 	{
 		for(int layers = 1; layers <= MAX_LAYERS; layers++) initWeatherProgram(effects, layers);
@@ -506,7 +561,7 @@ void Renderer::frameEnd()
 	flush(FR_FRAME);
 }
 
-void Renderer::beginTarget(const Vec2i& size, bool keepTransform)
+void Renderer::beginTarget(const Vec2i& size)
 {
 	flush(FR_EXPLICIT);
 	Target target;
@@ -524,9 +579,9 @@ void Renderer::beginTarget(const Vec2i& size, bool keepTransform)
 	projection = Mat4::ortho(0.0f, static_cast<float>(size.x), static_cast<float>(size.y), 0.0f, -1.0f, 1.0f);
 	projectionDirty = true;
 	// A bake starts from the texture's origin whichever transform the
-	// caller stood under, unless it asks to keep it.
+	// caller stood under.
 	transforms.push_back(transforms.back());
-	if(!keepTransform) loadIdentity();
+	loadIdentity();
 }
 
 void Renderer::endTarget()
@@ -847,82 +902,6 @@ void Renderer::quad(const RenderState& s, const Vec2f* p_corners, const Vec2f* p
 	submit(s, x, y, u, v, p_colors);
 }
 
-namespace
-{
-	// The value at (u, v) of a quad's four corners, in the order every quad in
-	// this game gives them: top left, top right, bottom right, bottom left.
-	template<typename T> T cornerLerp(const T* p_corners, float u, float v)
-	{
-		const T top = p_corners[0] + (p_corners[1] - p_corners[0]) * u;
-		const T bottom = p_corners[3] + (p_corners[2] - p_corners[3]) * u;
-		return top + (bottom - top) * v;
-	}
-}
-
-// What lets a tiling picture live in an atlas page: GL_REPEAT wraps at the
-// texture's edge, and inside a page the texture is the page, so the wrapping
-// is done here instead by cutting the quad where the picture ends.
-//
-// size is the picture's own size in texels, which in a page is not
-// 1/texelScale: that is the page's edge. The uv must be an axis-aligned
-// rectangle running the same way as the corners, corner 0 against corner 2,
-// which is what a tile drawn over a cell is; a rotated one would need cuts
-// that are not axis-aligned in screen space, and those are not quads.
-void Renderer::tiledQuad(const RenderState& s, const Vec2f& size, const Vec2f* p_corners,
-						 const Vec2f* p_uvs, const Vec4f* p_colors)
-{
-	const Vec2f low(min(p_uvs[0].x, p_uvs[2].x), min(p_uvs[0].y, p_uvs[2].y));
-	const Vec2f high(max(p_uvs[0].x, p_uvs[2].x), max(p_uvs[0].y, p_uvs[2].y));
-	const Vec2f span = high - low;
-	if(span.x <= 0.0f || span.y <= 0.0f || size.x <= 0.0f || size.y <= 0.0f) return;
-
-	// One piece per copy of the picture the quad reaches into. The lava, the
-	// only caller, spans exactly one copy at an offset: four pieces, two where
-	// the offset is a whole number of copies on one axis, one where it is on
-	// both.
-	const int firstX = static_cast<int>(floorf(low.x / size.x));
-	const int lastX = static_cast<int>(ceilf(high.x / size.x)) - 1;
-	const int firstY = static_cast<int>(floorf(low.y / size.y));
-	const int lastY = static_cast<int>(ceilf(high.y / size.y)) - 1;
-
-	for(int cellY = firstY; cellY <= lastY; cellY++)
-	{
-		const float cellLowY = max(low.y, static_cast<float>(cellY) * size.y);
-		const float cellHighY = min(high.y, static_cast<float>(cellY + 1) * size.y);
-		if(cellHighY <= cellLowY) continue;
-
-		for(int cellX = firstX; cellX <= lastX; cellX++)
-		{
-			const float cellLowX = max(low.x, static_cast<float>(cellX) * size.x);
-			const float cellHighX = min(high.x, static_cast<float>(cellX + 1) * size.x);
-			if(cellHighX <= cellLowX) continue;
-
-			// Where this piece sits inside the whole quad, 0 to 1 on each
-			// axis. The corners and the colours are read at those fractions,
-			// so a colour that ran across the quad goes on running across the
-			// pieces.
-			const float u0 = (cellLowX - low.x) / span.x;
-			const float u1 = (cellHighX - low.x) / span.x;
-			const float v0 = (cellLowY - low.y) / span.y;
-			const float v1 = (cellHighY - low.y) / span.y;
-
-			const Vec2f corners[4] = {cornerLerp(p_corners, u0, v0), cornerLerp(p_corners, u1, v0),
-									  cornerLerp(p_corners, u1, v1), cornerLerp(p_corners, u0, v1)};
-			const Vec4f colors[4] = {cornerLerp(p_colors, u0, v0), cornerLerp(p_colors, u1, v0),
-									 cornerLerp(p_colors, u1, v1), cornerLerp(p_colors, u0, v1)};
-
-			// Back into the picture's own texels, which is what every caller
-			// writes and what pushQuad expects.
-			const Vec2f from(cellLowX - static_cast<float>(cellX) * size.x,
-							 cellLowY - static_cast<float>(cellY) * size.y);
-			const Vec2f to(cellHighX - static_cast<float>(cellX) * size.x,
-						   cellHighY - static_cast<float>(cellY) * size.y);
-			const Vec2f uvs[4] = {from, Vec2f(to.x, from.y), to, Vec2f(from.x, to.y)};
-			quad(s, corners, uvs, colors);
-		}
-	}
-}
-
 void Renderer::quad(const Vec2f* p_corners, const Vec4f* p_colors)
 {
 	float x[4], y[4];
@@ -1150,6 +1129,42 @@ void Renderer::weather(const std::vector<WeatherLayer>& layers, int layersPerEff
 		vertices[i].uv = p_corners[i];
 	}
 	drawOwnQuad(vertices);
+}
+
+void Renderer::lava(const TextureRef& back1, const TextureRef& back2, const TextureRef& front, const TextureRef& edges,
+					const std::vector<LavaVertex>& vertices)
+{
+	const uint count = min(static_cast<uint>(vertices.size()) / 4, MAX_QUADS);
+	if(!count) return;
+
+	// One draw of its own, as in quads3D().
+	flush(FR_EXPLICIT);
+	applyRareState();
+	useProgram(lavaProgram);
+	glExtUniformMatrix4fv(uniformLavaProjection, 1, GL_FALSE, projection.m);
+
+	const TextureRef pictures[4] = {back1, back2, front, edges};
+	for(int i = 1; i < 4; i++)
+	{
+		glExtActiveTexture(GL_TEXTURE0 + i);
+		glBindTexture(GL_TEXTURE_2D, pictures[i].id);
+	}
+	glExtActiveTexture(GL_TEXTURE0);
+	bindReal(back1.id);
+	applyBlendMode(BM_PREMULTIPLIED);
+
+	const UVMap backMap(back1), frontMap(front), edgesMap(edges);
+	std::vector<LavaVertex> baked(vertices.begin(), vertices.begin() + 4 * count);
+	for(std::vector<LavaVertex>::iterator i = baked.begin(); i != baked.end(); ++i)
+	{
+		bakePoint(i->position.x, i->position.y, &i->position.x, &i->position.y);
+		backMap.apply(i->back.x, i->back.y, &i->back);
+		frontMap.apply(i->front.x, i->front.y, &i->front);
+		edgesMap.apply(i->edges.x, i->edges.y, &i->edges);
+	}
+	glExtBufferData(GL_ARRAY_BUFFER, baked.size() * sizeof(LavaVertex), &baked[0], GL_STREAM_DRAW);
+	pointAttributesLava();
+	drawOwnQuads(count);
 }
 
 void Renderer::rect(const Vec2f& min, const Vec2f& max, const Vec4f& color)
@@ -1420,13 +1435,18 @@ void Renderer::useProgram(uint id)
 
 void Renderer::drawOwnQuad(const Vertex* p_vertices)
 {
-	// Under a program of its own, so the next flush has to put the other back.
 	glExtBufferData(GL_ARRAY_BUFFER, 4 * sizeof(Vertex), p_vertices, GL_STREAM_DRAW);
 	pointAttributes2D();
-	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
+	drawOwnQuads(1);
+}
+
+void Renderer::drawOwnQuads(uint count)
+{
+	// Under a program of its own, so the next flush has to put the other back.
+	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(count * 6), GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
 	counters.draws++;
 	counters.drawsByReason[FR_EXPLICIT]++;
-	counters.quads++;
+	counters.quads += count;
 
 	bindReal(current.texture.id);
 	glKnown = false;
