@@ -80,6 +80,15 @@ namespace
 }
 #endif
 
+#ifndef __EMSCRIPTEN__
+// Waits until everything handed to GL so far has been drawn.
+static void finishDrawing()
+{
+	Renderer::DirectGL direct;
+	glFinish();
+}
+#endif
+
 Engine::Engine()
 {
 	initialized = false;
@@ -1031,8 +1040,9 @@ void Engine::mainLoopIteration()
 		// What this turn costs, in ms. RENDER and PRESENT time the issuing of
 		// the draw calls; the GPU is paid for wherever the pipeline next
 		// catches up, natively the flush inside the swap, hence SWAP of its
-		// own. In the browser the page composites after this returns, so
-		// nothing here sees the GPU. See framestats.h.
+		// own. Under -perf each of the two waits for its drawing, natively.
+		// In the browser the page composites after this returns, so nothing
+		// here sees the GPU. See framestats.h.
 		const uint64 frameBegin = getExactTimeUS();
 		float phases[FrameStats::FS_NUM_PHASES];
 		for(int i = 0; i < FrameStats::FS_NUM_PHASES; i++) phases[i] = 0.0f;
@@ -1429,6 +1439,14 @@ void Engine::mainLoopIteration()
 				SDL_Delay(frameDelay);
 #endif
 			}
+#ifndef __EMSCRIPTEN__
+			// Here and behind the present, so that the overlay's r: and p:
+			// have what the GPU took and s: is the swap and its wait alone.
+			// Frames take as long as without: the finish behind the swap
+			// waits for the same drawing anyway, and only the present's few
+			// calls could have been issued meanwhile.
+			if(performanceShown) finishDrawing();
+#endif
 			phases[FrameStats::FS_RENDER] = 0.001f * static_cast<float>(getExactTimeUS() - renderBegin);
 			frameRendered = true;
 		}
@@ -1451,6 +1469,9 @@ void Engine::mainLoopIteration()
 			const uint64 presentBegin = getExactTimeUS();
 			unbindFrameBuffer();
 			presentFrame();
+#ifndef __EMSCRIPTEN__
+			if(performanceShown) finishDrawing();
+#endif
 			const uint64 swapBegin = getExactTimeUS();
 			phases[FrameStats::FS_PRESENT] = 0.001f * static_cast<float>(swapBegin - presentBegin);
 
@@ -1463,10 +1484,7 @@ void Engine::mainLoopIteration()
 			// the next pass starts as the picture goes up, so what its tick
 			// changes is up at the following one. The browser composites
 			// after the pass returns, and has nothing here to wait for.
-			{
-				Renderer::DirectGL direct;
-				glFinish();
-			}
+			finishDrawing();
 #endif
 			phases[FrameStats::FS_SWAP] = 0.001f * static_cast<float>(getExactTimeUS() - swapBegin);
 		}
