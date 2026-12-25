@@ -88,6 +88,7 @@ private:
 		int glow;
 		int tone;
 		int corner;
+		int falloff;
 	};
 
 	struct TubeUniforms
@@ -105,6 +106,7 @@ private:
 		int vignette;
 		int humRoll;
 		int hum;
+		int triads;
 		int stripes;
 		int slope;
 		int level;
@@ -121,10 +123,11 @@ private:
 		void create(const std::vector<Vec2f>& vertices, const std::vector<ushort>& indices);
 		void destroy();
 		// Draws through the bound program and cleans up the state.
-		void draw(int firstCell, int numCells) const;
+		void draw() const;
 
 		uint vertexBuffer;
 		uint indexBuffer;
+		int numIndices;
 	};
 
 	// A framebuffer object that draws into the texture, 0 where the driver
@@ -150,7 +153,7 @@ private:
 	Shape tubeShape;
 
 	PresentProgram halationProgram;
-	int locHalationLastPixel;
+	Shape halationShape;
 	uint halationTextureID;
 	uint halationBufferID;
 
@@ -159,6 +162,7 @@ private:
 	PresentProgram edgeProgram;
 	RasterUniforms edge;
 	Shape rasterShape;
+	Shape edgeShape;
 	uint rasterTextureID;
 	uint rasterBufferID;
 
