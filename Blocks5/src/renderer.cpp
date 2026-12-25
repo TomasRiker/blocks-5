@@ -180,6 +180,24 @@ namespace
 		glExtVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(5 * sizeof(float)));
 	}
 
+	// Where a caller's texels become the coordinate GL samples with - quads3D
+	// repeats it for its own path - so no caller adds the atlas origin itself:
+	// a cache holding uv in its own picture's texels (the tile grid, the font,
+	// the lightning) stays right when a repack moves the picture.
+	struct UVMap
+	{
+		explicit UVMap(const TextureRef& texture) : scale(texture.texelScale), origin(texture.uvOrigin) {}
+
+		void apply(float u, float v, Vec2f* p_out) const
+		{
+			p_out->x = u * scale.x + origin.x;
+			p_out->y = v * scale.y + origin.y;
+		}
+
+		Vec2f scale;
+		Vec2f origin;
+	};
+
 	// The pixels a one-pixel GL line lit along its length, measured on
 	// llvmpipe: those whose centre lies in the half-open span from the start
 	// point (inclusive) to the end point (exclusive). So a line on whole
@@ -209,6 +227,29 @@ namespace
 	}
 }
 
+inline void Renderer::Transform::apply(float x, float y, float* p_outX, float* p_outY) const
+{
+	// The arithmetic a GL vertex stage does with a float matrix: float
+	// throughout, rounded at every step, so a corner lands where the matrix
+	// would have put it on the GPU.
+	//
+	// Promoting the entries and rounding the sum once would be exact and buys
+	// nothing: over 20 million rotated and scaled transforms the two differ
+	// for 41% of corners but by at most 0.000488 px, 0.89% survive the
+	// rasterizer's 1/256 subpixel snap, and no oracle scene moves a pixel.
+	// This is the renderer's hottest arithmetic, four calls a quad.
+	if(translationOnly)
+	{
+		*p_outX = x + tx;
+		*p_outY = y + ty;
+	}
+	else
+	{
+		*p_outX = m00 * x + m01 * y + tx;
+		*p_outY = m10 * x + m11 * y + ty;
+	}
+}
+
 Renderer::Renderer()
 {
 	colorMask[0] = colorMask[1] = colorMask[2] = colorMask[3] = true;
@@ -230,6 +271,7 @@ Renderer::Renderer()
 	projection = Mat4::identity();
 	projectionDirty = true;
 	flushAll = false;
+	queued = 0;
 	resetStats();
 
 	Transform identity;
@@ -354,7 +396,7 @@ void Renderer::init()
 											  "(renderer built-in)");
 	}
 
-	stream.reserve(4 * 4096);
+	stream.resize(4 * 4096);
 	glKnown = false;
 	printfLog("  Renderer: program %u, built-in in texture %u, %u quads a draw.\n",
 			  program, p_builtIn ? p_builtIn->ref().id : 0, MAX_QUADS);
@@ -539,72 +581,73 @@ Vec2f Renderer::transformed(const Vec2f& p) const
 
 void Renderer::bakePoint(float x, float y, float* p_outX, float* p_outY) const
 {
-	// The arithmetic a GL vertex stage does with a float matrix: float
-	// throughout, rounded at every step, so a corner lands where the matrix
-	// would have put it on the GPU.
-	//
-	// Promoting the entries and rounding the sum once would be exact and buys
-	// nothing: over 20 million rotated and scaled transforms the two differ
-	// for 41% of corners but by at most 0.000488 px, 0.89% survive the
-	// rasterizer's 1/256 subpixel snap, and no oracle scene moves a pixel.
-	// This is the renderer's hottest arithmetic, four calls a quad.
-	const Transform& t = transforms.back();
-	if(t.translationOnly)
-	{
-		*p_outX = x + t.tx;
-		*p_outY = y + t.ty;
-	}
-	else
-	{
-		*p_outX = t.m00 * x + t.m01 * y + t.tx;
-		*p_outY = t.m10 * x + t.m11 * y + t.ty;
-	}
+	transforms.back().apply(x, y, p_outX, p_outY);
 }
 
 // --- drawing -----------------------------------------------------------------
 
 void Renderer::requireState(const RenderState& s)
 {
-	if(stream.empty()) { streamState = s; return; }
+	if(!queued) { streamState = s; return; }
 	if(streamState.texture.id != s.texture.id) flush(FR_TEXTURE);
 	else if(streamState.blend != s.blend) flush(FR_BLEND);
-	else if(stream.size() >= 4 * MAX_QUADS) flush(FR_FULL);
-	if(stream.empty()) streamState = s;
+	else if(queued >= 4 * MAX_QUADS) flush(FR_FULL);
+	if(!queued) streamState = s;
+}
+
+Vertex* Renderer::makeRoom(const RenderState& s, uint wanted, uint* p_count)
+{
+	// The caller writes the vertices, baked and normalised, straight into the
+	// stream. It keeps its size from flush to flush and queued says how much of
+	// it is used, because a vector clears every element that it grows by.
+	requireState(s);
+	*p_count = flushAll ? 1 : min(wanted, MAX_QUADS - queued / 4);
+	const uint needed = queued + 4 * *p_count;
+	if(stream.size() < needed) stream.resize(max<size_t>(needed, 2 * stream.size()));
+	return &stream[queued];
+}
+
+void Renderer::queueQuads(const RenderState& s, uint count)
+{
+	for(uint q = 0; q < count; q++)
+	{
+		const Vertex* const p_quad = &stream[queued + 4 * q];
+		const float u[4] = {p_quad[0].uv.x, p_quad[1].uv.x, p_quad[2].uv.x, p_quad[3].uv.x};
+		const float v[4] = {p_quad[0].uv.y, p_quad[1].uv.y, p_quad[2].uv.y, p_quad[3].uv.y};
+		checkTiling(s, u, v);
+	}
+	queued += 4 * count;
+	if(flushAll) flush(FR_EXPLICIT);
 }
 
 void Renderer::pushQuad(const RenderState& s, const Vec2f* p_positions, const Vec2f* p_uvs, const Vec4f* p_colors)
 {
-	requireState(s);
-	float u[4], v[4];
+	const UVMap uvMap(s.texture);
+	uint count;
+	Vertex* const p_out = makeRoom(s, 1, &count);
 	for(int i = 0; i < 4; i++)
 	{
-		Vertex vertex;
-		vertex.position = p_positions[i];
-		// Where a caller's texels become the coordinate GL samples with -
-		// quads3D repeats it for its own path - so no caller adds the atlas
-		// origin itself: a cache holding uv in its own picture's texels (the
-		// tile grid, the font, the lightning) stays right when a repack moves
-		// the picture.
-		u[i] = p_uvs[i].x * s.texture.texelScale.x + s.texture.uvOrigin.x;
-		v[i] = p_uvs[i].y * s.texture.texelScale.y + s.texture.uvOrigin.y;
-		vertex.uv = Vec2f(u[i], v[i]);
-		vertex.color = p_colors[i];
-		stream.push_back(vertex);
+		p_out[i].position = p_positions[i];
+		uvMap.apply(p_uvs[i].x, p_uvs[i].y, &p_out[i].uv);
+		p_out[i].color = p_colors[i];
 	}
-	checkTiling(s, u, v);
-	if(flushAll) flush(FR_EXPLICIT);
+	queueQuads(s, count);
 }
 
 void Renderer::submit(const RenderState& s, const float* p_x, const float* p_y,
 					  const float* p_u, const float* p_v, const Vec4f* p_colors)
 {
-	Vec2f positions[4], uvs[4];
+	const Transform transform = transforms.back();
+	const UVMap uvMap(s.texture);
+	uint count;
+	Vertex* const p_out = makeRoom(s, 1, &count);
 	for(int i = 0; i < 4; i++)
 	{
-		bakePoint(p_x[i], p_y[i], &positions[i].x, &positions[i].y);
-		uvs[i] = Vec2f(p_u[i], p_v[i]);
+		transform.apply(p_x[i], p_y[i], &p_out[i].position.x, &p_out[i].position.y);
+		uvMap.apply(p_u[i], p_v[i], &p_out[i].uv);
+		p_out[i].color = p_colors[i];
 	}
-	pushQuad(s, positions, uvs, p_colors);
+	queueQuads(s, count);
 }
 
 void Renderer::submitFlat(const float* p_x, const float* p_y, const Vec4f& color)
@@ -652,40 +695,50 @@ void Renderer::sprite(const Vec2f& position, const Vec2i& halfSize, const Vec2i&
 	submit(current, x, y, u, v, colors);
 }
 
+// The two array calls carry most of a frame - the tiles, every text, the
+// particles - and so write the stream in one loop over the whole array, with
+// the state asked for once.
+
 void Renderer::quads(const RenderState& s, const QuadVertex* p_vertices, uint count, const Vec4f& color)
 {
-	const Vec4f colors[4] = {color, color, color, color};
-	for(uint q = 0; q + 4 <= count; q += 4)
+	// Copies, all three: the compiler could not tell that a write into the
+	// stream leaves the originals alone, and would load them for every vertex.
+	const Transform transform = transforms.back();
+	const UVMap uvMap(s.texture);
+	const Vec4f sameColor = color;
+	for(uint left = count / 4; left > 0; )
 	{
-		float x[4], y[4];
-		float u[4], v[4];
-		for(int i = 0; i < 4; i++)
+		uint now;
+		Vertex* const p_out = makeRoom(s, left, &now);
+		for(uint i = 0; i < 4 * now; i++)
 		{
-			x[i] = p_vertices[q + i].position.x;
-			y[i] = p_vertices[q + i].position.y;
-			u[i] = p_vertices[q + i].uv.x;
-			v[i] = p_vertices[q + i].uv.y;
+			transform.apply(p_vertices[i].position.x, p_vertices[i].position.y, &p_out[i].position.x, &p_out[i].position.y);
+			uvMap.apply(p_vertices[i].uv.x, p_vertices[i].uv.y, &p_out[i].uv);
+			p_out[i].color = sameColor;
 		}
-		submit(s, x, y, u, v, colors);
+		queueQuads(s, now);
+		p_vertices += 4 * now;
+		left -= now;
 	}
 }
 
 void Renderer::quads(const RenderState& s, const Vertex* p_vertices, uint count)
 {
-	for(uint q = 0; q + 4 <= count; q += 4)
+	const Transform transform = transforms.back();
+	const UVMap uvMap(s.texture);
+	for(uint left = count / 4; left > 0; )
 	{
-		float x[4], y[4];
-		float u[4], v[4];
-		Vec4f colors[4];
-		for(int i = 0; i < 4; i++)
+		uint now;
+		Vertex* const p_out = makeRoom(s, left, &now);
+		for(uint i = 0; i < 4 * now; i++)
 		{
-			x[i] = p_vertices[q + i].position.x;
-			y[i] = p_vertices[q + i].position.y;
-			u[i] = p_vertices[q + i].uv.x;
-			v[i] = p_vertices[q + i].uv.y;
-			colors[i] = p_vertices[q + i].color;
+			transform.apply(p_vertices[i].position.x, p_vertices[i].position.y, &p_out[i].position.x, &p_out[i].position.y);
+			uvMap.apply(p_vertices[i].uv.x, p_vertices[i].uv.y, &p_out[i].uv);
+			p_out[i].color = p_vertices[i].color;
 		}
-		submit(s, x, y, u, v, colors);
+		queueQuads(s, now);
+		p_vertices += 4 * now;
+		left -= now;
 	}
 }
 
@@ -1229,25 +1282,24 @@ void Renderer::applyState()
 
 void Renderer::draw()
 {
-	const uint quadCount = static_cast<uint>(stream.size() / 4);
-	glExtBufferData(GL_ARRAY_BUFFER, stream.size() * sizeof(Vertex), &stream[0], GL_STREAM_DRAW);
+	glExtBufferData(GL_ARRAY_BUFFER, queued * sizeof(Vertex), &stream[0], GL_STREAM_DRAW);
 	pointAttributes2D();
-	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(quadCount * 6), GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
+	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(queued / 4 * 6), GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
 }
 
 void Renderer::flush(FlushReason reason)
 {
 	counters.flushes++;
-	if(stream.empty()) return;
+	if(!queued) return;
 
 	applyState();
 	draw();
 
 	counters.draws++;
 	counters.drawsByReason[reason]++;
-	counters.quads += static_cast<uint>(stream.size() / 4);
+	counters.quads += queued / 4;
 	checkRecord();
-	stream.clear();
+	queued = 0;
 
 	// The binding is the current texture again, which a raw upload or copy
 	// after a setTexture relies on.

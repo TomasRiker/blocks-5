@@ -251,6 +251,8 @@ private:
 	// GL's matrix stack was.
 	struct Transform
 	{
+		void apply(float x, float y, float* p_outX, float* p_outY) const;
+
 		float m00, m01, m10, m11, tx, ty;
 		bool translationOnly;
 	};
@@ -273,6 +275,9 @@ private:
 	// A quad already in the target's pixels.
 	void pushQuad(const RenderState& s, const Vec2f* p_positions, const Vec2f* p_uvs, const Vec4f* p_colors);
 	void requireState(const RenderState& s);
+	// Room for the next *p_count of the wanted quads, handed over by queueQuads.
+	Vertex* makeRoom(const RenderState& s, uint wanted, uint* p_count);
+	void queueQuads(const RenderState& s, uint count);
 	void applyRareState();
 	void useProgram(uint id);
 	void applyState();
@@ -287,6 +292,7 @@ private:
 
 	// What is queued, and what it was queued against.
 	std::vector<Vertex> stream;
+	uint queued;	// vertices in use: the stream only grows
 	RenderState streamState;
 
 	// The state the next quad is drawn under.
