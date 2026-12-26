@@ -557,9 +557,12 @@ namespace
 	const int CELLS_Y = 30;
 
 	// The stripes texture: the mask's three stripes across, one period of the
-	// scan lines down.
-	const int STRIPES_WIDTH = 16;
-	const int STRIPES_HEIGHT = 128;
+	// scan lines down. Pixels beside each other read it a third of its width
+	// apart, and those below each other about a third of its height, so the whole
+	// of it has to fit into a small texture cache. On an Intel HD Graphics (GL
+	// 2.1) a picture of 1066x800 takes 2.6 ms longer with 8 KB of it than with 2.
+	const int STRIPES_WIDTH = 8;
+	const int STRIPES_HEIGHT = 64;
 
 	// The room around the picture in the raster's texture, in source pixels: the
 	// soft edge, one beam's offset and a pixel for the interpolation.
@@ -869,18 +872,22 @@ void U_Crt::updateStripes(float lineDepth)
 	stripesDepth = lineDepth;
 
 	// Across, one stripe out of three is bright and the other two dimmed: the
-	// first for red, the second for green, the third for blue. Each is some
-	// texels wide, so that an output pixel, which reads the middle of one, gets
-	// it pure. Down, the scan line, brightest in the middle. All of it as a share
-	// of the brightest spot, which present() puts back.
+	// first for red, the second for green, the third for blue. Each is two or
+	// three texels wide, so that an output pixel, which reads the middle of one,
+	// gets it pure. Down, the scan line, brightest in the middle. All of it as a
+	// share of the brightest spot, which present() puts back.
 	const float dim = colourFactor(1.0f - MASK_STRENGTH);
 	uchar pixels[STRIPES_HEIGHT][STRIPES_WIDTH][4];
 	for(int y = 0; y < STRIPES_HEIGHT; y++)
 	{
 		const float distance = (y + 0.5f) / STRIPES_HEIGHT - 0.5f;
 		const float line = lineBrightness(lineDepth, distance) / lineBrightness(lineDepth, 0.0f);
-		for(int x = 0; x < STRIPES_WIDTH; x++) for(int i = 0; i < 4; i++)
-			pixels[y][x][i] = static_cast<uchar>(255.0f * line * (3 * x / STRIPES_WIDTH == i ? 1.0f : dim) + 0.5f);
+		for(int x = 0; x < STRIPES_WIDTH; x++)
+		{
+			const int stripe = 3 * (2 * x + 1) / (2 * STRIPES_WIDTH);	// that the texel's middle is in
+			for(int i = 0; i < 4; i++)
+				pixels[y][x][i] = static_cast<uchar>(255.0f * line * (stripe == i ? 1.0f : dim) + 0.5f);
+		}
 	}
 	glBindTexture(GL_TEXTURE_2D, stripesTextureID);
 	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, STRIPES_WIDTH, STRIPES_HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
