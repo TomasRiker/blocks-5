@@ -73,7 +73,7 @@ Four things run here, none needing Windows. Run at least the first two after any
 minute together.
 
 ```
-python3 Tools/verify.py      twenty-two static checks over the whole tree
+python3 Tools/verify.py      twenty-three static checks over the whole tree
 sh Tools/syntax.sh           compile every source with mingw; an ambiguous call, or an integer or a double to a float, fails it
 LinuxBuild/build.sh          the native build compiles and links with GCC
 cd WebBuild && ./build.sh    the browser port actually builds and links

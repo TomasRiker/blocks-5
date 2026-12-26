@@ -32,7 +32,7 @@ shared vertex buffer and `PresentProgram`'s four uniforms. `U_Crt` has four prog
 uniforms and vertex buffers of its own on top. **No name in
 a shader may be a keyword of any later GLSL version**, the layout qualifiers included: a Windows
 driver reserves them in the versionless source too and stops at a variable called `lines`, which every
-compiler here takes. **No filter carries a uniform it
+compiler here takes. `verify.py`'s `shader_names` check holds that. **No filter carries a uniform it
 does not have** — a shared slot table for every filter's uniforms is how `convergence` was once left unset
 in two hand-written lists. A shader that will not build is fatal for the three
 the picture depends on and not for `Crt`, which is an extra: `createUpscalerGL` logs the compiler's message,

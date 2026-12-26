@@ -713,6 +713,91 @@ def check_direct_gl_scope():
     return bad
 
 
+# The words that some version of GLSL, HLSL or Cg gives a meaning or reserves:
+# keywords, layout qualifiers, the names of HLSL's objects.
+SHADER_WORDS = set('''
+    active align asm asm_fragment atomic_uint attribute auto bank binding
+    bindless_image bindless_sampler bool bound_image bound_sampler break buffer
+    buffer_reference case cast catch cbuffer ccw centroid char class coherent
+    column_major common compile compile_fragment component const const_cast
+    constant_id continue cw decl default delete demote depth depth_any
+    depth_greater depth_less depth_unchanged discard do double dword dynamic_cast
+    early_fragment_tests else emit enum equal_spacing explicit export extern
+    external false filter fixed flat float for format fractional_even_spacing
+    fractional_odd_spacing friend get globallycoherent goto groupshared half highp
+    identity if in index inline inner_coverage inout input input_attachment_index
+    int interface invariant invocations isolines layout line line_strip lineadj
+    linear lines lines_adjacency local_size_x local_size_x_id local_size_y
+    local_size_y_id local_size_z local_size_z_id location long lowp matrix
+    max_primitives max_vertices mediump member_offset mutable namespace new
+    noinline nointerpolation noperspective num_views offset operator
+    origin_upper_left out output override_coverage packed packoffset partition
+    pass passthrough patch pixel_center_integer pixelfragment pixelshader point
+    point_mode points post_depth_coverage precise precision primitives private
+    protected public push_constant quads readonly register reinterpret_cast
+    resource restrict return row_major sample sampler sampler_state scalar
+    secondary_view_offset set shared short signed sizeof smooth snorm stateblock
+    stateblock_state static static_cast std140 std430 stencil stream string struct
+    subroutine superp switch tbuffer technique technique10 technique11 template
+    texture this throw triangle triangle_strip triangleadj triangles
+    triangles_adjacency true try typedef typeid typename uint uniform union unorm
+    unsigned using varying vector vertexfragment vertexshader vertices
+    viewport_relative virtual void volatile while writeonly xfb_buffer xfb_offset
+    xfb_stride
+
+    BlendState Buffer ByteAddressBuffer CompileShader ComputeShader ConstantBuffer
+    DepthStencilState DepthStencilView DomainShader GeometryShader HullShader
+    InputPatch LineStream OutputPatch PixelShader PointStream RasterizerState
+    RenderTargetView SamplerComparisonState SamplerState StructuredBuffer
+    TriangleStream VertexShader
+'''.split())
+
+# And their types and formats: dmat4x3, float4x4, int16_t, isampler2DRect, rgba16f
+SHADER_TYPES = re.compile(r'[a-z]{0,2}\d*(vec|mat)[234](x[234])?$|'
+                          r'(bool|int|uint|dword|half|fixed|float|double|min1[026](float|int|uint))([1-4](x[1-4])?)?$|'
+                          r'[bu]?(int|float)\d+_t$|'
+                          r'[a-z]?\d*(sampler|image|texture|subpassInput)([123]D|Cube|Rect|Buffer|MS|External|Shadow)\w*$|'
+                          r'[iu]?subpassInput$|'
+                          r'(r|rg|rgba)(8|16|32|64)(_snorm|f|i|ui)?$|r11f_g11f_b10f$|rgb10_a2(ui)?$', re.I)
+
+
+@check('shader_names')
+def check_shader_names():
+    """No name in a shader is a word that some shading language reserves.
+
+    A driver can know words that the shader's own version does not. Intel's for
+    the HD Graphics on GL 2.1 (8.15.10.2900) refuses a variable called "lines",
+    a layout qualifier of GLSL 1.50, while Mesa and the browsers take it, so no
+    build here would show it. Every name a shader declares is therefore held
+    against the words of all versions of GLSL, HLSL and Cg.
+
+    A shader is C++ string literals here, so a declaration is looked for in
+    each literal by itself."""
+    declaration = re.compile(r'\b(?:void|bool|int|float|struct|[ib]?vec[234]|mat[234]|sampler\w+)\s+')
+    brackets = re.compile(r'\([^()]*\)')
+    bad = []
+    for path in source_files():
+        rel = os.path.relpath(path, ROOT).replace(os.sep, '/')
+        text = read(path)
+        # Blanking keeps every column, so a literal stands at the same place in both
+        for quoted in re.finditer(r'"[^"]*"', blank_noncode(text)):
+            literal = re.sub(r'\\.', ' ', text[quoted.start() + 1:quoted.end() - 1])
+            names = re.findall(r'#\s*define\s+(\w+)', literal)
+            for m in declaration.finditer(literal):
+                # What stands in brackets goes first, since it has commas of its own
+                rest = literal[m.end():]
+                while brackets.search(rest):
+                    rest = brackets.sub('', rest)
+                rest = re.split('[;()]', rest)[0]
+                names += re.findall(r'(?:^|,)\s*(\w+)\s*(?=[\[=,]|$)', rest)
+            for name in names:
+                if name in SHADER_WORDS or SHADER_TYPES.match(name):
+                    bad.append('%s:%d: "%s" - a word that some shading language reserves, '
+                               'so a driver may refuse it as a name'
+                               % (rel, text.count('\n', 0, quoted.start()) + 1, name))
+    return bad
+
+
 @check('naming')
 def check_naming():
     """The filename is the class name in lower case.

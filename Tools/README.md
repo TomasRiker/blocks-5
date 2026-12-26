@@ -24,6 +24,7 @@ Exit code 1 as soon as anything is reported.
 | `layer_bits` | A subclass adds its render layers with `\|=`; it does not replace the bits its base set. |
 | `raw_gl` | Every `gl*`, `glu*` or `glExt*` call stands in a file that owns raw GL (`RAW_GL_FILES`), and every owner still holds one. |
 | `direct_gl_scope` | In `texture.cpp` and `engine.cpp`, a raw call stands in a block that declared a `Renderer::DirectGL` before it. |
+| `shader_names` | No name in a shader is a word that some version of GLSL, HLSL or Cg reserves: a driver may know it and refuse it. |
 | `naming` | The filename is the class name in lower case. |
 | `version` | The version number lives in four places and must not drift. |
 | `gui_paths` | Every element path in the code must exist in a dialog XML. |
