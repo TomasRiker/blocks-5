@@ -60,7 +60,7 @@ enum BlendMode
 	BM_ADD_ALL,       // ONE, ONE / ONE, ONE
 	BM_BAKE,          // SRC_ALPHA, ONE_MINUS_SRC_ALPHA / ONE, ONE_MINUS_SRC_ALPHA
 	BM_PREMULTIPLIED, // ONE, ONE_MINUS_SRC_ALPHA / ONE, ONE_MINUS_SRC_ALPHA
-	BM_OVER_BLACK,    // SRC_ALPHA, ZERO / ONE, ZERO
+	BM_OVER_BLACK,    // SRC_ALPHA, ZERO / ONE, ONE
 	BM_REPLACE,       // ONE, ZERO / ONE, ZERO, and the blending off, which is faster on an old chip
 	BM_CONSTANT,      // CONSTANT_COLOR, CONSTANT_COLOR / ONE, ONE_MINUS_SRC_ALPHA, for Renderer::weather, which sets the constant
 	BM_COUNT

@@ -35,7 +35,7 @@ namespace
 		{GL_ONE, GL_ONE, GL_ONE, GL_ONE},                                       // BM_ADD_ALL
 		{GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA}, // BM_BAKE
 		{GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA},       // BM_PREMULTIPLIED
-		{GL_SRC_ALPHA, GL_ZERO, GL_ONE, GL_ZERO},                               // BM_OVER_BLACK
+		{GL_SRC_ALPHA, GL_ZERO, GL_ONE, GL_ONE},                                // BM_OVER_BLACK
 		{GL_ONE, GL_ZERO, GL_ONE, GL_ZERO},                                     // BM_REPLACE
 		{GL_CONSTANT_COLOR, GL_CONSTANT_COLOR, GL_ONE, GL_ONE_MINUS_SRC_ALPHA}  // BM_CONSTANT
 	};
@@ -78,7 +78,7 @@ namespace
 		"    gl_FragColor = color;\n"
 		"}\n";
 
-	// The night vision, over a copy of the frame whose alpha is the light field.
+	// The night vision, over a copy of the frame whose alpha says how dark it is.
 	// Its goggles know how bright something is and not which colour it has. The
 	// darkness is not quite black, or there would be no grain in it. v_color is
 	// no colour here but the two places in the grain.
@@ -98,7 +98,7 @@ namespace
 		"{\n"
 		"    vec4 frame = texture2D(u_texture, v_uv);\n"
 		"    float brightness = dot(frame.rgb, vec3(0.299, 0.587, 0.114));\n"
-		"    float seen = mix(21.0 / 255.0, brightness, frame.a);\n"
+		"    float seen = mix(brightness, 21.0 / 255.0, frame.a);\n"
 		"    seen *= texture2D(u_grain, v_color.xy).g * texture2D(u_grain, v_color.zw).g;\n"
 		"    gl_FragColor = vec4(seen * vec3(0.16, 1.0, 0.16), 1.0);\n"
 		"}\n";
@@ -284,6 +284,22 @@ namespace
 	BlendFuncSeparateProc p_blendFuncSeparate = 0;
 	typedef void (APIENTRY* BlendColorProc)(GLclampf, GLclampf, GLclampf, GLclampf);
 	BlendColorProc p_blendColor = 0;
+	typedef void (APIENTRY* BlendEquationSeparateProc)(GLenum, GLenum);
+	BlendEquationSeparateProc p_blendEquationSeparate = 0;
+
+#ifndef __EMSCRIPTEN__
+	// A function of OpenGL 2.0, which an old driver may only know by the name it
+	// had as an extension.
+	template<typename T>
+	T findFunction(const std::string& name)
+	{
+		void* p_function = SDL_GL_GetProcAddress(name.c_str());
+		if(!p_function) p_function = SDL_GL_GetProcAddress((name + "EXT").c_str());
+		if(!p_function)
+			graphicsError("This OpenGL driver has no " + name + ", which OpenGL 2.0 and every later version have.");
+		return reinterpret_cast<T>(p_function);
+	}
+#endif
 
 	void applyBlend(BlendMode mode)
 	{
@@ -403,6 +419,7 @@ inline void Renderer::Transform::apply(float x, float y, float* p_outX, float* p
 Renderer::Renderer()
 {
 	colorMask[0] = colorMask[1] = colorMask[2] = colorMask[3] = true;
+	subtractAlpha = false;
 	scissorOn = false;
 	scissorPosition = scissorSize = Vec2i(0, 0);
 	targetSize = Vec2i(0, 0);
@@ -417,6 +434,7 @@ Renderer::Renderer()
 	glBlend = BM_NORMAL;
 	glBlendKnown = false;
 	glWriteMask[0] = glWriteMask[1] = glWriteMask[2] = glWriteMask[3] = true;
+	glSubtractAlpha = false;
 	glScissorOn = false;
 	glScissorPosition = glScissorSize = Vec2i(0, 0);
 	projection = Mat4::identity();
@@ -442,20 +460,12 @@ void Renderer::init()
 #ifdef __EMSCRIPTEN__
 	p_blendFuncSeparate = reinterpret_cast<BlendFuncSeparateProc>(&glBlendFuncSeparate);
 	p_blendColor = reinterpret_cast<BlendColorProc>(&glBlendColor);
+	p_blendEquationSeparate = reinterpret_cast<BlendEquationSeparateProc>(&glBlendEquationSeparate);
 #else
-	p_blendFuncSeparate = reinterpret_cast<BlendFuncSeparateProc>(SDL_GL_GetProcAddress("glBlendFuncSeparate"));
-	if(!p_blendFuncSeparate)
-		p_blendFuncSeparate = reinterpret_cast<BlendFuncSeparateProc>(SDL_GL_GetProcAddress("glBlendFuncSeparateEXT"));
-	p_blendColor = reinterpret_cast<BlendColorProc>(SDL_GL_GetProcAddress("glBlendColor"));
-	if(!p_blendColor)
-		p_blendColor = reinterpret_cast<BlendColorProc>(SDL_GL_GetProcAddress("glBlendColorEXT"));
+	p_blendFuncSeparate = findFunction<BlendFuncSeparateProc>("glBlendFuncSeparate");
+	p_blendColor = findFunction<BlendColorProc>("glBlendColor");
+	p_blendEquationSeparate = findFunction<BlendEquationSeparateProc>("glBlendEquationSeparate");
 #endif
-	if(!p_blendFuncSeparate || !p_blendColor)
-	{
-		graphicsError(std::string("This OpenGL driver has no ") +
-					  (p_blendFuncSeparate ? "glBlendColor" : "glBlendFuncSeparate") +
-					  ", which OpenGL 1.4 and every later version have.");
-	}
 
 	// The programs: nine for the weather, one each for the night vision and the
 	// lava, and one for everything else. All are built here, so that a driver that
@@ -1477,6 +1487,11 @@ void Renderer::applyRareState()
 		glColorMask(colorMask[0], colorMask[1], colorMask[2], colorMask[3]);
 		memcpy(glWriteMask, colorMask, sizeof(colorMask));
 	}
+	if(!glRareKnown || glSubtractAlpha != subtractAlpha)
+	{
+		p_blendEquationSeparate(GL_FUNC_ADD, subtractAlpha ? GL_FUNC_REVERSE_SUBTRACT : GL_FUNC_ADD);
+		glSubtractAlpha = subtractAlpha;
+	}
 	if(!glRareKnown || glScissorOn != scissorOn ||
 	   (scissorOn && (glScissorPosition != scissorPosition || glScissorSize != scissorSize)))
 	{
@@ -1578,7 +1593,7 @@ void Renderer::record(Recording* p_into, const RenderState& s, const Vertex* p_v
 {
 	p_into->vertices.insert(p_into->vertices.end(), p_vertices, p_vertices + count);
 	const std::unordered_map<uint, uint>::const_iterator writes = textureWrites.find(s.texture.id);
-	const Recording::Batch batch = {s.texture.id, writes == textureWrites.end() ? 0 : writes->second, s.blend,
+	const Recording::Batch batch = {s.texture.id, writes == textureWrites.end() ? 0 : writes->second, s.blend, subtractAlpha,
 									{colorMask[0], colorMask[1], colorMask[2], colorMask[3]},
 									getClip(), static_cast<uint>(p_into->vertices.size())};
 	p_into->batches.push_back(batch);
@@ -1677,6 +1692,21 @@ Renderer::ColorMaskScope::~ColorMaskScope()
 	Renderer& renderer = Renderer::inst();
 	renderer.flush(FR_SCOPE);
 	memcpy(renderer.colorMask, previous, sizeof(previous));
+}
+
+Renderer::SubtractAlphaScope::SubtractAlphaScope()
+{
+	Renderer& renderer = Renderer::inst();
+	renderer.flush(FR_SCOPE);
+	previous = renderer.subtractAlpha;
+	renderer.subtractAlpha = true;
+}
+
+Renderer::SubtractAlphaScope::~SubtractAlphaScope()
+{
+	Renderer& renderer = Renderer::inst();
+	renderer.flush(FR_SCOPE);
+	renderer.subtractAlpha = previous;
 }
 
 Renderer::ScissorScope::ScissorScope(const Vec2i& position, const Vec2i& size)
@@ -1813,6 +1843,8 @@ void Renderer::checkRecord()
 	glGetBooleanv(GL_COLOR_WRITEMASK, mask);
 	for(int i = 0; i < 4; i++)
 		if((mask[i] != 0) != colorMask[i]) { wrong += " color-mask"; break; }
+	glGetIntegerv(GL_BLEND_EQUATION_ALPHA, &value);
+	if((value == GL_FUNC_REVERSE_SUBTRACT) != subtractAlpha) wrong += " alpha-equation";
 	const bool scissorIsOn = glIsEnabled(GL_SCISSOR_TEST) != 0;
 	if(scissorIsOn != scissorOn) wrong += " scissor";
 	else if(scissorOn)

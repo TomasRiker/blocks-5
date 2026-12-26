@@ -65,10 +65,11 @@ no longer state the batch is drawn under. A line is a quad per segment, half the
 with a wedge on the outside of a turn so a laser, a wire or a shot has no notch where it bends —
 `Renderer::polyline`, `line`, `point` and `rect` in place of a `glBegin`.
 
-**The rare state is a scope, never a field.** Colour mask and scissor are RAII
-objects (`ColorMaskScope`, `ScissorScope`): each flushes on construction, applies through the renderer at
+**The rare state is a scope, never a field.** Colour mask, subtracted alpha and scissor are RAII
+objects (`ColorMaskScope`, `SubtractAlphaScope`, `ScissorScope`): each flushes on construction, applies through the renderer at
 the next flush, flushes on destruction and puts the previous value back, so a restore cannot be forgotten
-and nesting is the C stack — a scissor inside a scissor clips to their intersection. The night vision and the credits mask channels; a window, an edit box
+and nesting is the C stack — a scissor inside a scissor clips to their intersection. The night vision and the credits mask channels,
+and the night vision subtracts alpha; a window, an edit box
 and a list clip their contents, the level select its preview. Drawing inside a scope is ordinary batched
 drawing, and a clear obeys the scopes as a draw does. A render target of another size
 (`Renderer::beginTarget`, inside `Engine::beginRenderToTexture`'s framebuffer switch) pushes the
@@ -99,7 +100,8 @@ and an incomplete one is like no other. A native test-hooks build reads the rows
 error when they changed although the recording did not (`TestHooks::checkWatchedRows`), and `smoke.sh` fails on it.
 
 **The frame is not cleared for a game state, which draws over all of it**: natively the last picture is still in it. A
-skin's background may be transparent, and `BM_OVER_BLACK` keeps that from showing through. A test-hooks build fills the
+skin's background may be transparent, and `BM_OVER_BLACK` keeps that from showing through, and the frame's alpha at the
+1 that the night vision and the distortion grid go by. A test-hooks build fills the
 frame with magenta first, so a hole that a state leaves shows in `frames.sh`.
 
 **Nothing uses a stencil, and the framebuffer has none.** An Intel HD Graphics on GL 2.1 (driver
@@ -212,7 +214,7 @@ one file that owns it.
 
 **A native test-hooks build reads GL back after every draw.** `Renderer::checkRecord` compares the
 binding, the four blend factors and the blend enable, the program, both buffer bindings, the colour
-mask, the scissor enable and its box against what the renderer applied, and
+mask, the alpha's blend equation, the scissor enable and its box against what the renderer applied, and
 `frames.sh` fails on any line it prints. A wrong record is a wrong picture rather than a slow one, and a
 message in a log nobody reads is not a check. Not in the browser, where that is a WebGL `getParameter`
 per draw and would swamp `perf.js`; what it looks for is the tree's own code, the same on both platforms.
@@ -343,11 +345,12 @@ up for that, since blending them over each other would not agree where three dir
 for all of them, and the others have no alpha.
 
 **The night vision is one draw over a copy of the frame** (`Level::renderNightVision`), by a program of its own
-(`Renderer::nightVision`). The frame's alpha is its light field: wiped, then every light adds
-to it, and what glints (`RL_SPARKLE`) is drawn into the picture and the field alike, so that it is seen by its
-own light. The program reads both from the copy and writes the brightness as a shade of green, darkened by the
-field and under two layers of noise. Blends could do that too, all but the brightness, because a blend keeps the
-three colours apart, but they would go over every pixel four times: under llvmpipe on one core the night vision
+(`Renderer::nightVision`). The frame's alpha says how dark it is. It is 1 all over by then, because everything
+drawn into the frame leaves an alpha of 1 as it is, so there is nothing to wipe first. Every light takes its share
+off it (`Renderer::SubtractAlphaScope`), and what glints (`RL_SPARKLE`) is drawn into the picture and lights it alike, so
+that it is seen by its own light. The program reads both from the copy and writes the brightness as a shade of green,
+darkened by the alpha and under two layers of noise. Blends could do that too, all but the brightness, because a blend
+keeps the three colours apart, but they would go over every pixel four times: under llvmpipe on one core the night vision
 takes 6 ms this way, lights included, and 8 to 9 that way. Its quad and its copy are the screen's, so every pixel is
 made from the same one of the copy, whatever the camera shake does. It covers the screen under the panel too,
 because a skin's panel may be see-through: the space skin's has round corners.
