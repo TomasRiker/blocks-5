@@ -2636,22 +2636,24 @@ void Level::renderNightVision(const Vec2i& offset,
 	const Vec2f to = from + Vec2f(640.0f, 480.0f);
 	const Vec2f corners[4] = {from, Vec2f(to.x, from.y), to, Vec2f(from.x, to.y)};
 	{
-		// The alpha channel becomes the light field: wiped to zero, then
-		// the lights are added into it and nothing else is written.
-		Renderer::ColorMaskScope alphaOnly(false, false, false, true);
-		renderer.setBlend(BM_ZERO);
-		renderer.rect(from, to, Vec4f(0.0f, 0.0f, 0.0f, 0.0f));
-		renderer.setBlend(BM_ADD_ALL);
-		renderObjects(RL_LIGHT, Vec2i(0, 0), Vec4f(1.0f), false);
-		p_glowParticleSystem->render(fraction);
-		p_gasParticleSystem->render(fraction, NIGHT_GAS_GLOW);
-		if(thunderstorm) lightning.render();
-		renderer.setBlend(BM_NORMAL);
-	}
+		// The alpha channel says how dark it is, and that is 1 all over, as after
+		// everything opaque. So nothing has to be wiped: the lights are taken off
+		// it, and nothing else is written.
+		Renderer::SubtractAlphaScope lights;
+		{
+			Renderer::ColorMaskScope alphaOnly(false, false, false, true);
+			renderer.setBlend(BM_ADD_ALL);
+			renderObjects(RL_LIGHT, Vec2i(0, 0), Vec4f(1.0f), false);
+			p_glowParticleSystem->render(fraction);
+			p_gasParticleSystem->render(fraction, NIGHT_GAS_GLOW);
+			if(thunderstorm) lightning.render();
+			renderer.setBlend(BM_NORMAL);
+		}
 
-	// What glints is drawn into the picture and the field alike, and so is seen
-	// by its own light in the dark.
-	renderObjects(RL_SPARKLE, Vec2i(0, 0), Vec4f(1.0f), false);
+		// What glints is drawn into the picture and lights it alike, and so is seen
+		// by its own light in the dark.
+		renderObjects(RL_SPARKLE, Vec2i(0, 0), Vec4f(1.0f), false);
+	}
 
 	// The noise lies on it in two layers of different scale. The windows are the
 	// ones update() cut, and not a second copy of their size, since the two have

@@ -165,7 +165,8 @@ public:
 	void quads3D(const RenderState& s, const Mat4& transform, const Vertex3* p_vertices, uint count, bool cullBackFaces);
 
 	// The night vision, one draw of a program of its own: a copy of the frame in
-	// shades of green, lit by its alpha, under two layers of the grain picture.
+	// shades of green, the darker the more alpha it has, under two layers of the
+	// grain picture.
 	void nightVision(const TextureRef& copy, const TextureRef& grain, const Vec2f* p_corners,
 					 const Vec2f* p_grainUvs1, const Vec2f* p_grainUvs2);
 
@@ -245,6 +246,16 @@ public:
 		bool previous[4];
 	};
 
+	// What is drawn takes its alpha off the target's instead of adding it.
+	class SubtractAlphaScope
+	{
+	public:
+		SubtractAlphaScope();
+		~SubtractAlphaScope();
+	private:
+		bool previous;
+	};
+
 	// Clip to a rectangle of the target, top-left origin; one inside
 	// another clips to their intersection.
 	class ScissorScope
@@ -275,11 +286,13 @@ public:
 	private:
 		friend class Renderer;
 
+		// Compared byte by byte, so there must be no padding between the members.
 		struct Batch
 		{
 			uint textureID;
 			uint textureWrites;	// as many as there had been by then
 			BlendMode blend;
+			uint subtractAlpha;
 			bool colorMask[4];
 			ScreenRegion::Rect clip;
 			uint end;	// of its vertices
@@ -408,6 +421,7 @@ private:
 
 	// The rare state as the scopes left it.
 	bool colorMask[4];
+	bool subtractAlpha;
 	bool scissorOn;
 	Vec2i scissorPosition;
 	Vec2i scissorSize;
@@ -441,6 +455,7 @@ private:
 	BlendMode glBlend;
 	bool glBlendKnown;
 	bool glWriteMask[4];
+	bool glSubtractAlpha;
 	bool glScissorOn;
 	Vec2i glScissorPosition;
 	Vec2i glScissorSize;

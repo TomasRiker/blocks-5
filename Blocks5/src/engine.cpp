@@ -1753,7 +1753,7 @@ void Engine::render()
 #elif defined(__EMSCRIPTEN__)
 	// Free on a phone, whose GPU would otherwise load the last picture back into
 	// its tiles.
-	renderer.clear(Vec4f(0.0f));
+	renderer.clear(Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
 #endif
 
 	// Render the game, over all of the frame, which still holds the last picture.

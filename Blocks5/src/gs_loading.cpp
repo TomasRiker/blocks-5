@@ -163,7 +163,7 @@ GS_Loading::~GS_Loading()
 void GS_Loading::onRender()
 {
 	Renderer& renderer = Renderer::inst();
-	renderer.clear(Vec4f(0.0f, 0.0f, 0.0f, 0.0f));
+	renderer.clear(Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
 
 #ifdef __EMSCRIPTEN__
 	if(waitingForClick)
