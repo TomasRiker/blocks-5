@@ -207,34 +207,76 @@ bool Cannon::fire()
 	new Projectile(level, Vec2f(7.5f, 7.5f) + 5.0f * up + shownPosition * 16.0f, up * Projectile::CANNON_SPEED);
 
 	ParticleSystem* p_particleSystem = level.getParticleSystem();
+	ParticleSystem* p_glowParticleSystem = level.getGlowParticleSystem();
+	const Vec2f muzzle = Vec2f(7.5f, 7.5f) + 5.0f * up + getDrawnPosition() * 16.0f;
 	ParticleSystem::Particle p;
 
-	// Fire and smoke forward and to the sides: few and solid particles, not many
-	// faint ones, because a level can have ten cannons that all fire in the same
-	// tick. Their speeds are spread evenly, or so few would leave gaps.
-	for(int i = 0; i < 10; i++)
+	// The flash: a long tongue of fire forward and a short one to each side.
+	// Few and solid particles, 30 in all, because a level can have ten cannons
+	// that all fire in the same tick. The colours are the skin's own flame
+	// picture's, so that its fire and its cannons go together.
+	p.gravity = 0.0f;
+	p.positionOnTexture = Vec2b(34, 2);
+	p.sizeOnTexture = Vec2b(12, 12);
+	const Vec2f jets[] = {up, right, -right};
+	for(int j = 0; j < 3; j++)
 	{
-		const float speed = 4.0f + 0.3f * (static_cast<float>(i) + random(0.0f, 1.0f));
-		p.lifetime = static_cast<ushort>(random(5, 10));
-		p.damping = 0.99f;
-		p.gravity = 0.005f;
-		p.positionOnTexture = Vec2b(64, 0);
-		p.sizeOnTexture = Vec2b(16, 16);
-		p.position = Vec2f(7.5f, 7.5f) + 5.0f * up + getDrawnPosition() * 16.0f;
-		p.velocity = speed * up + Vec2f(random(-0.8f, 0.8f), 0.0f);
-		p.color = Vec4f(1.0f, 1.0f, 1.0f, random(0.8f, 1.2f));
-		p.deltaColor = -p.color / static_cast<float>(p.lifetime);
-		p.rotation = random(0.0f, 10.0f);
-		p.deltaRotation = random(-0.1f, 0.1f);
-		p.size = random(0.28f, 0.38f);
-		p.deltaSize = random(0.03f, 0.07f);
-		p_particleSystem->addParticle(p);
+		const Vec2f along = jets[j];
+		const Vec2f across(-along.y, along.x);
+		const float reach = j ? 0.75f : 1.0f;
 
-		p.velocity = speed * right + Vec2f(0.0f, random(-0.8f, 0.8f));
-		p_particleSystem->addParticle(p);
+		// The flames. Their speeds are spread evenly from the muzzle to the
+		// tip, or so few would leave gaps, and they brake hard, so the fire
+		// stays at the barrel. Towards the tip they are smaller and die sooner.
+		// They cool from yellow to red: the blue goes first, then the green.
+		const int numFlames = j ? 5 : 8;
+		for(int i = 0; i < numFlames; i++)
+		{
+			const float tip = (static_cast<float>(i) + random(0.0f, 1.0f)) / numFlames;
+			p.lifetime = static_cast<ushort>(random(10.0f, 15.0f) - 4.0f * tip);
+			p.damping = 0.72f;
+			p.position = muzzle;
+			p.velocity = reach * (1.0f + 7.5f * tip) * along + random(-0.7f, 0.7f) * across;
+			p.color = Vec4f(1.3f, random(0.9f, 1.3f), 0.9f, 1.1f);
+			p.deltaColor = Vec4f(-0.4f, -0.9f, -0.9f, -0.9f) / p.lifetime;
+			p.rotation = random(0.0f, 10.0f);
+			p.deltaRotation = random(-0.1f, 0.1f);
+			p.size = (j ? 0.6f : 1.0f) * (random(0.75f, 0.95f) - 0.4f * tip);
+			p.deltaSize = -0.6f * p.size / p.lifetime;
+			p_particleSystem->addParticle(p);
+		}
 
-		p.velocity = -speed * right + Vec2f(0.0f, random(-0.8f, 0.8f));
-		p_particleSystem->addParticle(p);
+		// The white-hot core, which shines over the flames and is gone first.
+		const int numCores = j ? 2 : 4;
+		for(int i = 0; i < numCores; i++)
+		{
+			const float tip = (static_cast<float>(i) + 0.5f) / numCores;
+			p.lifetime = static_cast<ushort>(random(5, 8));
+			p.position = muzzle;
+			p.velocity = reach * (0.5f + 5.0f * tip) * along;
+			p.color = Vec4f(1.3f, 1.1f, 0.9f, 0.7f);
+			p.deltaColor = Vec4f(0.0f, -0.4f, -0.6f, -p.color.a) / p.lifetime;
+			p.size = (j ? 0.65f : 1.0f) * (1.0f - 0.4f * tip);
+			p.deltaSize = -0.3f * p.size / p.lifetime;
+			p_glowParticleSystem->addParticle(p);
+		}
+	}
+
+	// Sparks that fly on ahead of the fire
+	p.positionOnTexture = Vec2b(37, 5);
+	p.sizeOnTexture = Vec2b(6, 6);
+	for(int i = 0; i < 4; i++)
+	{
+		p.lifetime = static_cast<ushort>(random(12, 25));
+		p.damping = 0.9f;
+		p.gravity = 0.05f;
+		p.position = muzzle;
+		p.velocity = random(2.5f, 6.0f) * up + random(-2.0f, 2.0f) * right;
+		p.color = Vec4f(2.0f, 1.8f, 1.2f, 1.0f);
+		p.deltaColor = Vec4f(-1.0f, -1.3f, -1.0f, -0.7f) / p.lifetime;
+		p.size = random(0.25f, 0.4f);
+		p.deltaSize = -0.5f * p.size / p.lifetime;
+		p_glowParticleSystem->addParticle(p);
 	}
 
 	reload = 100;
