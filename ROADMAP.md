@@ -2414,8 +2414,9 @@ white ice and the salmon bricks with white mortar, so these cells go over the
 same way.
 
 So do two destroyable walls of `blocks_01` and `blocks_02`, `G` at (16, 80) and
-`k` at (96, 112), which carry cracks in `tileset.png` alone. An export from a PSD
-makes them look like the solid `F` and `V` again.
+`k` at (96, 112). In `tileset.png` alone they are the solid `F` and `V` with a
+crack in the middle. An export from a PSD takes the crack away again, and they are
+hard to tell from the solid walls.
 
 
 68. Record each level's solve time and show it in the level selection

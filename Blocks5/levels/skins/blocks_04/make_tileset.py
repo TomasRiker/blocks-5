@@ -307,43 +307,46 @@ def lead_bricks():
     return np.clip(t, 0, 1)
 
 
-# The cracks ('#') through a destroyable wall. They meet across the tile's
-# edges, so a group of such walls breaks into one heap of lumps.
-CRACKS = np.array([list(row) for row in (
-    ".#......#...##..",
-    "..#....##.##....",
-    "..#########.....",
-    ".#.....###......",
-    "#......####.....",
-    "#......#...##...",
-    ".......#.....###",
-    "..............##",
-    "......#........#",
-    "......#........#",
-    "...#####......##",
-    "###.....########",
-    "#.......##......",
-    "#.......#.......",
-    "#.......#......#",
-    "##......#.....##")]) == '#'
+# The crack in a destroyable wall, from 3 where it is deepest to 1 where it
+# runs out. It fades out before the tile's edges, where the picture is the solid
+# wall's: these walls mostly stand alone in the middle of solid ones, and a crack
+# cut off at the edge would outline the tile as a square.
+CRACK = np.array([[0 if c == '.' else int(c) for c in row] for row in (
+    "................",
+    "...1.......1....",
+    "....2.....22....",
+    ".....3....3.....",
+    ".....33.333.....",
+    "......333.......",
+    "..1233..3.....1.",
+    ".12..3..33...2..",
+    ".....2...33333..",
+    "...1.....3...21.",
+    "...2....33......",
+    "...33..33.......",
+    "....3333........",
+    "......33........",
+    ".......22.......",
+    "................")]) / 3.0
 
 
 def cracked(rgb, soft=False):
-    """The destroyable version of a wall: the same picture broken into lumps,
-    each lit at its top left, with some of the floor showing in the cracks.
-    soft is for a wall without joints or rivets of its own, which deep cracks
-    would turn into a different wall. Its cracks go only partway through."""
+    """The destroyable version of a wall: the same picture with a crack in it,
+    lit along its bottom right edge, with some of the floor showing through.
+    soft is for a wall without joints or rivets of its own, on which a deep
+    crack would stand out too much. Its crack goes only partway through."""
     if soft:
-        dark, lit, add, shade, solid = 0.58, 1.10, 0.025, 0.94, 1.0
+        dark, lit, add, shade, solid = 0.50, 1.12, 0.03, 0.92, 1.0
     else:
-        dark, lit, add, shade, solid = 0.25, 1.35, 0.06, 0.72, 0.6
-    after = np.roll(CRACKS, 1, 0) | np.roll(CRACKS, 1, 1)
-    before = np.roll(CRACKS, -1, 0) | np.roll(CRACKS, -1, 1)
-    t = rgb.copy()
-    t[~CRACKS & before & ~after] *= shade
-    t[~CRACKS & after] = t[~CRACKS & after] * lit + add
-    t[CRACKS] *= dark
-    return rgba(np.clip(t, 0, 1), np.where(CRACKS, solid, 1.0))
+        dark, lit, add, shade, solid = 0.30, 1.30, 0.055, 0.76, 0.7
+    # how deep the crack is above or left of a pixel, and below or right of it
+    after = np.maximum(np.roll(CRACK, 1, 0), np.roll(CRACK, 1, 1))[..., None]
+    before = np.maximum(np.roll(CRACK, -1, 0), np.roll(CRACK, -1, 1))[..., None]
+    d = CRACK[..., None]
+    edge = np.where(after > 0, rgb * (1 + (lit - 1) * after) + add * after,
+                    rgb * (1 - (1 - shade) * before))
+    t = np.where(d > 0, rgb * (1 - (1 - dark) * d), edge)
+    return rgba(np.clip(t, 0, 1), 1 - (1 - solid) * CRACK)
 
 
 WHITE = white_tiles()
