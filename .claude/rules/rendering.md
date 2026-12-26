@@ -15,9 +15,9 @@ game draws — the level, the GUI, the game states, the crossfades, the
 credits, the weather, the distortion grid, the hint's note — goes through `Renderer` (`renderer.h`), the present
 draws through a `PresentProgram` of the filter's, and raw GL survives only in the files that own it, which
 `verify.py`'s `RAW_GL_FILES` lists with a reason each: the renderer itself, the texture upload, the engine's
-framebuffer, render target, readback and present, the present filters, and the entry-point loader. Nothing
-fixed-function is left on any platform, and the browser build links against WebGL alone, with no emulation
-in between.
+framebuffer, render target, readback and present, the present filters, and the entry-point loader. Of the
+fixed function only the vertex stage is left, natively and where a driver's vertex shaders are slow (below),
+and the browser build links against WebGL alone, with no emulation in between.
 
 **The floor is GL 2.0 with framebuffer objects, and it is a floor, not a hope.** Buffers are core in GL
 1.5 (2003), shaders in GL 2.0 (2004), framebuffer objects an EXT from 2004; both software rasterizers
@@ -55,6 +55,15 @@ something raw needs the screen in order. The test hook reports every one of thos
 (`batch.byReason`), which is the instrument every later tuning decision is made with. One GL 2.0 program
 draws everything but the weather, the lava and the night vision: `texture2D * colour`, the colour clamped to 0..1 in the
 vertex stage on every platform, and no `discard`.
+
+**Every program takes its vertices the same way, natively maybe without a vertex shader.** A vertex is a position,
+sets of two or four numbers, which are places in pictures, and a colour. The one vertex shader, written to fit each
+program (`writeVertexStage`), only passes them on, so whatever else a corner needs is worked out on the processor, the
+weather's scrolling included. That way OpenGL's fixed function can take the shader's place, which it does for a program without
+one, in every context but a core profile's. An old driver may run vertex shaders on the processor: an Intel HD Graphics
+on GL 2.1 takes 1.3 us for a quad with one, and 0.4 without. So `Renderer::chooseVertexStage` times both ways at the
+start and leaves the shaders out where they are far slower. `log.txt` has the times and the way taken, and
+`-vertexshader` and `-novertexshader` force one, under which `frames.sh` has to give the same pictures.
 
 **The GPU sets off before the frame is complete.** Left to itself, a driver may hold the draws back
 until it has collected enough of them or the frame is swapped, and the GPU idles meanwhile. So `Renderer::sendOff`

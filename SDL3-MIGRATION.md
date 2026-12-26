@@ -12,8 +12,8 @@ section 6 asks of the statically linked SDL 1.2 and shine - see the LICENCE sect
 
 **Read it with what has changed underneath since it was written.** ROADMAP item 54 put one renderer
 under the whole game and took Emscripten's legacy GL emulation out of the browser build: there is no
-`-sLEGACY_GL_EMULATION`, no `gl_immediate.cpp`, no fixed-function call and no GLU anywhere in the tree,
-and the browser links Emscripten's plain WebGL library. Three parts of this plan rested on those, and each
+`-sLEGACY_GL_EMULATION`, no `gl_immediate.cpp` and no GLU anywhere in the tree, the only fixed-function calls are
+native and optional (`Renderer::chooseVertexStage`), and the browser links Emscripten's plain WebGL library. Three parts of this plan rested on those, and each
 says so where it stands: E-GL-WEB (§3) shrinks from a kill switch on the emulation to a probe of the
 context SDL3 creates, Stage 2's third landmine (GLU vanishing from SDL3's Windows headers) has nothing
 left to hit, and Stage 6's browser paragraph loses the `GLImmediate` initialisation it was built around.

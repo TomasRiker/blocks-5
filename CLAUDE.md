@@ -47,7 +47,8 @@ offered update can be seen without publishing one, and nothing else does — `.i
 migration go by the real version. A ninth, `-framedelay <ms>` (`?framedelay=<ms>` in the browser), is
 the author's too: every rendered frame takes that much longer, a slow machine to try the input on.
 A tenth, `-novsync`, native only and in no readme either, has `-perf` show what a frame costs without the
-wait for the screen (`perf.md`).
+wait for the screen (`perf.md`). Two more of that kind, `-vertexshader` and `-novertexshader`, force one of the
+two ways to work out the quads' corners, between which a test at the start decides otherwise (`rendering.md`).
 
 **Framebuffer objects, GL 2.0 shaders and vertex buffer objects are requirements; the game says so and
 stops where one is missing** (`GLExtensions::init`, `Renderer::init`, `createFrameBuffer`, `createUpscalerGL`),
@@ -158,11 +159,12 @@ browser they are core and the header `#define`s them through. The three of the f
 - **A class whose ancestor already put bits in `renderLayers` adds with `|=`** — the `Electronics`
   parts, whose base sets `RL_WIRE`; assigning wipes the bit and nothing says so — and a render layer is
   an `RL_*` name, never a number (`rendering.md`).
-- **No display lists, no `GL_QUADS`, no wide lines, no alpha test, no fixed function at all**: WebGL has
+- **No display lists, no `GL_QUADS`, no wide lines, no alpha test, no fixed function**: WebGL has
   none of them, and the browser is the build nobody runs first. The rule above is what keeps them out,
   since nothing outside the renderer can reach GL to ask, and the browser build links against plain WebGL
   with no emulation, so one that slipped in would be an undefined symbol there rather than a black screen
-  (`rendering.md`, `web.md`).
+  (`rendering.md`, `web.md`). The one exception is native: where a driver's vertex shaders are far slower,
+  the renderer has the fixed function work out the quads' corners (`Renderer::chooseVertexStage`).
 - **The logic keeps the timing of 1.1.2, to the tick**, because levels and the machines in them are built
   on it: a cleanup must not change what a tick does, not even by a rounding or by the order it walks the
   objects in, so what is `double` there stays `double`, and `walkorder.cpp` stays as it is. After any change

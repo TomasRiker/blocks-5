@@ -40,152 +40,121 @@ namespace
 		{GL_CONSTANT_COLOR, GL_CONSTANT_COLOR, GL_ONE, GL_ONE_MINUS_SRC_ALPHA}  // BM_CONSTANT
 	};
 
-	// No #version, as in upscaler.cpp: 110 on the desktop, 100 in the browser,
-	// and this compiles as both. a_position is a vec4 fed with two components,
-	// which GL completes to (x, y, 0, 1), so the one program serves a 3D vertex
-	// with a stride switch. The clamp is fixed function's clamp of a vertex
-	// colour, on every platform: the game hands in colours above 1 on purpose.
-	const char* const p_vertexShader =
-		"attribute vec4 a_position;\n"
-		"attribute vec2 a_uv;\n"
-		"attribute vec4 a_color;\n"
-		"uniform mat4 u_projection;\n"
-		"varying vec2 v_uv;\n"
-		"varying vec4 v_color;\n"
-		"void main()\n"
-		"{\n"
-		"    gl_Position = u_projection * a_position;\n"
-		"    v_uv = a_uv;\n"
-		"    v_color = clamp(a_color, 0.0, 1.0);\n"
-		"}\n";
+	// The two ends of what goes from a vertex to the fragment shader: its sets of
+	// numbers, which are v_uv0, v_uv1 and so on there, and its colour, v_color. The
+	// vertex shader, the same for all programs, does nothing but pass them on, so
+	// that the fixed function can take its place (Renderer::chooseVertexStage).
+	//
+	// No #version, as in upscaler.cpp: 110 on the desktop, 100 in the browser, and
+	// this compiles as both. a_position is a vec4 fed with two or three numbers,
+	// which GL completes to (x, y, 0, 1) or (x, y, z, 1). The clamp is fixed
+	// function's clamp of a vertex colour, on every platform: the game hands in
+	// colours above 1 on purpose.
+	void writeVertexStage(const std::vector<int>& sets, bool hasColor, bool fixedVertices,
+						  std::string* p_vertexShader, std::string* p_fragmentStart)
+	{
+		std::string attributes, varyings, assignments, fixedNames;
+		char text[64];
+		for(int i = 0; i < static_cast<int>(sets.size()); i++)
+		{
+			sprintf(text, "attribute vec%d a_uv%d;\n", sets[i], i);
+			attributes += text;
+			sprintf(text, "varying vec%d v_uv%d;\n", sets[i], i);
+			varyings += text;
+			sprintf(text, "    v_uv%d = a_uv%d;\n", i, i);
+			assignments += text;
+			sprintf(text, "#define v_uv%d gl_TexCoord[%d]\n", i, i);
+			fixedNames += text;
+		}
+		if(hasColor)
+		{
+			attributes += "attribute vec4 a_color;\n";
+			varyings += "varying vec4 v_color;\n";
+			assignments += "    v_color = clamp(a_color, 0.0, 1.0);\n";
+			fixedNames += "#define v_color gl_Color\n";
+		}
 
-	// highp where the browser has it: the uv of a scrolling texture is
-	// what mediump quantises on a phone (.claude/rules/rendering.md).
+		*p_vertexShader = "attribute vec4 a_position;\n" + attributes +
+						  "uniform mat4 u_projection;\n" + varyings +
+						  "void main()\n"
+						  "{\n"
+						  "    gl_Position = u_projection * a_position;\n" + assignments +
+						  "}\n";
+		// highp where the browser has it: the uv of a scrolling texture is
+		// what mediump quantises on a phone (.claude/rules/rendering.md).
+		*p_fragmentStart = "#ifdef GL_ES\n"
+						   "#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
+						   "precision highp float;\n"
+						   "#else\n"
+						   "precision mediump float;\n"
+						   "#endif\n"
+						   "#endif\n" + (fixedVertices ? fixedNames : varyings);
+	}
+
+	// Each fragment shader below comes after such a start. It reads a set of two
+	// with .xy, because without a vertex shader every set has four.
 	const char* const p_fragmentShader =
-		"#ifdef GL_ES\n"
-		"#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
-		"precision highp float;\n"
-		"#else\n"
-		"precision mediump float;\n"
-		"#endif\n"
-		"#endif\n"
 		"uniform sampler2D u_texture;\n"
-		"varying vec2 v_uv;\n"
-		"varying vec4 v_color;\n"
 		"void main()\n"
 		"{\n"
-		"    vec4 color = texture2D(u_texture, v_uv) * v_color;\n"
-		"    gl_FragColor = color;\n"
+		"    gl_FragColor = texture2D(u_texture, v_uv0.xy) * v_color;\n"
 		"}\n";
 
 	// The night vision, over a copy of the frame whose alpha says how dark it is.
 	// Its goggles know how bright something is and not which colour it has. The
-	// darkness is not quite black, or there would be no grain in it. v_color is
-	// no colour here but the two places in the grain.
+	// darkness is not quite black, or there would be no grain in it. v_uv1 has two
+	// places in the grain.
 	const char* const p_nightFragmentShader =
-		"#ifdef GL_ES\n"
-		"#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
-		"precision highp float;\n"
-		"#else\n"
-		"precision mediump float;\n"
-		"#endif\n"
-		"#endif\n"
 		"uniform sampler2D u_texture;\n"
 		"uniform sampler2D u_grain;\n"
-		"varying vec2 v_uv;\n"
-		"varying vec4 v_color;\n"
 		"void main()\n"
 		"{\n"
-		"    vec4 frame = texture2D(u_texture, v_uv);\n"
+		"    vec4 frame = texture2D(u_texture, v_uv0.xy);\n"
 		"    float brightness = dot(frame.rgb, vec3(0.299, 0.587, 0.114));\n"
 		"    float seen = mix(brightness, 21.0 / 255.0, frame.a);\n"
-		"    seen *= texture2D(u_grain, v_color.xy).g * texture2D(u_grain, v_color.zw).g;\n"
+		"    seen *= texture2D(u_grain, v_uv1.xy).g * texture2D(u_grain, v_uv1.zw).g;\n"
 		"    gl_FragColor = vec4(seen * vec3(0.16, 1.0, 0.16), 1.0);\n"
 		"}\n";
 
-	// The lava. The attributes carry a LavaVertex: a_position has the place in the
-	// edges' picture as well, a_uv those in the back's and the front's, and a_color
-	// is no colour but the shares.
-	const char* const p_lavaVertexShader =
-		"attribute vec4 a_position;\n"
-		"attribute vec4 a_uv;\n"
-		"attribute vec4 a_color;\n"
-		"uniform mat4 u_projection;\n"
-		"varying vec2 v_edges;\n"
-		"varying vec4 v_uv;\n"
-		"varying vec4 v_shares;\n"
-		"void main()\n"
-		"{\n"
-		"    gl_Position = u_projection * vec4(a_position.xy, 0.0, 1.0);\n"
-		"    v_edges = a_position.zw;\n"
-		"    v_uv = a_uv;\n"
-		"    v_shares = a_color;\n"
-		"}\n";
-
+	// The lava, from a LavaVertex: v_uv0 is the place in the edges' picture, v_uv1
+	// has those in the back's and the front's, and v_color is no colour but the
+	// shares.
 	const char* const p_lavaFragmentShader =
-		"#ifdef GL_ES\n"
-		"#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
-		"precision highp float;\n"
-		"#else\n"
-		"precision mediump float;\n"
-		"#endif\n"
-		"#endif\n"
 		"uniform sampler2D u_back1;\n"
 		"uniform sampler2D u_back2;\n"
 		"uniform sampler2D u_front;\n"
 		"uniform sampler2D u_edges;\n"
-		"varying vec2 v_edges;\n"
-		"varying vec4 v_uv;\n"
-		"varying vec4 v_shares;\n"
 		"void main()\n"
 		"{\n"
-		"    vec3 lava = v_shares.x * texture2D(u_back1, v_uv.xy).rgb +\n"
-		"                v_shares.y * texture2D(u_back2, v_uv.xy).rgb +\n"
-		"                v_shares.z * texture2D(u_front, v_uv.zw).rgb;\n"
-		"    gl_FragColor = texture2D(u_edges, v_edges).a * vec4(lava, v_shares.w);\n"
+		"    vec3 lava = v_color.x * texture2D(u_back1, v_uv1.xy).rgb +\n"
+		"                v_color.y * texture2D(u_back2, v_uv1.xy).rgb +\n"
+		"                v_color.z * texture2D(u_front, v_uv1.zw).rgb;\n"
+		"    gl_FragColor = texture2D(u_edges, v_uv0.xy).a * vec4(lava, v_color.w);\n"
 		"}\n";
 
-	// The weather's shaders, for one to three effects (rain, snow, clouds) of one
-	// to three layers. They add the layers up from the top one down, open being
-	// how much of what is below still shows. Rain and clouds under a dim light
-	// take an Intel HD Graphics (GL 2.1) 2.5 ms this way, and 4.8 with a blended
-	// pass for each layer. The light is in it too, see Renderer::weather.
+	// The weather, for one to three effects (rain, snow, clouds) of one to three
+	// layers, of which each v_uv has the places of two. They are added up from the
+	// top one down, open being how much of what is below still shows. Rain and
+	// clouds under a dim light take an Intel HD Graphics (GL 2.1) 2.5 ms this way,
+	// and 4.8 with a blended pass for each layer. The light is in it too, see
+	// Renderer::weather. A shade is a layer's brightness and alpha.
 	//
 	// The text holds just the layers there are, since that chip works out most of
-	// what an if on a uniform leaves out. It has no functions either: the driver
-	// (8.15.10.2900) crashes while compiling a vertex shader in which one reads a
-	// uniform array by its parameter.
-	//
-	// a_uv is the place in the caller's coordinates, and a shade is a layer's
-	// brightness and alpha.
-	void writeWeatherShaders(int effects, int layersPerEffect, std::string* p_vertexSource, std::string* p_fragmentSource)
+	// what an if on a uniform leaves out.
+	std::string writeWeatherShader(int effects, int layersPerEffect)
 	{
 		const int layers = effects * layersPerEffect;
-		std::string pictures, matrices, shades, varyings, places, sum;
+		std::string pictures, shades, sum;
 		char text[512];
 		for(int i = 0; i < effects; i++)
 		{
 			sprintf(text, "uniform sampler2D u_picture%d;\n", i);
 			pictures += text;
 		}
-		for(int i = 0; i < layers; i++)
-		{
-			sprintf(text, "uniform mat4 u_scroll%d;\n", i);
-			matrices += text;
-			sprintf(text, "uniform vec2 u_shade%d;\n", i);
-			shades += text;
-		}
-		for(int i = 0; i < layers; i += 2)
-		{
-			// two layers' places in one varying
-			sprintf(text, "varying vec4 v_uv%d;\n", i / 2);
-			varyings += text;
-			sprintf(text, "    v_uv%d = vec4((u_scroll%d * place).xy, (u_scroll%d * place).xy);\n",
-					i / 2, i, min(i + 1, layers - 1));
-			places += text;
-		}
 		for(int i = layers - 1; i >= 0; i--)
 		{
+			sprintf(text, "uniform vec2 u_shade%d;\n", i);
+			shades += text;
 			sprintf(text,
 					"    texel = texture2D(u_picture%d, v_uv%d.%s);\n"
 					"    weight = texel.a * u_shade%d.y * open;\n"
@@ -194,30 +163,15 @@ namespace
 					i / layersPerEffect, i / 2, i % 2 ? "zw" : "xy", i, i);
 			sum += text;
 		}
-		*p_vertexSource = "attribute vec4 a_position;\n"
-						  "attribute vec2 a_uv;\n"
-						  "uniform mat4 u_projection;\n" + matrices + varyings +
-						  "void main()\n"
-						  "{\n"
-						  "    gl_Position = u_projection * a_position;\n"
-						  "    vec4 place = vec4(a_uv, 0.0, 1.0);\n" + places +
-						  "}\n";
-		*p_fragmentSource = "#ifdef GL_ES\n"
-							"#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
-							"precision highp float;\n"
-							"#else\n"
-							"precision mediump float;\n"
-							"#endif\n"
-							"#endif\n"
-							"uniform float u_light;\n" + pictures + shades + varyings +
-							"void main()\n"
-							"{\n"
-							"    vec3 sum = vec3(0.0);\n"
-							"    float open = 1.0;\n"
-							"    float weight;\n"
-							"    vec4 texel;\n" + sum +
-							"    gl_FragColor = vec4(sum, 1.0 - open * u_light);\n"
-							"}\n";
+		return "uniform float u_light;\n" + pictures + shades +
+			   "void main()\n"
+			   "{\n"
+			   "    vec3 sum = vec3(0.0);\n"
+			   "    float open = 1.0;\n"
+			   "    float weight;\n"
+			   "    vec4 texel;\n" + sum +
+			   "    gl_FragColor = vec4(sum, 1.0 - open * u_light);\n"
+			   "}\n";
 	}
 
 	uint compileStage(GLenum type, const std::string& source, const char* p_what, std::string* p_log)
@@ -240,21 +194,28 @@ namespace
 		return shader;
 	}
 
-	// The game needs all of its programs and gives up where one will not be built.
-	uint buildProgram(const char* p_whose, const std::string& vertexSource, const std::string& fragmentSource)
+	// Returns 0 and the driver's words where the program will not be built. Without
+	// a text for it, it has no vertex shader.
+	uint linkProgram(const std::string& vertexSource, const std::string& fragmentSource, int numSets, std::string* p_log)
 	{
-		std::string log;
+		const bool fixedVertices = vertexSource.empty();
+		const uint vs = fixedVertices ? 0 : compileStage(GL_VERTEX_SHADER, vertexSource, "vertex", p_log);
+		if(!vs && !fixedVertices) return 0;
+		const uint fs = compileStage(GL_FRAGMENT_SHADER, fragmentSource, "fragment", p_log);
 		uint program = 0;
-		const uint vs = compileStage(GL_VERTEX_SHADER, vertexSource, "vertex", &log);
-		const uint fs = vs ? compileStage(GL_FRAGMENT_SHADER, fragmentSource, "fragment", &log) : 0;
-		if(vs && fs)
+		if(fs)
 		{
 			program = glExtCreateProgram();
-			glExtAttachShader(program, vs);
+			if(vs) glExtAttachShader(program, vs);
 			glExtAttachShader(program, fs);
 			glExtBindAttribLocation(program, 0, "a_position");
-			glExtBindAttribLocation(program, 1, "a_uv");
-			glExtBindAttribLocation(program, 2, "a_color");
+			for(int i = 0; i < numSets; i++)
+			{
+				char name[16];
+				sprintf(name, "a_uv%d", i);
+				glExtBindAttribLocation(program, 1 + i, name);
+			}
+			glExtBindAttribLocation(program, 1 + numSets, "a_color");
 			glExtLinkProgram(program);
 			GLint ok = 0;
 			glExtGetProgramiv(program, GL_LINK_STATUS, &ok);
@@ -262,21 +223,13 @@ namespace
 			{
 				char info[1024] = "";
 				glExtGetProgramInfoLog(program, sizeof(info) - 1, 0, info);
-				log = std::string("program: ") + info;
+				*p_log = std::string("program: ") + info;
 				glExtDeleteProgram(program);
 				program = 0;
 			}
+			glExtDeleteShader(fs);
 		}
 		if(vs) glExtDeleteShader(vs);
-		if(fs) glExtDeleteShader(fs);
-		if(!program)
-		{
-			const char* p_version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
-			const char* p_renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
-			graphicsError(std::string(p_whose) + " shader program could not be built (" + log + ").\n\n"
-						  "OpenGL reports version \"" + std::string(p_version ? p_version : "?") +
-						  "\" on \"" + std::string(p_renderer ? p_renderer : "?") + "\".");
-		}
 		return program;
 	}
 
@@ -288,6 +241,9 @@ namespace
 	BlendEquationSeparateProc p_blendEquationSeparate = 0;
 
 #ifndef __EMSCRIPTEN__
+	typedef void (APIENTRY* ClientActiveTextureProc)(GLenum);
+	ClientActiveTextureProc p_clientActiveTexture = 0;
+
 	// A function of OpenGL 2.0, which an old driver may only know by the name it
 	// had as an extension.
 	template<typename T>
@@ -299,39 +255,18 @@ namespace
 			graphicsError("This OpenGL driver has no " + name + ", which OpenGL 2.0 and every later version have.");
 		return reinterpret_cast<T>(p_function);
 	}
+
+	void enableFixedArray(GLenum array, bool on)
+	{
+		if(on) glEnableClientState(array);
+		else glDisableClientState(array);
+	}
 #endif
 
 	void applyBlend(BlendMode mode)
 	{
 		const GLenum* f = BLEND_FACTORS[mode];
 		p_blendFuncSeparate(f[0], f[1], f[2], f[3]);
-	}
-
-	// The attribute pointers, set again after every glBufferData of the
-	// stream. A driver may give the buffer new storage when its size changes
-	// and keep the pointers aimed at the old one: an Intel HD Graphics on GL
-	// 2.1 (driver 8.15.10.2900) did, so every draw after the first read
-	// stale vertices - the menu a colour ramp, a window's controls gone - and
-	// only one quad a draw, which never changes the size, came out right.
-	void pointAttributes2D()
-	{
-		glExtVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(0));
-		glExtVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(2 * sizeof(float)));
-		glExtVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<const void*>(4 * sizeof(float)));
-	}
-
-	void pointAttributes3D()
-	{
-		glExtVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(0));
-		glExtVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(3 * sizeof(float)));
-		glExtVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3), reinterpret_cast<const void*>(5 * sizeof(float)));
-	}
-
-	void pointAttributesLava()
-	{
-		glExtVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(LavaVertex), reinterpret_cast<const void*>(0));
-		glExtVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(LavaVertex), reinterpret_cast<const void*>(4 * sizeof(float)));
-		glExtVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(LavaVertex), reinterpret_cast<const void*>(8 * sizeof(float)));
 	}
 
 	// Where a caller's texels become the coordinate GL samples with - quads3D
@@ -423,10 +358,10 @@ Renderer::Renderer()
 	scissorOn = false;
 	scissorPosition = scissorSize = Vec2i(0, 0);
 	targetSize = Vec2i(0, 0);
-	program = nightProgram = lavaProgram = vertexBuffer = indexBuffer = meshIndexBuffer = 0;
-	memset(weatherPrograms, 0, sizeof(weatherPrograms));
+	vertexBuffer = indexBuffer = meshIndexBuffer = 0;
+	vertexShaderUse = VSU_FASTER;
+	fixedVertices = false;
 	p_builtIn = 0;
-	uniformProjection = uniformTexture = uniformNightProjection = uniformLavaProjection = -1;
 	glKnown = false;
 	glRareKnown = false;
 	glBinding = 0;
@@ -467,37 +402,6 @@ void Renderer::init()
 	p_blendEquationSeparate = findFunction<BlendEquationSeparateProc>("glBlendEquationSeparate");
 #endif
 
-	// The programs: nine for the weather, one each for the night vision and the
-	// lava, and one for everything else. All are built here, so that a driver that
-	// refuses one says so at the start and not in the middle of a game. The
-	// weather's take an old one a third of a second.
-	program = buildProgram("The renderer's", p_vertexShader, p_fragmentShader);
-	nightProgram = buildProgram("The night vision's", p_vertexShader, p_nightFragmentShader);
-	lavaProgram = buildProgram("The lava's", p_lavaVertexShader, p_lavaFragmentShader);
-	uniformProjection = glExtGetUniformLocation(program, "u_projection");
-	uniformTexture = glExtGetUniformLocation(program, "u_texture");
-	uniformNightProjection = glExtGetUniformLocation(nightProgram, "u_projection");
-	uniformLavaProjection = glExtGetUniformLocation(lavaProgram, "u_projection");
-
-	// Which picture is on which unit stays as it is set here. Uniforms live in
-	// the program, not in the context, so nothing outside this file can change
-	// them.
-	glExtUseProgram(program);
-	glExtUniform1i(uniformTexture, 0);
-	glExtUseProgram(nightProgram);
-	glExtUniform1i(glExtGetUniformLocation(nightProgram, "u_texture"), 0);
-	glExtUniform1i(glExtGetUniformLocation(nightProgram, "u_grain"), 1);
-	glExtUseProgram(lavaProgram);
-	glExtUniform1i(glExtGetUniformLocation(lavaProgram, "u_back1"), 0);
-	glExtUniform1i(glExtGetUniformLocation(lavaProgram, "u_back2"), 1);
-	glExtUniform1i(glExtGetUniformLocation(lavaProgram, "u_front"), 2);
-	glExtUniform1i(glExtGetUniformLocation(lavaProgram, "u_edges"), 3);
-	for(int effects = 1; effects <= MAX_EFFECTS; effects++)
-	{
-		for(int layers = 1; layers <= MAX_LAYERS; layers++) initWeatherProgram(effects, layers);
-	}
-	glExtUseProgram(0);
-
 	// The buffers. The index buffer is built once, for quads with four vertices
 	// each.
 	glExtGenBuffers(1, &vertexBuffer);
@@ -514,6 +418,19 @@ void Renderer::init()
 		glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
 		glExtBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(ushort), &indices[0], GL_STATIC_DRAW);
 		glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+	}
+
+	// The programs: nine for the weather, one each for the night vision and the
+	// lava, and one for everything else. All are built here, so that a driver that
+	// refuses one says so at the start and not in the middle of a game. The
+	// weather's take an old one a third of a second.
+#ifndef __EMSCRIPTEN__
+	chooseVertexStage();
+#endif
+	if(!buildPrograms())
+	{
+		fixedVertices = false;
+		buildPrograms();
 	}
 
 	// The built-in picture. Linear filtering and a clamped edge, which is what
@@ -564,8 +481,146 @@ void Renderer::init()
 	stream.resize(4 * 4096);
 	glKnown = false;
 	printfLog("  Renderer: program %u, built-in in texture %u, %u quads a draw.\n",
-			  program, p_builtIn ? p_builtIn->ref().id : 0, MAX_QUADS);
+			  quadProgram.id, p_builtIn ? p_builtIn->ref().id : 0, MAX_QUADS);
 }
+
+bool Renderer::buildPrograms()
+{
+	if(!build(&quadProgram, "The renderer's", p_fragmentShader, {2}, true) ||
+	   !build(&nightProgram, "The night vision's", p_nightFragmentShader, {2, 4}, false) ||
+	   !build(&lavaProgram, "The lava's", p_lavaFragmentShader, {2, 4}, true)) return false;
+
+	// Which picture is on which unit stays as it is set here. Uniforms live in
+	// the program, not in the context, so nothing outside this file can change
+	// them.
+	glExtUseProgram(quadProgram.id);
+	glExtUniform1i(glExtGetUniformLocation(quadProgram.id, "u_texture"), 0);
+	glExtUseProgram(nightProgram.id);
+	glExtUniform1i(glExtGetUniformLocation(nightProgram.id, "u_texture"), 0);
+	glExtUniform1i(glExtGetUniformLocation(nightProgram.id, "u_grain"), 1);
+	glExtUseProgram(lavaProgram.id);
+	glExtUniform1i(glExtGetUniformLocation(lavaProgram.id, "u_back1"), 0);
+	glExtUniform1i(glExtGetUniformLocation(lavaProgram.id, "u_back2"), 1);
+	glExtUniform1i(glExtGetUniformLocation(lavaProgram.id, "u_front"), 2);
+	glExtUniform1i(glExtGetUniformLocation(lavaProgram.id, "u_edges"), 3);
+	for(int effects = 1; effects <= MAX_EFFECTS; effects++)
+	{
+		for(int layers = 1; layers <= MAX_LAYERS; layers++)
+		{
+			if(!buildWeatherProgram(effects, layers)) return false;
+		}
+	}
+	glExtUseProgram(0);
+	return true;
+}
+
+bool Renderer::buildWeatherProgram(int effects, int layersPerEffect)
+{
+	WeatherProgram& program = weatherPrograms[effects - 1][layersPerEffect - 1];
+	const int layers = effects * layersPerEffect;
+	std::vector<int> sets(layers / 2, 4);
+	if(layers % 2) sets.push_back(2);
+	if(!build(&program, "The weather's", writeWeatherShader(effects, layersPerEffect), sets, false)) return false;
+
+	program.uniformLight = glExtGetUniformLocation(program.id, "u_light");
+	char name[32];
+	for(int i = 0; i < layers; i++)
+	{
+		sprintf(name, "u_shade%d", i);
+		program.uniformShade[i] = glExtGetUniformLocation(program.id, name);
+	}
+	glExtUseProgram(program.id);
+	for(int i = 0; i < effects; i++)
+	{
+		sprintf(name, "u_picture%d", i);
+		glExtUniform1i(glExtGetUniformLocation(program.id, name), i);
+	}
+	return true;
+}
+
+bool Renderer::build(Program* p_program, const char* p_whose, const std::string& fragmentShader,
+					 const std::vector<int>& sets, bool hasColor)
+{
+	std::string vertexShader, fragmentStart, log;
+	writeVertexStage(sets, hasColor, fixedVertices, &vertexShader, &fragmentStart);
+	glExtDeleteProgram(p_program->id);	// the one of a try without vertex shaders
+	p_program->id = linkProgram(fixedVertices ? "" : vertexShader, fragmentStart + fragmentShader,
+								static_cast<int>(sets.size()), &log);
+	p_program->sets = sets;
+	p_program->hasColor = hasColor;
+	if(p_program->id)
+	{
+		p_program->uniformProjection = glExtGetUniformLocation(p_program->id, "u_projection");
+		return true;
+	}
+
+	// The game needs all of its programs and gives up where one will not be built.
+	if(!fixedVertices)
+	{
+		const char* p_version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+		const char* p_renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+		graphicsError(std::string(p_whose) + " shader program could not be built (" + log + ").\n\n"
+					  "OpenGL reports version \"" + std::string(p_version ? p_version : "?") +
+					  "\" on \"" + std::string(p_renderer ? p_renderer : "?") + "\".");
+	}
+	printfLog("  %s program needs a vertex shader here (%s).\n", p_whose, log.c_str());
+	return false;
+}
+
+#ifndef __EMSCRIPTEN__
+void Renderer::chooseVertexStage()
+{
+	// Where a program has no vertex shader, the fixed function works out the
+	// corners, in every context but a core profile's. Most GPUs gain nothing by
+	// that, but an old driver may run vertex shaders on the processor: with an
+	// Intel HD Graphics on GL 2.1 (driver 8.15.10.2900) a quad takes it 1.3 us,
+	// and 0.4 without one. A level has thousands of quads. So both ways hand over
+	// some here, outside the picture, and the vertex shaders go only where they are
+	// far slower.
+	uint error = glGetError();
+	if(error != GL_NO_ERROR) printfLog("+ An OpenGL error occured (Error: %d).\n", error);
+
+	GLint maxSets = 0;
+	glGetIntegerv(GL_MAX_TEXTURE_COORDS, &maxSets);
+	p_clientActiveTexture = reinterpret_cast<ClientActiveTextureProc>(SDL_GL_GetProcAddress("glClientActiveTexture"));
+	if(glGetError() != GL_NO_ERROR || maxSets < MAX_SETS || !p_clientActiveTexture)
+	{
+		printfLog("  The fixed function takes only %d sets of texture coordinates here.\n", maxSets);
+		return;
+	}
+
+	Program programs[2];	// with a vertex shader and without
+	uint64 times[2] = {1000000, 1000000};	// the best of three each
+	const uint count = 10000;
+	const Vertex corner = {Vec2f(2.0f, 2.0f), Vec2f(0.0f, 0.0f), Vec4f(1.0f, 1.0f, 1.0f, 1.0f)};
+	const std::vector<Vertex> corners(4 * count, corner);
+	for(int i = 0; i < 6; i++)
+	{
+		const int way = i % 2;
+		Program& program = programs[way];
+		fixedVertices = way == 1;
+		if(!program.id && !build(&program, "The renderer's", p_fragmentShader, {2}, true)) break;
+		useProgram(program);
+		loadProjection(program, Mat4::identity());
+		const uint64 begin = getExactTimeUS();
+		drawQuads(program, &corners[0], 4 * count, count);
+		glFlush();
+		times[way] = min(times[way], getExactTimeUS() - begin);
+		enableArrays(0);
+	}
+	glExtUseProgram(0);
+	for(int i = 0; i < 2; i++) glExtDeleteProgram(programs[i].id);
+	fixedVertices = false;
+
+	error = glGetError();
+	if(error != GL_NO_ERROR) printfLog("  The fixed function does not work here (OpenGL error %d).\n", error);
+	if(error != GL_NO_ERROR || !programs[1].id) return;
+	const bool slow = times[0] > 5000 && 2 * times[0] > 3 * times[1];
+	fixedVertices = vertexShaderUse == VSU_NEVER || (vertexShaderUse == VSU_FASTER && slow);
+	printfLog("  Corners of %u quads: %.2f ms with a vertex shader, %.2f ms without, so %s.\n", count,
+			  0.001 * static_cast<double>(times[0]), 0.001 * static_cast<double>(times[1]), fixedVertices ? "without" : "with");
+}
+#endif
 
 void Renderer::frameBegin(const Vec2i& size)
 {
@@ -1045,35 +1100,18 @@ void Renderer::mesh(const RenderState& s, const std::vector<Vertex>& vertices, c
 	}
 
 	// One draw of its own, because its indices are. They are uploaded before
-	// applyState() binds the other index buffer and bound again after it: the driver
-	// that pointAttributes2D() is about may hold on to old storage here as well.
+	// beginOwnDraw() binds the other index buffer and bound again after it: the
+	// driver that drawQuads() is about may hold on to old storage here as well.
 	flush(FR_EXPLICIT);
 	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, meshIndexBuffer);
 	glExtBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(ushort), &indices[0], GL_STREAM_DRAW);
-	glKnown = false;
-	streamState = s;
-	applyState();
-	glExtBufferData(GL_ARRAY_BUFFER, baked.size() * sizeof(Vertex), &baked[0], GL_STREAM_DRAW);
-	pointAttributes2D();
+	beginOwnDraw(quadProgram, projection, {s.texture.id}, s.blend);
 	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, meshIndexBuffer);
-	drawOwnQuads(count);
+	drawOwnQuads(quadProgram, &baked[0], static_cast<uint>(baked.size()), count);
 }
 
 void Renderer::quads3D(const RenderState& s, const Mat4& transform, const Vertex3* p_vertices, uint count, bool cullBackFaces)
 {
-	// One draw of its own: the batch goes up first, then the 3D layout and
-	// the caller's matrix take the program over for this draw, and the
-	// next flush puts the 2D layout and the projection back - glKnown and
-	// projectionDirty see to that.
-	flush(FR_EXPLICIT);
-	applyRareState();
-	useProgram(program);
-	glExtUniformMatrix4fv(uniformProjection, 1, GL_FALSE, transform.m);
-	projectionDirty = true;
-	bindReal(s.texture.id);
-	applyBlendMode(s.blend);
-	if(cullBackFaces) glEnable(GL_CULL_FACE);
-
 	// The uv normalised on the way in, as for a 2D quad.
 	std::vector<Vertex3> baked;
 	for(uint q = 0; q + 4 <= count; q += MAX_QUADS * 4)
@@ -1093,80 +1131,36 @@ void Renderer::quads3D(const RenderState& s, const Mat4& transform, const Vertex
 			const float v[4] = {baked[q4].uv.y, baked[q4 + 1].uv.y, baked[q4 + 2].uv.y, baked[q4 + 3].uv.y};
 			checkTiling(s, u, v);
 		}
-		glExtBufferData(GL_ARRAY_BUFFER, n * sizeof(Vertex3), &baked[0], GL_STREAM_DRAW);
-		pointAttributes3D();
-		glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(n / 4 * 6), GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
-		counters.draws++;
-		counters.drawsByReason[FR_EXPLICIT]++;
-		counters.quads += n / 4;
+		beginOwnDraw(quadProgram, transform, {s.texture.id}, s.blend);
+		if(cullBackFaces) glEnable(GL_CULL_FACE);
+		drawOwnQuads(quadProgram, &baked[0], n, n / 4, 3);
+		if(cullBackFaces) glDisable(GL_CULL_FACE);
 	}
-	if(isWatched()) watched.complete = false;
-
-	if(cullBackFaces) glDisable(GL_CULL_FACE);
-	bindReal(current.texture.id);
-	glKnown = false;
+	projectionDirty = true;
 }
 
 void Renderer::nightVision(const TextureRef& copy, const TextureRef& grain, const Vec2f* p_corners,
 						   const Vec2f* p_grainUvs1, const Vec2f* p_grainUvs2)
 {
-	// One draw of its own, as in quads3D().
-	flush(FR_EXPLICIT);
-	applyRareState();
-	useProgram(nightProgram);
-	glExtUniformMatrix4fv(uniformNightProjection, 1, GL_FALSE, projection.m);
-
 	// The copy holds each pixel where the target does.
 	const TextureRef pictures[3] = {copy, grain, grain};
-	Vertex vertices[4];
-	float u[3][4], v[3][4];
+	Vec2f vertices[4][4];	// the position and a place in each picture
 	for(int i = 0; i < 4; i++)
 	{
-		Vertex& vertex = vertices[i];
-		bakePoint(p_corners[i].x, p_corners[i].y, &vertex.position.x, &vertex.position.y);
-		const Vec2f texels[3] = {vertex.position, p_grainUvs1[i], p_grainUvs2[i]};
-		for(int k = 0; k < 3; k++)
-		{
-			u[k][i] = texels[k].x * pictures[k].texelScale.x + pictures[k].uvOrigin.x;
-			v[k][i] = texels[k].y * pictures[k].texelScale.y + pictures[k].uvOrigin.y;
-		}
-		vertex.uv = Vec2f(u[0][i], v[0][i]);
-		vertex.color = Vec4f(u[1][i], v[1][i], u[2][i], v[2][i]);
+		bakePoint(p_corners[i].x, p_corners[i].y, &vertices[i][0].x, &vertices[i][0].y);
+		const Vec2f texels[3] = {vertices[i][0], p_grainUvs1[i], p_grainUvs2[i]};
+		for(int k = 0; k < 3; k++) UVMap(pictures[k]).apply(texels[k].x, texels[k].y, &vertices[i][1 + k]);
 	}
-	for(int k = 0; k < 3; k++) checkTiling(RenderState(pictures[k], BM_NORMAL), u[k], v[k]);
-
-	glExtActiveTexture(GL_TEXTURE1);
-	glBindTexture(GL_TEXTURE_2D, grain.id);
-	glExtActiveTexture(GL_TEXTURE0);
-	bindReal(copy.id);
+	for(int k = 0; k < 3; k++)
+	{
+		const float u[4] = {vertices[0][1 + k].x, vertices[1][1 + k].x, vertices[2][1 + k].x, vertices[3][1 + k].x};
+		const float v[4] = {vertices[0][1 + k].y, vertices[1][1 + k].y, vertices[2][1 + k].y, vertices[3][1 + k].y};
+		checkTiling(RenderState(pictures[k], BM_NORMAL), u, v);
+	}
 
 	// It replaces what is there, the alpha included.
-	applyBlendMode(BM_REPLACE);
-	drawOwnQuad(vertices);
-}
-
-void Renderer::initWeatherProgram(int effects, int layersPerEffect)
-{
-	WeatherProgram& shader = weatherPrograms[effects - 1][layersPerEffect - 1];
-	std::string vertexSource, fragmentSource;
-	writeWeatherShaders(effects, layersPerEffect, &vertexSource, &fragmentSource);
-	shader.id = buildProgram("The weather's", vertexSource, fragmentSource);
-	shader.uniformProjection = glExtGetUniformLocation(shader.id, "u_projection");
-	shader.uniformLight = glExtGetUniformLocation(shader.id, "u_light");
-	char name[32];
-	for(int i = 0; i < effects * layersPerEffect; i++)
-	{
-		sprintf(name, "u_scroll%d", i);
-		shader.uniformScroll[i] = glExtGetUniformLocation(shader.id, name);
-		sprintf(name, "u_shade%d", i);
-		shader.uniformShade[i] = glExtGetUniformLocation(shader.id, name);
-	}
-	glExtUseProgram(shader.id);
-	for(int i = 0; i < effects; i++)
-	{
-		sprintf(name, "u_picture%d", i);
-		glExtUniform1i(glExtGetUniformLocation(shader.id, name), i);
-	}
+	beginOwnDraw(nightProgram, projection, {copy.id, grain.id}, BM_REPLACE);
+	drawOwnQuads(nightProgram, vertices, 4, 1);
 }
 
 void Renderer::weather(const std::vector<WeatherLayer>& layers, int layersPerEffect, const Vec2f* p_corners, const Vec3f& light)
@@ -1174,45 +1168,39 @@ void Renderer::weather(const std::vector<WeatherLayer>& layers, int layersPerEff
 	const int effects = static_cast<int>(layers.size()) / layersPerEffect;
 	if(!effects) return;
 
-	// One draw of its own, as in quads3D().
-	flush(FR_EXPLICIT);
-	applyRareState();
-	const WeatherProgram& shader = weatherPrograms[effects - 1][layersPerEffect - 1];
-	useProgram(shader.id);
-	glExtUniformMatrix4fv(shader.uniformProjection, 1, GL_FALSE, projection.m);
+	const WeatherProgram& program = weatherPrograms[effects - 1][layersPerEffect - 1];
+	std::vector<uint> textures;
+	for(int i = 0; i < effects; i++) textures.push_back(layers[i * layersPerEffect].textureID);
+	const bool colored = light.r != light.g || light.g != light.b;
+	beginOwnDraw(program, projection, textures, colored ? BM_CONSTANT : BM_PREMULTIPLIED);
 
 	// The shader's alpha dims red, green and blue of what is below alike. A light
 	// with a colour is the constant of the blend instead, together with how much of
 	// what is below still shows, which is the same everywhere under opaque pictures.
 	// The constant dims the layers as well, so they are brightened for that.
-	const bool colored = light.r != light.g || light.g != light.b;
 	float open = 1.0f;
 	for(size_t i = 0; i < layers.size(); i++) open *= 1.0f - layers[i].alpha;
 	const float shade = colored ? 1.0f / open : light.r;
-	glExtUniform1f(shader.uniformLight, colored ? 1.0f : light.r);
+	glExtUniform1f(program.uniformLight, colored ? 1.0f : light.r);
 	for(size_t i = 0; i < layers.size(); i++)
-	{
-		glExtUniformMatrix4fv(shader.uniformScroll[i], 1, GL_FALSE, layers[i].scroll.m);
-		glExtUniform2f(shader.uniformShade[i], layers[i].brightness * shade, layers[i].alpha);
-	}
+		glExtUniform2f(program.uniformShade[i], layers[i].brightness * shade, layers[i].alpha);
 	if(colored) p_blendColor(open * light.r, open * light.g, open * light.b, 1.0f);
 
-	for(int i = 1; i < effects; i++)
-	{
-		glExtActiveTexture(GL_TEXTURE0 + i);
-		glBindTexture(GL_TEXTURE_2D, layers[i * layersPerEffect].textureID);
-	}
-	glExtActiveTexture(GL_TEXTURE0);
-	bindReal(layers[0].textureID);
-	applyBlendMode(colored ? BM_CONSTANT : BM_PREMULTIPLIED);
-
-	Vertex vertices[4];
+	// A vertex is its position and its place in each layer.
+	std::vector<Vec2f> vertices;
 	for(int i = 0; i < 4; i++)
 	{
-		bakePoint(p_corners[i].x, p_corners[i].y, &vertices[i].position.x, &vertices[i].position.y);
-		vertices[i].uv = p_corners[i];
+		const Vec2f& corner = p_corners[i];
+		Vec2f position;
+		bakePoint(corner.x, corner.y, &position.x, &position.y);
+		vertices.push_back(position);
+		for(size_t k = 0; k < layers.size(); k++)
+		{
+			const Vec3f place = layers[k].scroll.transformPoint3D(Vec3f(corner.x, corner.y, 0.0f));
+			vertices.push_back(Vec2f(place.x, place.y));
+		}
 	}
-	drawOwnQuad(vertices);
+	drawOwnQuads(program, &vertices[0], 4, 1);
 }
 
 void Renderer::lava(const TextureRef& back1, const TextureRef& back2, const TextureRef& front, const TextureRef& edges,
@@ -1220,22 +1208,6 @@ void Renderer::lava(const TextureRef& back1, const TextureRef& back2, const Text
 {
 	const uint count = min(static_cast<uint>(vertices.size()) / 4, MAX_QUADS);
 	if(!count) return;
-
-	// One draw of its own, as in quads3D().
-	flush(FR_EXPLICIT);
-	applyRareState();
-	useProgram(lavaProgram);
-	glExtUniformMatrix4fv(uniformLavaProjection, 1, GL_FALSE, projection.m);
-
-	const TextureRef pictures[4] = {back1, back2, front, edges};
-	for(int i = 1; i < 4; i++)
-	{
-		glExtActiveTexture(GL_TEXTURE0 + i);
-		glBindTexture(GL_TEXTURE_2D, pictures[i].id);
-	}
-	glExtActiveTexture(GL_TEXTURE0);
-	bindReal(back1.id);
-	applyBlendMode(BM_PREMULTIPLIED);
 
 	const UVMap backMap(back1), frontMap(front), edgesMap(edges);
 	std::vector<LavaVertex> baked(vertices.begin(), vertices.begin() + 4 * count);
@@ -1246,9 +1218,8 @@ void Renderer::lava(const TextureRef& back1, const TextureRef& back2, const Text
 		frontMap.apply(i->front.x, i->front.y, &i->front);
 		edgesMap.apply(i->edges.x, i->edges.y, &i->edges);
 	}
-	glExtBufferData(GL_ARRAY_BUFFER, baked.size() * sizeof(LavaVertex), &baked[0], GL_STREAM_DRAW);
-	pointAttributesLava();
-	drawOwnQuads(count);
+	beginOwnDraw(lavaProgram, projection, {back1.id, back2.id, front.id, edges.id}, BM_PREMULTIPLIED);
+	drawOwnQuads(lavaProgram, &baked[0], 4 * count, count);
 }
 
 void Renderer::rect(const Vec2f& min, const Vec2f& max, const Vec4f& color)
@@ -1512,33 +1483,118 @@ void Renderer::applyRareState()
 	glRareKnown = true;
 }
 
-void Renderer::useProgram(uint id)
+void Renderer::useProgram(const Program& program)
 {
-	glExtUseProgram(id);
+	glExtUseProgram(program.id);
 	glExtBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
 	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
-	glExtEnableVertexAttribArray(0);
-	glExtEnableVertexAttribArray(1);
-	glExtEnableVertexAttribArray(2);
+	enableArrays(&program);
 }
 
-void Renderer::drawOwnQuad(const Vertex* p_vertices)
+void Renderer::enableArrays(const Program* p_program)
 {
-	glExtBufferData(GL_ARRAY_BUFFER, 4 * sizeof(Vertex), p_vertices, GL_STREAM_DRAW);
-	pointAttributes2D();
-	drawOwnQuads(1);
+	const int numSets = p_program ? static_cast<int>(p_program->sets.size()) : 0;
+	const bool hasColor = p_program && p_program->hasColor;
+#ifndef __EMSCRIPTEN__
+	if(fixedVertices)
+	{
+		enableFixedArray(GL_VERTEX_ARRAY, p_program != 0);
+		enableFixedArray(GL_COLOR_ARRAY, hasColor);
+		for(int i = 0; i < MAX_SETS; i++)
+		{
+			p_clientActiveTexture(GL_TEXTURE0 + i);
+			enableFixedArray(GL_TEXTURE_COORD_ARRAY, i < numSets);
+		}
+		return;
+	}
+#endif
+	const int numArrays = p_program ? 1 + numSets + (hasColor ? 1 : 0) : 0;
+	for(int i = 0; i < 1 + MAX_SETS + 1; i++)
+	{
+		if(i < numArrays) glExtEnableVertexAttribArray(i);
+		else glExtDisableVertexAttribArray(i);
+	}
 }
 
-void Renderer::drawOwnQuads(uint count)
+void Renderer::loadProjection(const Program& program, const Mat4& matrix)
 {
-	// Under a program or with indices of its own, so the next flush has to put the
-	// others back.
+#ifndef __EMSCRIPTEN__
+	if(fixedVertices)
+	{
+		glMatrixMode(GL_PROJECTION);
+		glLoadMatrixf(matrix.m);
+		return;
+	}
+#endif
+	glExtUniformMatrix4fv(program.uniformProjection, 1, GL_FALSE, matrix.m);
+}
+
+void Renderer::drawQuads(const Program& program, const void* p_vertices, uint numVertices, uint count, int dimensions)
+{
+	const int numSets = static_cast<int>(program.sets.size());
+	const int numArrays = 1 + numSets + (program.hasColor ? 1 : 0);
+	int sizes[1 + MAX_SETS + 1] = {dimensions};
+	for(int i = 0; i < numSets; i++) sizes[1 + i] = program.sets[i];
+	if(program.hasColor) sizes[1 + numSets] = 4;
+	GLsizei stride = 0;
+	for(int i = 0; i < numArrays; i++) stride += sizes[i] * static_cast<int>(sizeof(float));
+	glExtBufferData(GL_ARRAY_BUFFER, numVertices * stride, p_vertices, GL_STREAM_DRAW);
+
+	// The arrays are aimed again after every glBufferData. A driver may give the
+	// buffer new storage when its size changes and keep the pointers aimed at the
+	// old one: an Intel HD Graphics on GL 2.1 (driver 8.15.10.2900) did, so every
+	// draw after the first read stale vertices - the menu a colour ramp, a window's
+	// controls gone - and only one quad a draw, which never changes the size, came
+	// out right.
+	size_t offset = 0;
+	for(int i = 0; i < numArrays; i++)
+	{
+		const void* const p_first = reinterpret_cast<const void*>(offset);
+		offset += sizes[i] * sizeof(float);
+#ifndef __EMSCRIPTEN__
+		if(fixedVertices)
+		{
+			if(i == 0) glVertexPointer(sizes[i], GL_FLOAT, stride, p_first);
+			else if(i > numSets) glColorPointer(sizes[i], GL_FLOAT, stride, p_first);
+			else
+			{
+				p_clientActiveTexture(GL_TEXTURE0 + i - 1);
+				glTexCoordPointer(sizes[i], GL_FLOAT, stride, p_first);
+			}
+			continue;
+		}
+#endif
+		glExtVertexAttribPointer(i, sizes[i], GL_FLOAT, GL_FALSE, stride, p_first);
+	}
+
 	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(count * 6), GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
+}
+
+void Renderer::beginOwnDraw(const Program& program, const Mat4& matrix, const std::vector<uint>& textures, BlendMode blend)
+{
+	flush(FR_EXPLICIT);
+	applyRareState();
+	useProgram(program);
+	loadProjection(program, matrix);
+	for(int i = 1; i < static_cast<int>(textures.size()); i++)
+	{
+		glExtActiveTexture(GL_TEXTURE0 + i);
+		glBindTexture(GL_TEXTURE_2D, textures[i]);
+	}
+	glExtActiveTexture(GL_TEXTURE0);
+	bindReal(textures[0]);
+	applyBlendMode(blend);
+}
+
+void Renderer::drawOwnQuads(const Program& program, const void* p_vertices, uint numVertices, uint count, int dimensions)
+{
+	drawQuads(program, p_vertices, numVertices, count, dimensions);
 	counters.draws++;
 	counters.drawsByReason[FR_EXPLICIT]++;
 	counters.quads += count;
 	if(isWatched()) watched.complete = false;
 
+	// The next flush puts the quads' program back.
 	bindReal(current.texture.id);
 	glKnown = false;
 }
@@ -1548,27 +1604,21 @@ void Renderer::applyState()
 	const RenderState& s = streamState;
 	if(!glKnown)
 	{
-		useProgram(program);
+		useProgram(quadProgram);
 		glKnown = true;
 	}
 	applyRareState();
 
-	// The uniforms live in the program and are set only where they moved.
+	// Set only where it moved: it stays in the program, or in the fixed function's
+	// matrix.
 	if(projectionDirty)
 	{
-		glExtUniformMatrix4fv(uniformProjection, 1, GL_FALSE, projection.m);
+		loadProjection(quadProgram, projection);
 		projectionDirty = false;
 	}
 
 	bindReal(s.texture.id);
 	applyBlendMode(s.blend);
-}
-
-void Renderer::draw()
-{
-	glExtBufferData(GL_ARRAY_BUFFER, queued * sizeof(Vertex), &stream[0], GL_STREAM_DRAW);
-	pointAttributes2D();
-	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(queued / 4 * 6), GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
 }
 
 void Renderer::flush(FlushReason reason)
@@ -1584,7 +1634,7 @@ void Renderer::flush(FlushReason reason)
 	}
 
 	applyState();
-	draw();
+	drawQuads(quadProgram, &stream[0], queued, queued / 4);
 	watch(streamState, &stream[0], queued);
 
 	counters.draws++;
@@ -1808,7 +1858,10 @@ Renderer::RecordScope::~RecordScope()
 
 Renderer::DirectGL::DirectGL()
 {
-	Renderer::inst().flush(FR_DIRECT);
+	// Before init() no array is on, and there is no function yet to switch one off.
+	Renderer& renderer = Renderer::inst();
+	renderer.flush(FR_DIRECT);
+	if(renderer.vertexBuffer) renderer.enableArrays(0);
 }
 
 Renderer::DirectGL::~DirectGL()
@@ -1843,11 +1896,12 @@ void Renderer::checkRecord()
 		if(static_cast<GLenum>(blend[i]) != BLEND_FACTORS[s.blend][i]) { wrong += " blend"; break; }
 	if((glIsEnabled(GL_BLEND) != 0) == (s.blend == BM_REPLACE)) wrong += " blend-enable";
 	glGetIntegerv(GL_CURRENT_PROGRAM, &value);
-	if(static_cast<uint>(value) != program) wrong += " program";
+	if(static_cast<uint>(value) != quadProgram.id) wrong += " program";
 	glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &value);
 	if(static_cast<uint>(value) != vertexBuffer) wrong += " vertex-buffer";
 	glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &value);
 	if(static_cast<uint>(value) != indexBuffer) wrong += " index-buffer";
+	if((glIsEnabled(GL_VERTEX_ARRAY) != 0) != fixedVertices) wrong += " arrays";
 	GLboolean mask[4];
 	glGetBooleanv(GL_COLOR_WRITEMASK, mask);
 	for(int i = 0; i < 4; i++)
