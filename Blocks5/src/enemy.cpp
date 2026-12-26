@@ -5,6 +5,10 @@
 #include "tileset.h"
 #include "particlesystem.h"
 
+// What a hunting devil's flames gain or lose with every tick, out of 1
+static const float FLARE_UP = 0.1f;
+static const float DIE_DOWN = 0.04f;
+
 Enemy::Enemy(Level& level,
 			 const Vec2i& position,
 			 int subType,
@@ -38,6 +42,8 @@ Enemy::Enemy(Level& level,
 	height = 0.0f;
 	vy = 0.0f;
 	invisibility = 0;
+	blaze = 0.0f;
+	flamesAt = static_cast<Vec2f>(position * 16);
 
 	if(subType == 0)
 	{
@@ -126,7 +132,7 @@ void Enemy::onRender(RenderLayer layer,
 	{
 		if(subType == 1)
 		{
-			if(interest >= 10000) level.renderShine(0.6f, 0.4f + 0.05f * glowJitter);
+			if(blaze != 0.0f) level.renderShine(1.0f, blaze * (1.0f + 0.05f * glowJitter));
 		}
 	}
 }
@@ -411,34 +417,98 @@ void Enemy::onUpdate()
 			}
 		}
 
-		if(interest >= 10000)
-		{
-			// fire
-			ParticleSystem* p_particleSystem = level.getParticleSystem();
-			ParticleSystem* p_fireParticleSystem = level.getFireParticleSystem();
-			ParticleSystem::Particle p;
-			p.lifetime = static_cast<ushort>(random(40, 50));
-			p.damping = 0.9f;
-			p.gravity = -0.04f;
-			p.positionOnTexture = Vec2b(32, 0);
-			p.sizeOnTexture = Vec2b(16, 16);
-			const float r = random(0.0f, 6.283f);
-			const Vec2f vr(sinf(r), cosf(r));
-			p.position = Vec2f(getDrawnPositionInPixels()) + Vec2f(7.5f, 7.5f - height) + 7.5f * vr;
-			p.velocity = vr;
-			p.color = Vec4f(random(0.5f, 1.0f), random(0.8f, 1.0f), random(0.0f, 0.25f), random(0.2f, 0.4f));
-			const float dc = -1.5f / (p.lifetime + random(-25, 25));
-			p.deltaColor = Vec4f(dc, dc, dc, -p.color.a / p.lifetime);
-			p.rotation = random(0.0f, 10.0f);
-			p.deltaRotation = random(-0.1f, 0.1f);
-			p.size = random(0.5f, 0.9f);
-			p.deltaSize = random(0.0075f, 0.015f);
-			if(randomInt() % 2) p_particleSystem->addParticle(p);
-			else p_fireParticleSystem->addParticle(p);
-		}
+		// The flames flare up as it begins to hunt and die down as it gives up.
+		blaze = clamp(blaze + (interest >= 10000 ? FLARE_UP : -DIE_DOWN), 0.0f, 1.0f);
+		addFlames();
 	}
 
 	if(eatCounter) eatCounter--;
+}
+
+void Enemy::addFlames()
+{
+	// How far it was drawn on in the last tick. A jump, as through a teleporter,
+	// is no walk.
+	const Vec2f drawnAt = 16.0f * getDrawnPosition();
+	Vec2f walk = drawnAt - flamesAt;
+	flamesAt = drawnAt;
+	if(walk.lengthSq() > 64.0f) walk = Vec2f(0.0f, 0.0f);
+
+	if(blaze == 0.0f) return;
+
+	// Made like the flames of the fire object (Fire::onUpdate), but they rise
+	// faster. They stand behind the face, or it would hardly be seen, and lick
+	// up round it to a ragged crown. Each takes along most of the devil's pace
+	// at first, so that they stay with it as it runs and stream out behind.
+	const Vec2f middle = drawnAt + Vec2f(8.0f, 8.0f - height);
+	const float strength = 0.4f + 0.6f * blaze;
+	ParticleSystem::Particle p;
+	for(int i = 0; i < 2; i++)
+	{
+		const float across = random(-7.0f, 7.0f);
+		p.lifetime = static_cast<ushort>(strength * (1.0f - 0.05f * fabsf(across)) * random(18.0f, 29.0f));
+		p.damping = 0.8f;
+		p.gravity = -0.14f;
+		p.positionOnTexture = Vec2b(34, 2);
+		p.sizeOnTexture = Vec2b(12, 12);
+		p.position = middle + Vec2f(across, random(0.0f, 6.0f));
+		p.velocity = 0.6f * walk + Vec2f(-0.07f * across, random(-0.6f, -0.2f));
+		p.color = Vec4f(1.0f, random(0.85f, 1.0f), random(0.4f, 0.8f), 0.3f);
+		p.deltaColor = Vec4f(-0.05f, -0.7f, -0.6f, 0.9f) / p.lifetime;
+		p.rotation = random(0.0f, 10.0f);
+		p.deltaRotation = random(-0.05f, 0.05f);
+		p.size = strength * random(0.6f, 0.9f);
+		p.deltaSize = -0.85f * p.size / p.lifetime;
+		level.getBackParticleSystem()->addParticle(p);
+	}
+
+	// small ones before it, along the lower edge of the face
+	if(randomInt() % 2)
+	{
+		const float r = random(-1.4f, 1.4f);
+		p.lifetime = static_cast<ushort>(random(12, 20));
+		p.position = middle + 7.5f * Vec2f(sinf(r), cosf(r));
+		p.velocity = 0.6f * walk + Vec2f(0.0f, random(-0.3f, 0.0f));
+		p.color.a = 0.1f;
+		p.deltaColor = Vec4f(-0.05f, -0.7f, -0.6f, 0.9f) / p.lifetime;
+		p.size = strength * random(0.3f, 0.45f);
+		p.deltaSize = -0.85f * p.size / p.lifetime;
+		level.getParticleSystem()->addParticle(p);
+	}
+
+	// sparks
+	if(randomInt() % 10 == 0)
+	{
+		p.lifetime = static_cast<ushort>(random(25, 50));
+		p.damping = 0.95f;
+		p.gravity = random(-0.06f, -0.03f);
+		p.positionOnTexture = Vec2b(37, 5);
+		p.sizeOnTexture = Vec2b(6, 6);
+		p.position = middle + Vec2f(random(-6.0f, 6.0f), random(-12.0f, -6.0f));
+		p.velocity = 0.4f * walk + Vec2f(random(-0.5f, 0.5f), random(-0.8f, -0.2f));
+		p.color = Vec4f(2.0f, 1.6f, 1.0f, 1.0f);
+		p.deltaColor = Vec4f(-1.0f, -1.3f, -0.8f, -0.8f) / p.lifetime;
+		p.size = random(0.2f, 0.35f);
+		p.deltaSize = -0.4f * p.size / p.lifetime;
+		level.getGlowParticleSystem()->addParticle(p);
+	}
+
+	// The light on the surroundings and on its face, out of the same picture, so
+	// that it has the colour of the skin's fire
+	p.lifetime = static_cast<ushort>(random(16, 24));
+	p.damping = 0.8f;
+	p.gravity = 0.0f;
+	p.positionOnTexture = Vec2b(34, 2);
+	p.sizeOnTexture = Vec2b(12, 12);
+	p.position = middle;
+	p.velocity = 0.6f * walk;
+	p.color = Vec4f(1.0f, 0.9f, 0.7f, 0.02f * blaze);
+	p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
+	p.rotation = random(0.0f, 10.0f);
+	p.deltaRotation = 0.0f;
+	p.size = random(1.5f, 4.0f);
+	p.deltaSize = 0.0f;
+	level.getGlowParticleSystem()->addParticle(p);
 }
 
 void Enemy::onCollect(Player* p_player)

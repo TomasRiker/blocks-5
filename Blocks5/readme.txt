@@ -95,6 +95,8 @@ Changelog
               - Explosions are more fiery and send a ripple through the picture,
                 and burning fuses spit sparks.
               - Cannons fire with a flash of flames and sparks.
+              - Devils on the hunt are wreathed in flames that trail behind
+                them.
               - Lava has soft edges, flows smoothly round bends, steams and
                 erupts now and then, and makes the air above it shimmer.
               - Toxic gas drifts in swirling clouds.

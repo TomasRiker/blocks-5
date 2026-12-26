@@ -25,6 +25,7 @@ public:
 private:
 	bool tryToMove(const Vec2i& dir);
 	bool canSee(const Vec2i& what);
+	void addFlames();
 
 	int subType;
 	int dir;
@@ -41,6 +42,8 @@ private:
 	float height;
 	float vy;
 	int invisibility;
+	float blaze;	// how strongly a hunting devil burns, from 0 to 1
+	Vec2f flamesAt;	// where it was drawn when it last added flames, in pixels
 };
 
 #endif
