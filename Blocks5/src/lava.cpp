@@ -405,6 +405,8 @@ void Lava::onUpdate()
 // The pictures are those of the toxic gas, which are white until coloured.
 void Lava::addSteam()
 {
+	if(!level.showsLava(position)) return;
+
 	// More of it in some places than in others, which move about slowly, so that
 	// it does not cover the lava like a veil
 	const float t = static_cast<float>(anim);
@@ -436,7 +438,7 @@ void Lava::addSteam()
 	(random(0, 2) ? level.getBackGasParticleSystem() : level.getGasParticleSystem())->addParticle(p);
 }
 
-// Whether there is lava around a spot, given in pixels, with nobody and no
+// Whether lava shows around a spot, given in pixels, with nobody and no
 // platform on it.
 bool Lava::isOpenLava(const Vec2f& where) const
 {
@@ -450,7 +452,7 @@ bool Lava::isOpenLava(const Vec2f& where) const
 		if(cell == last) continue;
 		last = cell;
 
-		if(!level.isValidPosition(cell) || !(level.getAIFlags(cell) & 4)) return false;
+		if(!level.isValidPosition(cell) || !level.showsLava(cell)) return false;
 		const std::vector<Object*> objects = level.getObjectsAt(cell);
 		for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
 		{
