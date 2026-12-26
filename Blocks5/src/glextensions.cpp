@@ -40,6 +40,12 @@ PFNGLDELETEBUFFERSPROC               glExtDeleteBuffers = 0;
 
 namespace
 {
+	// Fences, the one group that may be missing. Spelled out here because
+	// SDL 1.2's header is older than they are.
+	void*  (APIENTRY* glExtFenceSync)     (GLenum condition, GLbitfield flags) = 0;
+	GLenum (APIENTRY* glExtClientWaitSync)(void* p_fence, GLbitfield flags, uint64 nanoseconds) = 0;
+	void   (APIENTRY* glExtDeleteSync)    (void* p_fence) = 0;
+
 	// The EXT name first, then the core name. Drivers with GL 3.0 carry both,
 	// older ones only the suffixed one, and the semantics are the same for
 	// everything used here.
@@ -183,5 +189,36 @@ void GLExtensions::init()
 	        "shaders (OpenGL 2.0)");
 	require(glExtGenBuffers && glExtBindBuffer && glExtBufferData && glExtDeleteBuffers,
 	        "vertex buffer objects");
+
+	// Here the extension list does decide: under Linux a pointer comes back
+	// for every name, whether the driver has the function or not.
+	if(p_extensions && strstr(p_extensions, "GL_ARB_sync"))
+	{
+		glExtFenceSync      = reinterpret_cast<void*  (APIENTRY*)(GLenum, GLbitfield)>        (SDL_GL_GetProcAddress("glFenceSync"));
+		glExtClientWaitSync = reinterpret_cast<GLenum (APIENTRY*)(void*, GLbitfield, uint64)> (SDL_GL_GetProcAddress("glClientWaitSync"));
+		glExtDeleteSync     = reinterpret_cast<void   (APIENTRY*)(void*)>                     (SDL_GL_GetProcAddress("glDeleteSync"));
+	}
 #endif
 }
+
+#ifndef __EMSCRIPTEN__
+
+void GLExtensions::finish()
+{
+	glFinish();
+
+	// Not every driver waits there. Intel's for Windows from 2012 returns at
+	// once and queues up to seven frames, but it does wait for a fence. One
+	// whose fences never come is given up on after a second in all.
+	static int misses = 0;
+	if(!glExtFenceSync || !glExtClientWaitSync || !glExtDeleteSync || misses == 10) return;
+	const GLenum GPU_COMMANDS_COMPLETE = 0x9117, ALREADY_SIGNALED = 0x911A, CONDITION_SATISFIED = 0x911C;
+	const GLbitfield FLUSH_COMMANDS = 1;
+	void* const p_fence = glExtFenceSync(GPU_COMMANDS_COMPLETE, 0);
+	const GLenum result = glExtClientWaitSync(p_fence, FLUSH_COMMANDS, 100000000);
+	glExtDeleteSync(p_fence);
+	if(result == ALREADY_SIGNALED || result == CONDITION_SATISFIED) misses = 0;
+	else if(++misses == 10) printfLog("- WARNING: Fences do not work here (0x%x), so the GPU may lag behind.\n", result);
+}
+
+#endif

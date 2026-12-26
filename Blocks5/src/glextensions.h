@@ -20,6 +20,11 @@ namespace GLExtensions
 	// init(). Asked here because the atlas that needs it may make no raw GL
 	// call (verify.py's raw_gl).
 	int maxTextureSize();
+
+#ifndef __EMSCRIPTEN__
+	// Blocks until the GPU has carried out everything it was given
+	void finish();
+#endif
 }
 
 // Fallbacks for a header that lacks them; the values are the same in
