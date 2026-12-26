@@ -103,23 +103,6 @@ namespace
 	const Vec4f GRAIN_BETWEEN(0.75f, 0.55f, 1.0f, 1.0f);
 	const Vec4f GRAIN_INSIDE(1.0f, 0.95f, 0.9f, 1.0f);
 
-	// 0 at from, 1 at to, eased at both ends
-	float ease(float from, float to, float x)
-	{
-		const float f = (x - from) / (to - from);
-		if(f <= 0.0f) return 0.0f;
-		if(f >= 1.0f) return 1.0f;
-		return f * f * (3.0f - 2.0f * f);
-	}
-
-	// A number in [0, 1) that is always the same for the same sparkle, since a
-	// render may not draw from the random generator.
-	float scatter(int sparkle, int what)
-	{
-		const float h = sinf(static_cast<float>(sparkle * 7 + what) * 12.9898f) * 43758.5453f;
-		return h - floorf(h);
-	}
-
 	// How far the dust has moved up by then, in pixels, beside its drifting,
 	// when it goes the one way (1 up, -1 down, 0 neither) in the first half of
 	// the teleport and the other in the second. The change takes a while.

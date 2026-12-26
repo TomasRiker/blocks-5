@@ -92,6 +92,13 @@ std::string localizeString(const std::string& text);
 std::string loadString(const std::string& id);
 std::vector<Vec2i> bresenham(const Vec2i& p1, const Vec2i& p2);
 
+// 0 at from, 1 at to, eased at both ends
+float ease(float from, float to, float x);
+
+// The same number in [0, 1) every time, since a render may not draw a random
+// one. what goes from 0 to 6: from there on it is the next thing's.
+float scatter(int thing, int what);
+
 // Microseconds since the first call (since the page loaded, in the browser),
 // as an integer: only differences are read off it, and a count loses no
 // precision as it grows, where a float of seconds steps by 244 us an hour in

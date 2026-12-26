@@ -101,6 +101,7 @@ Changelog
                 erupts now and then, and makes the air above it shimmer.
               - Toxic gas drifts in swirling clouds.
               - Teleporters wind whatever they send round a beam of light.
+              - The exit opens in a burst of light.
               - Night vision shows red and blue things clearly, which used to be
                 almost black in it. Toxic gas and teleporters glow in the dark.
               - Collected items fly to whoever took them, and switches light up

@@ -1052,30 +1052,8 @@ void Level::update()
 		if(p_exit->isGhost() && getNumDiamondsCollected() >= numDiamondsNeeded)
 		{
 			// make the exit appear
-			p_exit->setGhost(false);
+			p_exit->appear();
 			Engine::inst().playSound("exit.ogg", false, 0.0f, 100);
-
-			// stars
-			ParticleSystem::Particle p;
-			for(int i = 0; i < 150; i++)
-			{
-				p.lifetime = static_cast<ushort>(random(50, 100));
-				p.damping = 0.95f;
-				p.gravity = 0.0f;
-				p.positionOnTexture = Vec2b(0, 32);
-				p.sizeOnTexture = Vec2b(16, 16);
-				p.position = p_exit->getPosition() * 16 + Vec2i(8, 8);
-				const float r = random(0.0f, 6.283f);
-				p.velocity = random(2.0f, 5.0f) * Vec2f(sinf(r), cosf(r));
-				p.color = Vec4f(random(0.75f, 1.0f), random(0.75f, 1.0f), random(0.75f, 1.0f), random(0.25f, 0.9f));
-				p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
-				p.rotation = random(0.0f, 10.0f);
-				p.deltaRotation = random(-0.1f, 0.1f);
-				p.size = random(0.25f, 0.8f);
-				p.deltaSize = random(0.0f, 0.01f);
-				if(randomInt() % 2) p_particleSystem->addParticle(p);
-				else p_fireParticleSystem->addParticle(p);
-			}
 		}
 	}
 

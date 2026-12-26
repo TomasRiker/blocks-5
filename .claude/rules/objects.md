@@ -185,6 +185,12 @@ the flight starts where the collect is *noticed*, in `Object::update`, and not i
 classes override that one and `StdObject`'s turns a second gas mask down and leaves it lying, so the test
 is `!isAlive()` — `disappear()` is the one thing every accepting path does.
 
+**The exit appears in a line of light that widens into it**, and that is picture only: `Exit::appear()` lets
+the player out from the same tick on. Like the teleport it has no particles. All of it follows from the exit's age,
+which is why `Exit::getAge()` is all its drawing asks for. The look is the constants at the top of `exit.cpp`.
+The light goes round the middle of the cell and glows with the exit's own sprite, never with a shape of its own for
+a door, since a skin may draw the exit as anything.
+
 **The diamond machine** (`diamondmachine.cpp`) takes a block apart into sparks in its own colours, sampled
 texel by texel through the debris mechanism, and brings more sparks back in to build the diamond; an aborted
 conversion runs them backwards. The file carries the derivations — the travel formula the outward cloud and

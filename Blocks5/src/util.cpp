@@ -451,6 +451,23 @@ std::vector<Vec2i> bresenham(const Vec2i& p1,
 	return points;
 }
 
+float ease(float from,
+		   float to,
+		   float x)
+{
+	const float f = (x - from) / (to - from);
+	if(f <= 0.0f) return 0.0f;
+	if(f >= 1.0f) return 1.0f;
+	return f * f * (3.0f - 2.0f * f);
+}
+
+float scatter(int thing,
+			  int what)
+{
+	const float h = sinf(static_cast<float>(thing * 7 + what) * 12.9898f) * 43758.5453f;
+	return h - floorf(h);
+}
+
 uint64 getExactTimeUS()
 {
 #ifdef _WIN32
