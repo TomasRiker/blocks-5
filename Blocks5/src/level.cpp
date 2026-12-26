@@ -138,6 +138,7 @@ Level::Level() : panelGaps(ScreenRegion::RC_DRAWN), floorRegion(ScreenRegion::RC
 	p_shine = 0;
 	p_rain = 0;
 	p_clouds = 0;
+	cloudsOpaque = false;
 	p_snow = 0;
 	p_background = 0;
 	visibleHeight = 480;
@@ -901,21 +902,23 @@ void Level::render()
 		}
 	}
 
-	// A light without a colour goes into the weather's draw.
-	const bool lightInWeather = !weather.empty() && lightColor.r == lightColor.g && lightColor.g == lightColor.b;
+	// The light goes into the weather's draw. One with a colour only goes with
+	// clouds that are opaque and alone.
+	const Vec3f light = static_cast<Vec3f>(lightColor) / 255.0f;
+	const bool grey = lightColor.r == lightColor.g && lightColor.g == lightColor.b;
+	const bool lightInWeather = !weather.empty() && (grey || (cloudsOpaque && !raining && !snowing));
 	if(!weather.empty())
 	{
 		const Vec2f corners[4] = {Vec2f(-100.0f, -100.0f), Vec2f(740.0f, -100.0f), Vec2f(740.0f, 580.0f), Vec2f(-100.0f, 580.0f)};
-		renderer.weather(weather, numLayers, corners, lightInWeather ? static_cast<float>(lightColor.r) / 255.0f : 1.0f);
+		renderer.weather(weather, numLayers, corners, lightInWeather ? light : Vec3f(1.0f));
 	}
 
 	// Light
 	if(lightColor != Vec3i(255, 255, 255) && !lightInWeather)
 	{
 		renderer.setBlend(BM_MULTIPLY);
-		const Vec3f tint = Vec3f(1.0f / 255.0f) * lightColor;
 		renderer.rect(Vec2f(-100.0f, -100.0f), Vec2f(740.0f, 580.0f),
-					  Vec4f(tint.r, tint.g, tint.b, 1.0f));
+					  Vec4f(light.r, light.g, light.b, 1.0f));
 		renderer.setBlend(BM_NORMAL);
 	}
 
@@ -2768,6 +2771,7 @@ void Level::loadSkin(bool forceReload)
 	// load the clouds
 	Texture* p_oldClouds = p_clouds;
 	p_clouds = requestSkinFile<Texture>(SKIN_CLOUDS, badSkins, Texture::WM_REPEAT);
+	if(p_clouds) p_clouds->keepInMemory();
 	if(p_oldClouds) p_oldClouds->release();
 
 	// load the snow
@@ -2849,6 +2853,8 @@ void Level::loadSkin(bool forceReload)
 		Manager<TileSet>::inst().reload();
 		Manager<Font>::inst().reload();
 	}
+
+	cloudsOpaque = p_clouds && p_clouds->isOpaque(Vec2i(0, 0), p_clouds->getSize());
 
 	// The panel is the 80 rows below the background's picture, and the level
 	// shows wherever a cell of it has any see-through pixel.

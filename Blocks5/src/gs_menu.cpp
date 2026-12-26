@@ -116,7 +116,7 @@ void GS_Menu::onRender()
 		scroll.rotate(15.0f + 5.0f * i, 0.0f, 0.0f, 1.0f);
 		layers.push_back(Renderer::WeatherLayer(clouds, scroll, 1.0f - 0.05f * i, 0.4f - 0.05f * i));
 	}
-	renderer.weather(layers, 3, screen, 1.0f);
+	renderer.weather(layers, 3, screen, Vec3f(1.0f));
 
 	// render the title level
 	renderer.push();

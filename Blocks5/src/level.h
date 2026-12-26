@@ -312,6 +312,7 @@ private:
 	Texture* p_shine;
 	Texture* p_rain;
 	Texture* p_clouds;
+	bool cloudsOpaque;	// all over
 	Texture* p_snow;
 	Texture* p_background;
 	ScreenRegion panelGaps;	// where the panel is see-through

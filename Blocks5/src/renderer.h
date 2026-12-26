@@ -185,8 +185,10 @@ public:
 
 	// The weather, one draw of a program of its own: up to three effects (rain,
 	// snow, clouds) with the same number of layers each, up to three, from the
-	// bottom up. light, from 0 to 1, dims them and what they are drawn over.
-	void weather(const std::vector<WeatherLayer>& layers, int layersPerEffect, const Vec2f* p_corners, float light);
+	// bottom up. light, from 0 to 1, dims them and what they are drawn over. One
+	// with a colour takes pictures that are opaque all over, and layers that leave
+	// at least half of what is below.
+	void weather(const std::vector<WeatherLayer>& layers, int layersPerEffect, const Vec2f* p_corners, const Vec3f& light);
 
 	// The lava, one draw of a program of its own. It adds up the back's two pictures
 	// and the front's, cuts that by the alpha of the picture of the edges and lays it
