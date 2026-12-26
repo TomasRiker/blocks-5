@@ -134,7 +134,7 @@ void ParticleSystem::render(float fraction,
 		p_vertex[1].position = corner1;
 		p_vertex[1].uv = Vec2i(p.positionOnTexture.x + p.sizeOnTexture.x, p.positionOnTexture.y);
 		p_vertex[2].position = corner2;
-		p_vertex[2].uv = p.positionOnTexture + p.sizeOnTexture;
+		p_vertex[2].uv = Vec2i(p.positionOnTexture.x + p.sizeOnTexture.x, p.positionOnTexture.y + p.sizeOnTexture.y);
 		p_vertex[3].position = corner3;
 		p_vertex[3].uv = Vec2i(p.positionOnTexture.x, p.positionOnTexture.y + p.sizeOnTexture.y);
 		p_vertex += 4;
@@ -189,6 +189,7 @@ void ParticleSystem::update()
 			p.velocity.y += p.gravity;
 			p.color += p.deltaColor;
 			p.rotation += p.deltaRotation;
+			p.positionOnTexture.x = static_cast<uchar>(p.positionOnTexture.x + p.filmStep);
 			if(p.lifetime == p.fadeOutTicks) p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
 			++i;
 		}

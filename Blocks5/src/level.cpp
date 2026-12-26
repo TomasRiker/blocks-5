@@ -4,6 +4,7 @@
 #include "tileset.h"
 #include "presets.h"
 #include "particlesystem.h"
+#include "rainsplash.h"
 #include "sound.h"
 #include "soundinstance.h"
 #include "engine.h"
@@ -1092,29 +1093,10 @@ void Level::update()
 						uint l1 = getTileAt(1, pos);
 						if(!l1)
 						{
-							if(random(0, r) == 0)
+							if(random(1, r) == 1)
 							{
-								ParticleSystem::Particle p;
-								p.lifetime = static_cast<ushort>(random(5, 10));
-								p.damping = 0.95f;
-								p.gravity = 0.1f;
-								p.positionOnTexture = Vec2b(96, 32);
-								p.sizeOnTexture = Vec2b(16, 16);
-								p.position = 16 * pos + Vec2i(random(0, 15), random(0, 15));
-								const float c = random(0.4f, 0.6f);
-								p.color = Vec4f(c, c, c, random(0.1f, 0.2f));
-								p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, -p.color.a / p.lifetime);
-								p.rotation = random(0.0f, 10.0f);
-								p.deltaRotation = random(-0.1f, 0.1f);
-								p.size = random(0.25f, 0.3f);
-								p.deltaSize = random(-0.002f, -0.001f);
-
-								for(int i = 0; i < 8; i++)
-								{
-									const float r = random(0.0f, 6.283f);
-									p.velocity = random(2.0f, 3.0f) * Vec2f(sinf(r), cosf(r));
-									p_rainParticleSystem->addParticle(p);
-								}
+								const Vec2i where = 16 * pos + Vec2i(random(0, 15), random(0, 15));
+								p_rainParticleSystem->addParticle(RainSplash::create(where));
 							}
 						}
 					}
@@ -2830,6 +2812,7 @@ void Level::loadSkin(bool forceReload)
 	// initialize the particle systems
 	Texture* p_oldParticleSprites = p_particleSprites;
 	p_particleSprites = requestSkinFile<Texture>(SKIN_PARTICLES, badSkins);
+	if(p_particleSprites) p_particleSprites->keepInMemory();
 	if(p_oldParticleSprites) p_oldParticleSprites->release();
 	ParticleSystem* p_oldParticleSystem = p_particleSystem;
 	p_particleSystem = new ParticleSystem(p_particleSprites);
@@ -2851,9 +2834,11 @@ void Level::loadSkin(bool forceReload)
 	p_backGasParticleSystem = new ParticleSystem(p_gasSprites);
 	if(p_oldBackGasParticleSystem) delete p_oldBackGasParticleSystem;
 	p_gasSprites->release();
+	Texture* p_splashes = RainSplash::bake(p_particleSprites);
 	ParticleSystem* p_oldRainParticleSystem = p_rainParticleSystem;
-	p_rainParticleSystem = new ParticleSystem(p_particleSprites);
+	p_rainParticleSystem = new ParticleSystem(p_splashes);
 	if(p_oldRainParticleSystem) delete p_oldRainParticleSystem;
+	p_splashes->release();
 
 	layerDirty = ~0;
 
