@@ -231,31 +231,54 @@ void Distortion::addHaze(float amount)
 	}
 }
 
-// The quad over a cell, of the bent picture or of the haze over it
-void Distortion::addCell(int x,
-						 int y,
-						 bool ofHaze)
+// The cells that bend, or the haze over all of them. A corner that several of the
+// cells have goes in once.
+void Distortion::addCells(bool ofHaze)
 {
-	const int cx[4] = {x, x + 1, x + 1, x};
-	const int cy[4] = {y, y, y + 1, y + 1};
-	for(int k = 0; k < 4; k++)
-	{
-		Vertex vertex;
-		vertex.position = getPosition(cx[k], cy[k]);
-		vertex.color = Vec4f(1.0f);
-		Vec2f total = shift[cx[k]][cy[k]];
-		if(ofHaze)
-		{
-			total = clampShift(vertex.position, total + hazeShift[cx[k]][cy[k]]);
-			vertex.color = hazeColor[cx[k]][cy[k]];
-		}
+	const ushort NONE = 0xFFFF;
+	ushort numbers[COLUMNS + 1][ROWS + 1];
+	std::fill(&numbers[0][0], &numbers[0][0] + (COLUMNS + 1) * (ROWS + 1), NONE);
 
-		// The grid shakes with the level, and the copy is of the screen with
-		// the shake already in it, so where to read is where the level's
-		// transform puts the point.
-		vertex.uv = Renderer::inst().transformed(vertex.position + total);
-		vertices.push_back(vertex);
+	for(int x = 0; x < COLUMNS; x++)
+	{
+		for(int y = 0; y < ROWS; y++)
+		{
+			const float moved = shift[x][y].lengthSq() + shift[x + 1][y].lengthSq() +
+								shift[x][y + 1].lengthSq() + shift[x + 1][y + 1].lengthSq();
+			if(!ofHaze && moved <= 0.0f) continue;
+
+			const int cx[4] = {x, x + 1, x + 1, x};
+			const int cy[4] = {y, y, y + 1, y + 1};
+			for(int k = 0; k < 4; k++)
+			{
+				ushort& number = numbers[cx[k]][cy[k]];
+				if(number == NONE) number = addCorner(cx[k], cy[k], ofHaze);
+				corners.push_back(number);
+			}
+		}
 	}
+}
+
+ushort Distortion::addCorner(int x,
+							 int y,
+							 bool ofHaze)
+{
+	Vertex vertex;
+	vertex.position = getPosition(x, y);
+	vertex.color = Vec4f(1.0f);
+	Vec2f total = shift[x][y];
+	if(ofHaze)
+	{
+		total = clampShift(vertex.position, total + hazeShift[x][y]);
+		vertex.color = hazeColor[x][y];
+	}
+
+	// The grid shakes with the level, and the copy is of the screen with
+	// the shake already in it, so where to read is where the level's
+	// transform puts the point.
+	vertex.uv = Renderer::inst().transformed(vertex.position + total);
+	vertices.push_back(vertex);
+	return static_cast<ushort>(vertices.size() - 1);
 }
 
 void Distortion::render()
@@ -268,27 +291,20 @@ void Distortion::render()
 	// The cells that bend, and the haze over all of them, out of the same copy
 	// and bent with them
 	vertices.clear();
-	for(int x = 0; x < COLUMNS; x++)
-	{
-		for(int y = 0; y < ROWS; y++)
-		{
-			const float moved = shift[x][y].lengthSq() + shift[x + 1][y].lengthSq() +
-								shift[x][y + 1].lengthSq() + shift[x + 1][y + 1].lengthSq();
-			if(moved > 0.0f) addCell(x, y, false);
-			if(haze) addCell(x, y, true);
-		}
-	}
-	if(vertices.empty()) return;
+	corners.clear();
+	if(bent) addCells(false);
+	if(haze) addCells(true);
+	if(corners.empty()) return;
 
 	// Only what is read of the frame is copied, with everything queued so far,
 	// and a pixel more on every side for the filter.
 	region.clear();
-	for(uint i = 0; i < vertices.size(); i += 4)
+	for(uint i = 0; i < corners.size(); i += 4)
 	{
-		Vec2f from = vertices[i].uv, to = from;
+		Vec2f from = vertices[corners[i]].uv, to = from;
 		for(uint k = i + 1; k < i + 4; k++)
 		{
-			const Vec2f& uv = vertices[k].uv;
+			const Vec2f& uv = vertices[corners[k]].uv;
 			from = Vec2f(min(from.x, uv.x), min(from.y, uv.y));
 			to = Vec2f(max(to.x, uv.x), max(to.y, uv.y));
 		}
@@ -297,6 +313,6 @@ void Distortion::render()
 	Engine& engine = Engine::inst();
 	const TextureRef copy = engine.borrowFrameCopy(region.getRects());
 	if(!copy.id) return;
-	Renderer::inst().quads(RenderState(copy, BM_NORMAL), &vertices[0], static_cast<uint>(vertices.size()));
+	Renderer::inst().mesh(RenderState(copy, BM_NORMAL), vertices, corners);
 	engine.releaseOffscreenTexture(copy.id);
 }

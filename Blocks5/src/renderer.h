@@ -135,8 +135,13 @@ public:
 	// The same from positions alone, flat: the font's keycap frames.
 	void quads(const Vec2f* p_positions, uint count, const Vec4f& color);
 
-	// Quads with a colour per vertex: the particle systems, the distortion grid.
+	// Quads with a colour per vertex: the particle systems.
 	void quads(const RenderState& s, const Vertex* p_vertices, uint count);
+
+	// Quads that share their corners, each call one draw: the distortion grid. corners
+	// has the numbers of four vertices for each. A vertex is worked out once however
+	// many quads have it, which counts where a driver does that on the processor.
+	void mesh(const RenderState& s, const std::vector<Vertex>& vertices, const std::vector<ushort>& corners);
 
 	// One quad from four corners in order, one colour or a colour a corner;
 	// the last is flat with a colour a corner, the GUI's gradients.
@@ -274,7 +279,7 @@ public:
 	};
 
 	// A dry run: what is drawn goes into the recording and not onto the target,
-	// all but the 3D quads, the weather, the lava and the night vision.
+	// all but the 3D quads, the meshes, the weather, the lava and the night vision.
 	class RecordScope
 	{
 	public:
@@ -399,6 +404,7 @@ private:
 	WeatherProgram weatherPrograms[MAX_EFFECTS][MAX_LAYERS];	// [effects - 1][layers - 1]
 	uint vertexBuffer;
 	uint indexBuffer;
+	uint meshIndexBuffer;
 	// The block and the disc, a picture like any other so that it can share a
 	// page with the rest: see Renderer::init.
 	Texture* p_builtIn;

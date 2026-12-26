@@ -354,6 +354,18 @@ namespace
 		}
 	}
 
+	// The two triangles of a quad, 0 1 2 and 0 2 3, split from the first corner to
+	// the third. The diagonal shows wherever an attribute is not affine across the
+	// quad (the lava's alphas, the lightning's trapezoids). Mesa splits a GL_QUADS
+	// quad along this one and an array's quad along the other; the oracle's quads
+	// are mostly GL_QUADS, so this one is kept, and the lightning, drawn from an
+	// array, is off by up to twelve levels inside the bolt.
+	void splitQuad(const ushort* p_corners, ushort* p_indices)
+	{
+		p_indices[0] = p_corners[0]; p_indices[1] = p_corners[1]; p_indices[2] = p_corners[2];
+		p_indices[3] = p_corners[0]; p_indices[4] = p_corners[2]; p_indices[5] = p_corners[3];
+	}
+
 	// Whether the pixel k lies in the span lineSpan() gives from start to end.
 	bool lineSpanHas(float start, float end, float k)
 	{
@@ -392,7 +404,7 @@ Renderer::Renderer()
 	scissorOn = false;
 	scissorPosition = scissorSize = Vec2i(0, 0);
 	targetSize = Vec2i(0, 0);
-	program = nightProgram = lavaProgram = vertexBuffer = indexBuffer = 0;
+	program = nightProgram = lavaProgram = vertexBuffer = indexBuffer = meshIndexBuffer = 0;
 	memset(weatherPrograms, 0, sizeof(weatherPrograms));
 	p_builtIn = 0;
 	uniformProjection = uniformTexture = uniformNightProjection = uniformLavaProjection = -1;
@@ -469,23 +481,18 @@ void Renderer::init()
 	}
 	glExtUseProgram(0);
 
-	// The buffers. The index buffer is built once: 0 1 2, 0 2 3 a quad, split
-	// from the first corner to the third. The diagonal shows wherever an
-	// attribute is not affine across the quad (the lava's alphas, the
-	// lightning's trapezoids). Mesa splits a GL_QUADS quad along this one and
-	// an array's quad along the other; the oracle's quads are mostly GL_QUADS,
-	// so this one is kept, and the lightning, drawn from an array, is off by
-	// up to twelve levels inside the bolt.
+	// The buffers. The index buffer is built once, for quads with four vertices
+	// each.
 	glExtGenBuffers(1, &vertexBuffer);
 	glExtGenBuffers(1, &indexBuffer);
+	glExtGenBuffers(1, &meshIndexBuffer);
 	{
 		std::vector<ushort> indices(MAX_QUADS * 6);
 		for(uint q = 0; q < MAX_QUADS; q++)
 		{
 			const ushort base = static_cast<ushort>(q * 4);
-			ushort* p = &indices[q * 6];
-			p[0] = base; p[1] = base + 1; p[2] = base + 2;
-			p[3] = base; p[4] = base + 2; p[5] = base + 3;
+			const ushort corners[4] = {base, static_cast<ushort>(base + 1), static_cast<ushort>(base + 2), static_cast<ushort>(base + 3)};
+			splitQuad(corners, &indices[q * 6]);
 		}
 		glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
 		glExtBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(ushort), &indices[0], GL_STATIC_DRAW);
@@ -986,6 +993,44 @@ void Renderer::triangles(const Vec2f* p_positions, const Vec4f* p_colors, uint c
 	}
 }
 
+void Renderer::mesh(const RenderState& s, const std::vector<Vertex>& vertices, const std::vector<ushort>& corners)
+{
+	const uint count = static_cast<uint>(corners.size()) / 4;
+	if(!count) return;
+
+	const Transform transform = transforms.back();
+	const UVMap uvMap(s.texture);
+	std::vector<Vertex> baked(vertices);
+	for(std::vector<Vertex>::iterator i = baked.begin(); i != baked.end(); ++i)
+	{
+		transform.apply(i->position.x, i->position.y, &i->position.x, &i->position.y);
+		uvMap.apply(i->uv.x, i->uv.y, &i->uv);
+	}
+	std::vector<ushort> indices(6 * count);
+	for(uint q = 0; q < count; q++)
+	{
+		const ushort* const p_quad = &corners[4 * q];
+		const float u[4] = {baked[p_quad[0]].uv.x, baked[p_quad[1]].uv.x, baked[p_quad[2]].uv.x, baked[p_quad[3]].uv.x};
+		const float v[4] = {baked[p_quad[0]].uv.y, baked[p_quad[1]].uv.y, baked[p_quad[2]].uv.y, baked[p_quad[3]].uv.y};
+		checkTiling(s, u, v);
+		splitQuad(p_quad, &indices[6 * q]);
+	}
+
+	// One draw of its own, because its indices are. They are uploaded before
+	// applyState() binds the other index buffer and bound again after it: the driver
+	// that pointAttributes2D() is about may hold on to old storage here as well.
+	flush(FR_EXPLICIT);
+	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, meshIndexBuffer);
+	glExtBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(ushort), &indices[0], GL_STREAM_DRAW);
+	glKnown = false;
+	streamState = s;
+	applyState();
+	glExtBufferData(GL_ARRAY_BUFFER, baked.size() * sizeof(Vertex), &baked[0], GL_STREAM_DRAW);
+	pointAttributes2D();
+	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, meshIndexBuffer);
+	drawOwnQuads(count);
+}
+
 void Renderer::quads3D(const RenderState& s, const Mat4& transform, const Vertex3* p_vertices, uint count, bool cullBackFaces)
 {
 	// One draw of its own: the batch goes up first, then the 3D layout and
@@ -1442,7 +1487,8 @@ void Renderer::drawOwnQuad(const Vertex* p_vertices)
 
 void Renderer::drawOwnQuads(uint count)
 {
-	// Under a program of its own, so the next flush has to put the other back.
+	// Under a program or with indices of its own, so the next flush has to put the
+	// others back.
 	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(count * 6), GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
 	counters.draws++;
 	counters.drawsByReason[FR_EXPLICIT]++;
