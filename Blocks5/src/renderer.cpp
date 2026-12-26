@@ -584,6 +584,15 @@ void Renderer::frameBegin(const Vec2i& size)
 void Renderer::frameEnd()
 {
 	flush(FR_FRAME);
+	sendOff();
+}
+
+void Renderer::sendOff()
+{
+#ifndef __EMSCRIPTEN__
+	flush(FR_EXPLICIT);
+	glFlush();
+#endif
 }
 
 void Renderer::beginTarget(uint textureId, const Vec2i& size)

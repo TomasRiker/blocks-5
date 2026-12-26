@@ -56,6 +56,11 @@ something raw needs the screen in order. The test hook reports every one of thos
 draws everything but the weather, the lava and the night vision: `texture2D * colour`, the colour clamped to 0..1 in the
 vertex stage on every platform, and no `discard`.
 
+**The GPU sets off before the frame is complete.** Left to itself, a driver may hold the draws back
+until it has collected enough of them or the frame is swapped, and the GPU idles meanwhile. So `Renderer::sendOff`
+hands over what there is after the walls, after the particles, at the frame's end and before the CRT filter's last
+pass, natively only. Each of these flushes the queue as well, so more of them would cost draws.
+
 **Flat geometry is textured too.** The renderer owns a 32x32 texture with a white block and a soft disc.
 A rectangle, a line, a keycap frame or a beam samples the centre of a texel inside the block — the centre,
 so that linear filtering has one texel to weigh and the sample is exactly white — and a point stretches

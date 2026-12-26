@@ -964,6 +964,7 @@ void U_Crt::prepare(const PresentContext& context)
 		PresentProgram::setUniform(uniforms.falloff, falloff);
 		(i ? edgeShape : rasterShape).draw();
 	}
+	Renderer::inst().sendOff();
 
 	if(firstRow) glDisable(GL_SCISSOR_TEST);
 	bindSecondTexture(0);

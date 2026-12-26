@@ -87,6 +87,12 @@ public:
 	void frameBegin(const Vec2i& size);
 	void frameEnd();
 
+	// Sends the GPU off with all that is drawn so far, while the processor works
+	// out the rest. By itself a driver may hold the draws back until it has
+	// collected enough of them, and the GPU idles meanwhile. The browser decides
+	// that for itself.
+	void sendOff();
+
 	// A target of another size for the length of a bake, which
 	// Engine::beginRenderToTexture binds the framebuffer around: its
 	// projection, an identity transform, no scissor. endTarget puts all three
