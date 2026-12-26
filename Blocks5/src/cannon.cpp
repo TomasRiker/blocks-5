@@ -209,28 +209,31 @@ bool Cannon::fire()
 	ParticleSystem* p_particleSystem = level.getParticleSystem();
 	ParticleSystem::Particle p;
 
-	// fire/smoke forward and to the sides
-	for(int i = 0; i < 100; i++)
+	// Fire and smoke forward and to the sides: few and solid particles, not many
+	// faint ones, because a level can have ten cannons that all fire in the same
+	// tick. Their speeds are spread evenly, or so few would leave gaps.
+	for(int i = 0; i < 10; i++)
 	{
+		const float speed = 4.0f + 0.3f * (static_cast<float>(i) + random(0.0f, 1.0f));
 		p.lifetime = static_cast<ushort>(random(5, 10));
 		p.damping = 0.99f;
 		p.gravity = 0.005f;
 		p.positionOnTexture = Vec2b(64, 0);
 		p.sizeOnTexture = Vec2b(16, 16);
 		p.position = Vec2f(7.5f, 7.5f) + 5.0f * up + getDrawnPosition() * 16.0f;
-		p.velocity = random(4.0f, 7.0f) * up + Vec2f(random(-1.0f, 1.0f), 0.0f);
-		p.color = Vec4f(1.0f, 1.0f, 1.0f, random(0.15f, 0.25f));
+		p.velocity = speed * up + Vec2f(random(-0.8f, 0.8f), 0.0f);
+		p.color = Vec4f(1.0f, 1.0f, 1.0f, random(0.8f, 1.2f));
 		p.deltaColor = -p.color / static_cast<float>(p.lifetime);
 		p.rotation = random(0.0f, 10.0f);
 		p.deltaRotation = random(-0.1f, 0.1f);
-		p.size = random(0.25f, 0.35f);
-		p.deltaSize = random(0.01f, 0.05f);
+		p.size = random(0.28f, 0.38f);
+		p.deltaSize = random(0.03f, 0.07f);
 		p_particleSystem->addParticle(p);
 
-		p.velocity = random(4.0f, 7.0f) * right + Vec2f(0.0f, random(-1.0f, 1.0f));
+		p.velocity = speed * right + Vec2f(0.0f, random(-0.8f, 0.8f));
 		p_particleSystem->addParticle(p);
 
-		p.velocity = random(4.0f, 7.0f) * -right + Vec2f(0.0f, random(-1.0f, 1.0f));
+		p.velocity = -speed * right + Vec2f(0.0f, random(-0.8f, 0.8f));
 		p_particleSystem->addParticle(p);
 	}
 
