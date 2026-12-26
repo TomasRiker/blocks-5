@@ -418,6 +418,23 @@ def c_scope_macro_body(p):
               '#define FINISH() \\\n\tglFinish();\n\nvoid Texture::cleanUp()')
 
 
+# The name that kept the game from starting on an old Intel driver, once as the
+# first of its declaration and once behind another. A C++ variable may have it.
+@case('shader_names', 'Blocks5/src/u_crt.cpp')
+def c_shader_names(p):
+    p.replace('"    vec2 into = fract(src);', '"    vec2 lines = fract(src);')
+
+
+@case('shader_names', 'Blocks5/src/renderer.cpp')
+def c_shader_names_second(p):
+    p.replace('"    float open = 1.0;', '"    float open = min(1.0, 2.0), lines = 1.0;')
+
+
+@case('shader_names', 'Blocks5/src/u_crt.cpp', quiet=True)
+def c_shader_names_cpp(p):
+    p.append('\nstatic int lines = 0;\t// float lines;\n')
+
+
 @case('naming', 'Blocks5/src/u_crt.h')
 def c_naming(p):
     p.replace('class U_Crt : public Upscaler', 'class U_Tube : public Upscaler')

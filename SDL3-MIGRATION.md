@@ -17,7 +17,7 @@ native and optional (`Renderer::chooseVertexStage`), and the browser links Emscr
 says so where it stands: E-GL-WEB (§3) shrinks from a kill switch on the emulation to a probe of the
 context SDL3 creates, Stage 2's third landmine (GLU vanishing from SDL3's Windows headers) has nothing
 left to hit, and Stage 6's browser paragraph loses the `GLImmediate` initialisation it was built around.
-`Tools/verify.py` also runs twenty-two checks today rather than the seventeen the check arithmetic in §4
+`Tools/verify.py` also runs twenty-three checks today rather than the seventeen the check arithmetic in §4
 starts from, and `syntax.sh` compiles 122 sources rather than 120: the increments stand, the bases do
 not. Nothing else was re-surveyed, and the line numbers cited throughout are those of the tree the survey
 read.
