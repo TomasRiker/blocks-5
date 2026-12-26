@@ -101,7 +101,6 @@ private:
 		int raster;
 		int curve;
 		int centre;
-		int sag;
 		int shine;
 		int vignette;
 		int humRoll;
@@ -120,7 +119,8 @@ private:
 	struct Shape
 	{
 		Shape();
-		void create(const std::vector<Vec2f>& vertices, const std::vector<ushort>& indices);
+		// With four components a vertex is two entries of the vector.
+		void create(const std::vector<Vec2f>& vertices, const std::vector<ushort>& indices, int components = 2);
 		void destroy();
 		// Draws through the bound program and cleans up the state.
 		void draw() const;
@@ -128,6 +128,7 @@ private:
 		uint vertexBuffer;
 		uint indexBuffer;
 		int numIndices;
+		int components;
 	};
 
 	// A framebuffer object that draws into the texture, 0 where the driver
