@@ -23,6 +23,7 @@ ParticleSystem::ParticleSystem(Texture* p_sprites)
 {
 	p_sprites->addRef();
 	this->p_sprites = p_sprites;
+	p_sprites->keepInMemory();
 }
 
 ParticleSystem::~ParticleSystem()
@@ -72,6 +73,11 @@ void ParticleSystem::render(float fraction,
 	Vertex* const p_vertexBuffer = vertexBuffer();
 	Vertex* p_vertex = p_vertexBuffer;
 
+	// The boxes of the sprite that was drawn last: many particles in a row have
+	// the same.
+	const Texture::Box* p_boxes = 0;
+	Vec2b boxesAt, boxesSize;
+
 #ifdef PREFETCH_RENDER
 	static const uint PREFETCH_STRIDE = 2;
 	ParticleList::const_iterator prefetch = particles.begin();
@@ -99,22 +105,34 @@ void ParticleSystem::render(float fraction,
 		if(size < 0.0f) size = 0.0f;
 		Vec4f color = p.color + p.deltaColor * fraction;
 		color.a *= strength;
+
+		// Only as much of the sprite as can change a pixel by half a step of
+		// 255 or more. That leaves out a lot of the smoke, the glow and the gas.
+		const float faintest = ceilf(0.5f / max(color.a, 0.001f));
+		if(faintest > 255.0f) continue;
+		if(!p_boxes || boxesAt != p.positionOnTexture || boxesSize != p.sizeOnTexture)
+		{
+			boxesAt = p.positionOnTexture;
+			boxesSize = p.sizeOnTexture;
+			p_boxes = p_sprites->getBoxesByAlpha(boxesAt, boxesSize);
+		}
+		const Texture::Box& box = p_boxes[static_cast<int>(faintest)];
+		if(box.from.x >= box.to.x) continue;
+
 		const Vec2f position = p.position + p.velocity * fraction;
 		const float sinR = sinf(rotation);
 		const float cosR = cosf(rotation);
-		const Vec2f halfSize = static_cast<Vec2f>(p.sizeOnTexture) * 0.5f * size;
 
-		// The quad's two half-axes: perpendicular, but each with its own
-		// length, so the second is not the first with its components swapped -
-		// that would make every sprite square.
-		const Vec2f halfX(halfSize.x * cosR, -halfSize.x * sinR);
-		const Vec2f halfY(halfSize.y * sinR, halfSize.y * cosR);
+		// The box from the sprite's middle, which is what it turns around
+		const Vec2f middle = static_cast<Vec2f>(p.positionOnTexture) + static_cast<Vec2f>(p.sizeOnTexture) * 0.5f;
+		const Vec2f from = (box.from - middle) * size;
+		const Vec2f to = (box.to - middle) * size;
 
 		// Only the first corner is built from the axes; each of the others is
 		// one vector addition onto a corner already built.
-		const Vec2f edgeX = halfX + halfX;
-		const Vec2f edgeY = halfY + halfY;
-		const Vec2f corner0 = position - halfX - halfY;
+		const Vec2f edgeX((to.x - from.x) * cosR, (from.x - to.x) * sinR);
+		const Vec2f edgeY((to.y - from.y) * sinR, (to.y - from.y) * cosR);
+		const Vec2f corner0(position.x + from.x * cosR + from.y * sinR, position.y - from.x * sinR + from.y * cosR);
 		const Vec2f corner1 = corner0 + edgeX;
 		const Vec2f corner2 = corner1 + edgeY;
 		const Vec2f corner3 = corner0 + edgeY;
@@ -130,13 +148,13 @@ void ParticleSystem::render(float fraction,
 		// clamps it.
 		p_vertex[0].color = p_vertex[1].color = p_vertex[2].color = p_vertex[3].color = color;
 		p_vertex[0].position = corner0;
-		p_vertex[0].uv = p.positionOnTexture;
+		p_vertex[0].uv = box.from;
 		p_vertex[1].position = corner1;
-		p_vertex[1].uv = Vec2i(p.positionOnTexture.x + p.sizeOnTexture.x, p.positionOnTexture.y);
+		p_vertex[1].uv = Vec2f(box.to.x, box.from.y);
 		p_vertex[2].position = corner2;
-		p_vertex[2].uv = Vec2i(p.positionOnTexture.x + p.sizeOnTexture.x, p.positionOnTexture.y + p.sizeOnTexture.y);
+		p_vertex[2].uv = box.to;
 		p_vertex[3].position = corner3;
-		p_vertex[3].uv = Vec2i(p.positionOnTexture.x, p.positionOnTexture.y + p.sizeOnTexture.y);
+		p_vertex[3].uv = Vec2f(box.from.x, box.to.y);
 		p_vertex += 4;
 	}
 

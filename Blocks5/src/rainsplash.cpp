@@ -86,7 +86,7 @@ Texture* RainSplash::bake(Texture* p_sprites)
 		for(int c = 0; c < 3; c++) pixels[4 * i + c] = static_cast<uchar>(mean[c] * 255.0f + 0.5f);
 		pixels[4 * i + 3] = static_cast<uchar>(min(alpha[i], 1.0f) * 255.0f + 0.5f);
 	}
-	return Texture::createFromPixels(Vec2i(width, height), &pixels[0], "rain splashes");
+	return Texture::createFromPixels(Vec2i(width, height), &pixels[0], "rain splashes", Texture::WM_CLAMP, true);
 }
 
 ParticleSystem::Particle RainSplash::create(const Vec2f& position)

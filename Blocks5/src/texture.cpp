@@ -40,11 +40,15 @@ Texture::Texture(Texture* p_parent,
 	loadSubTexture(p_parent, offset, size);
 }
 
-Texture::Texture(const Vec2i& size, const uchar* p_pixels, const std::string& name, WrapMode wrapMode) : Resource(name)
+Texture::Texture(const Vec2i& size,
+				 const uchar* p_pixels,
+				 const std::string& name,
+				 WrapMode wrapMode,
+				 bool keepInMemory) : Resource(name)
 {
 	p_rgba = 0;
 	texID = 0;
-	doKeepInMemory = false;
+	doKeepInMemory = keepInMemory;
 	offset = Vec2i(0, 0);
 	this->size = size;
 	texelScale = Vec2f(1.0f, 1.0f);
@@ -70,14 +74,18 @@ Texture::Texture(const Vec2i& size, const uchar* p_pixels, const std::string& na
 
 	place();
 
-	// Nothing reads these again: this picture is not in the Manager, so the
-	// sweep never reaches it, and nothing asks it for a pixel.
-	freePixels();
+	// This picture is not in the Manager, so the sweep never reaches it: it
+	// frees its own.
+	if(!doKeepInMemory) freePixels();
 }
 
-Texture* Texture::createFromPixels(const Vec2i& size, const uchar* p_rgba, const std::string& name, WrapMode wrapMode)
+Texture* Texture::createFromPixels(const Vec2i& size,
+								   const uchar* p_rgba,
+								   const std::string& name,
+								   WrapMode wrapMode,
+								   bool keepInMemory)
 {
-	return new Texture(size, p_rgba, name, wrapMode);
+	return new Texture(size, p_rgba, name, wrapMode, keepInMemory);
 }
 
 Texture::~Texture()
@@ -264,6 +272,8 @@ void Texture::cleanUp()
 		texID = 0;
 		ownsTexture = true;
 	}
+
+	boxesByAlpha.clear();
 }
 
 TextureRef Texture::ref() const
@@ -436,6 +446,40 @@ bool Texture::isOpaque(const Vec2i& where, const Vec2i& size) const
 		for(int x = 0; x < size.x; x++) if(getPixel(where + Vec2i(x, y)).a < 1.0f) return false;
 	}
 	return true;
+}
+
+const Texture::Box* Texture::getBoxesByAlpha(const Vec2b& where, const Vec2b& size)
+{
+	std::vector<Box>& boxes = boxesByAlpha[where.x | where.y << 8 | size.x << 16 | static_cast<uint>(size.y) << 24];
+	if(!boxes.empty()) return &boxes[0];
+
+	const Vec2f from = where;
+	const Vec2f to = from + static_cast<Vec2f>(size);
+	Box nothing;
+	nothing.from = to;
+	nothing.to = from;
+	boxes.resize(256, nothing);
+	for(int y = 0; y < size.y; y++)
+	{
+		for(int x = 0; x < size.x; x++)
+		{
+			// The filter blends a texel into all that is less than one away from
+			// its middle.
+			const Vec2f middle = from + Vec2f(static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f);
+			Box& box = boxes[static_cast<int>(getPixel(static_cast<Vec2i>(where) + Vec2i(x, y)).a * 255.0f + 0.5f)];
+			box.from = Vec2f(min(box.from.x, max(middle.x - 1.0f, from.x)), min(box.from.y, max(middle.y - 1.0f, from.y)));
+			box.to = Vec2f(max(box.to.x, min(middle.x + 1.0f, to.x)), max(box.to.y, min(middle.y + 1.0f, to.y)));
+		}
+	}
+
+	for(int alpha = 254; alpha >= 0; alpha--)
+	{
+		Box& box = boxes[alpha];
+		const Box& more = boxes[alpha + 1];
+		box.from = Vec2f(min(box.from.x, more.from.x), min(box.from.y, more.from.y));
+		box.to = Vec2f(max(box.to.x, more.to.x), max(box.to.y, more.to.y));
+	}
+	return &boxes[0];
 }
 
 void Texture::applyWrapMode() const
