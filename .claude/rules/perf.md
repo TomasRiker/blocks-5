@@ -67,7 +67,7 @@ thread does. It was the *only* count once, which flattered everything: at 50 fps
 while a fifth of frames were missing their budget.
 
 One caveat on the work count. `total` includes `swap`, and **the native build asks for vsync**
-(`SDL_GL_SWAP_CONTROL`) and waits for the picture with a `glFinish` behind the swap, so on a real desktop
+(`SDL_GL_SWAP_CONTROL`) and waits for the picture behind the swap (`GLExtensions::finish`), so on a real desktop
 that phase is mostly a *sleep*, and the work count can read a frame that merely waited as one that
 overran. Under Xvfb there is no vblank and `swap` is real work (6.9 ms by default, 6.8 with
 `vblank_mode=0`); a pass then takes at least `MIN_PASS_MS` (4 ms), the floor where a driver ignores the

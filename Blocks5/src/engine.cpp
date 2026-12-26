@@ -1408,7 +1408,7 @@ void Engine::mainLoopIteration()
 			// after the pass returns, and has nothing here to wait for.
 			{
 				Renderer::DirectGL direct;
-				glFinish();
+				GLExtensions::finish();
 			}
 #endif
 			phases[FrameStats::FS_SWAP] = 0.001f * static_cast<float>(getExactTimeUS() - swapBegin);

@@ -52,9 +52,10 @@ wait for the screen (`perf.md`).
 **Framebuffer objects, GL 2.0 shaders and vertex buffer objects are requirements; the game says so and
 stops where one is missing** (`GLExtensions::init`, `Renderer::init`, `createFrameBuffer`, `createUpscalerGL`),
 so there is no availability to branch on anywhere — no `useFrameBuffer`, no fallback to
-`Sharp`, no 640x480 window pin, no `-nofbo`/`-noshader`. The one exception is the CRT filter, an extra: a
+`Sharp`, no 640x480 window pin, no `-nofbo`/`-noshader`. Two things are extras: the CRT filter, where a
 driver that will not compile its shader costs the filter and a line in the log, never the start
-(`Engine::isCrtAvailable`). `fatalError()` (`fatalerror.h`) is the one way
+(`Engine::isCrtAvailable`), and the fence that waits for the GPU behind the swap (`GLExtensions::finish`).
+`fatalError()` (`fatalerror.h`) is the one way
 the game gives up, written once per platform. `rendering.md` has the argument for the floor, who the
 message is written for, and why the Linux half uses `fork`/`execlp`.
 
@@ -138,7 +139,7 @@ valid whatever size the window is; only `computePresentRect` changes, and the cu
 `getCursorPosition`/`setCursorPosition` is its exact inverse. Video capture and screenshots read
 `GL_COLOR_ATTACHMENT0` at 640x480 and never see the window size. `glextensions.cpp` loads five framebuffer-object
 entry points and twenty-seven more for the shaders and the buffers, `glGenFramebuffersEXT` first and the core spelling as fallback; in the
-browser they are core and the header `#define`s them through.
+browser they are core and the header `#define`s them through. The three of the fence it keeps to itself.
 
 **Rules every source obeys**, each argued in its rule file:
 
