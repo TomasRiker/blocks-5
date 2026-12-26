@@ -34,6 +34,12 @@ Alt+Tab or not. The row hangs off the bottom: `displaySize` is then a row more t
 `computePresentRect` takes it out again. Nothing on that path may reach `SDL_SetVideoMode` or
 `SetWindowPlacement`, which both fetch the focus back.
 
+**The window is black from the moment it shows**, not whatever the memory held while the driver loads and
+the shaders compile. SDL shows it before it sets OpenGL up and paints no background, so the game's own
+window procedure is hooked before `SDL_SetVideoMode` and answers `WM_ERASEBKGND` until there is a pixel
+format. From there `Engine::showBlack` clears and swaps, again after every step of the start that can bring
+the window a new size.
+
 **Drawing while the border is dragged** needs a window procedure of the game's own in front of SDL's
 (`Engine::hookWindowProc`), because `DefWindowProc` runs its own modal message loop and the main loop sits
 in `SDL_PollEvent` until the mouse comes up. `engine.cpp` carries the mechanism and its traps — what may not

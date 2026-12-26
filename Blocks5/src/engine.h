@@ -601,6 +601,7 @@ private:
 	// Put the last rendered frame on the screen once more: out of the
 	// framebuffer, with bars and filter. No logic tick and nothing redrawn.
 	void showLastFrame();
+	void showBlack();   // the whole window, while the game starts
 	// With the CRT filter on, quitting switches the tube off first. False
 	// where the quit is now: another filter, or asked a second time.
 	bool beginTurnOff();

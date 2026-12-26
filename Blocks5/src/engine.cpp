@@ -624,6 +624,12 @@ bool Engine::init(const std::string& windowCaption,
 	// the whole life of the process. Only then does DIB_SetVideoMode hit its
 	// fast path, and the GL context survives every resize.
 	displaySize = windowedSize;
+#ifdef _WIN32
+	// SDL_Init made the window, still hidden, and SDL_SetVideoMode shows it:
+	// our own window procedure goes in front before that, to paint it black
+	// while OpenGL is not there yet.
+	hookWindowProc();
+#endif
 	p_display = SDL_SetVideoMode(displaySize.x, displaySize.y, 32, SDL_OPENGL | SDL_RESIZABLE);
 	if(!p_display) graphicsError(std::string("The game could not open a window with OpenGL (") + SDL_GetError() + ").");
 #ifdef __EMSCRIPTEN__
@@ -633,13 +639,11 @@ bool Engine::init(const std::string& windowCaption,
 		graphicsError("Blocks 5 draws with WebGL, which this browser does not have or has switched off.");
 #endif
 
-	// Back to where it last stood.
+	// Back to where it last stood, black before the move and after it, which
+	// can bring the window a new size.
+	showBlack();
 	restoreWindowPosition();
-
-#ifdef _WIN32
-	// The window stands from here; our own window procedure can go in front.
-	hookWindowProc();
-#endif
+	showBlack();
 
 #ifdef __EMSCRIPTEN__
 	// The Fullscreen API wants a real gesture, so Alt+Return is taken at the
@@ -704,7 +708,11 @@ bool Engine::init(const std::string& windowCaption,
 	createUpscalerGL();
 
 	// If the game starts in fullscreen, the style change comes now.
-	if(fullScreen) applyWindowStyle(true, getDesktopSize());
+	if(fullScreen)
+	{
+		applyWindowStyle(true, getDesktopSize());
+		showBlack();
+	}
 	printfLog("  Upscaling:        %s\n", p_wantedUpscaler->getName());
 
 	// Only here: setupCursor() ends in updateCursorSize(), which measures the
@@ -2217,6 +2225,13 @@ void Engine::createFrameBuffer()
 							  GL_TEXTURE_2D, frameTextureID, 0);
 
 	const GLenum status = glExtCheckFramebufferStatus(GL_FRAMEBUFFER_EXT);
+	if(status == GL_FRAMEBUFFER_COMPLETE_EXT)
+	{
+		// A new texture holds whatever the memory held, and a game that starts
+		// behind another window presents it before it has rendered anything.
+		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+		glClear(GL_COLOR_BUFFER_BIT);
+	}
 	glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, 0);
 
 	if(status != GL_FRAMEBUFFER_COMPLETE_EXT)
@@ -2598,6 +2613,24 @@ static LRESULT CALLBACK engineWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPA
 		engine.setInSizeMove(false);
 		// Nothing is tidied up here: handleResize() pulls the SDL side along as
 		// soon as the main loop runs again.
+		break;
+
+	case WM_ERASEBKGND:
+		{
+			// SDL shows the window before it sets OpenGL up, which takes the
+			// driver a moment, and leaves the background unpainted: until the
+			// first swap (showBlack) the window would show whatever the memory
+			// held. Once it has a pixel format it is OpenGL's to draw on.
+			const HDC dc = reinterpret_cast<HDC>(wParam);
+			RECT client;
+			if(!GetPixelFormat(dc) && GetClientRect(hwnd, &client))
+			{
+				FillRect(dc, &client, static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
+				// GDI collects its calls, and nothing pumps messages for a while.
+				GdiFlush();
+				return 1;
+			}
+		}
 		break;
 
 	case WM_TIMER:
@@ -5115,6 +5148,20 @@ void Engine::recordFramesBefore(uint nextTick)
 #endif
 
 	p_videoRecorder->encodeNextFrame(frame);
+}
+
+void Engine::showBlack()
+{
+	// A window OpenGL has drawn nothing in shows whatever the memory held.
+	// Not in the browser, where the boot screen lies over the canvas.
+#ifndef __EMSCRIPTEN__
+	{
+		Renderer::DirectGL direct;
+		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+		glClear(GL_COLOR_BUFFER_BIT);
+	}
+	SDL_GL_SwapBuffers();
+#endif
 }
 
 void Engine::showLastFrame()
