@@ -89,6 +89,9 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
       <Optimization>Full</Optimization>
+      <!-- Incremental link-time code generation needs /Gy in every source, and /Ox, unlike /O2, leaves it out.
+           Without it the linker says so and generates the whole program's code at every link. -->
+      <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <AdditionalIncludeDirectories>libs\zlib-1.3.1\contrib\minizip;libs\zlib-1.3.1;libs\tinyxml-2.6.2;libs\sigslot;libs\stb;libs\sdl-1.2.15\include;libs\openal-soft-1.25.2\include;libs\openal-soft-1.25.2\include\AL;libs\libvorbis-1.3.4\include;libs\libvorbis-1.3.4\lib;libs\libogg-1.3.2\include;libs\minih264;libs\minimp4;libs\shine;libs\mtrand-1.1;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
