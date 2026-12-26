@@ -379,6 +379,9 @@
     <ClCompile Include="src\particlesystem.cpp">
       <Filter>Engine</Filter>
     </ClCompile>
+    <ClCompile Include="src\rainsplash.cpp">
+      <Filter>Engine</Filter>
+    </ClCompile>
     <ClCompile Include="src\teleportspiral.cpp">
       <Filter>Engine</Filter>
     </ClCompile>
@@ -1153,6 +1156,9 @@
       <Filter>Engine</Filter>
     </ClInclude>
     <ClInclude Include="src\particlesystem.h">
+      <Filter>Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="src\rainsplash.h">
       <Filter>Engine</Filter>
     </ClInclude>
     <ClInclude Include="src\teleportspiral.h">

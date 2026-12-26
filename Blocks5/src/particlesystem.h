@@ -41,6 +41,10 @@ public:
 		// left its colour stops moving by deltaColor and fades to nothing over
 		// the rest of its life instead. 0 leaves deltaColor alone.
 		ushort fadeOutTicks;		// 80
+
+		// For one with a film of pictures side by side: so many texels to the
+		// right with every tick.
+		uchar filmStep;				// 82
 									// 84 with the padding
 
 		// Everything to zero: the forty-nine callers of addParticle() declare
@@ -52,7 +56,7 @@ public:
 			  positionOnTexture(0), sizeOnTexture(0), position(0.0f),
 			  id(0), lifetime(0), deltaSize(0.0f), velocity(0.0f),
 			  damping(0.0f), gravity(0.0f), deltaColor(0.0f), deltaRotation(0.0f),
-			  fadeOutTicks(0)
+			  fadeOutTicks(0), filmStep(0)
 		{
 		}
 
@@ -103,11 +107,10 @@ private:
 
 	// Must be a multiple of 4, because each particle is a quad. 32768 is
 	// 8192 particles and exactly one MiB, against a measured worst case of
-	// 4506 in the whole campaign (level 41; the four levels of the last
-	// chapter sit near 2900, and 24 of the 42 stay under 400). Above it
-	// render() hands the particles to the renderer in several pieces, which
-	// changes only the number of calls: nine bombs going off together
-	// (LinuxBuild/test/particle_stress.xml) reach about 12000.
+	// 4354 in the whole campaign (level 31, while 31 of the 42 stay under
+	// 400). Above it render() hands the particles to the renderer in several
+	// pieces, which changes only the number of calls: nine bombs going off
+	// together (LinuxBuild/test/particle_stress.xml) reach about 12000.
 	static const uint VERTEX_BUFFER_SIZE = 32768;
 
 	// One buffer for every particle system, which is what makes the size

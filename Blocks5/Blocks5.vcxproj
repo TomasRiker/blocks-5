@@ -720,6 +720,7 @@
     <ClCompile Include="src\img_save.cpp" />
     <ClCompile Include="src\inputtime.cpp" />
     <ClCompile Include="src\particlesystem.cpp" />
+    <ClCompile Include="src\rainsplash.cpp" />
     <ClCompile Include="src\teleportspiral.cpp" />
     <ClCompile Include="src\pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
@@ -869,6 +870,7 @@
     <ClInclude Include="src\manager.h" />
     <ClInclude Include="src\parameterblock.h" />
     <ClInclude Include="src\particlesystem.h" />
+    <ClInclude Include="src\rainsplash.h" />
     <ClInclude Include="src\teleportspiral.h" />
     <ClInclude Include="src\pch.h" />
     <ClInclude Include="src\resource.h" />
