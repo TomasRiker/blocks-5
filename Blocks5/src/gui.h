@@ -91,11 +91,10 @@ private:
 	// else in it is empty.
 	uint pictureID;
 	ScreenRegion region;
-	// To find out whether it is still right: what it was drawn from, what it
-	// would be drawn from now, and how many textures were loaded by then.
+	// To find out whether it is still right: what it was drawn from, and what it
+	// would be drawn from now
 	Renderer::Recording drawn;
 	Renderer::Recording wanted;
-	uint numLoads;
 	// The caret's pixels on the screen, none where there is no caret to see
 	ScreenRegion::Rect caret;
 	Vec4f caretColor;

@@ -217,6 +217,7 @@ void Texture::place()
 		texelScale = Vec2f(1.0f / edge, 1.0f / edge);
 		uvOrigin = Vec2f(static_cast<float>(slot.origin.x) / edge, static_cast<float>(slot.origin.y) / edge);
 		if(!uploadPadded(texID, slot.origin, p_rgba, filename.c_str())) error = 1;
+		Renderer::inst().textureWritten(texID);
 		return;
 	}
 
@@ -233,6 +234,8 @@ void Texture::place()
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	applyWrapMode();
 	if(!uploadRGBA(p_rgba, filename.c_str())) error = 1;
+	// GL may have handed out the name of a deleted one.
+	Renderer::inst().textureWritten(texID);
 }
 
 void Texture::movedTo(uint pageID, const Vec2i& origin)
@@ -311,6 +314,7 @@ uint Texture::createGLTexture(const Vec2i& size,
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 	}
 	glTexImage2D(GL_TEXTURE_2D, 0, format, size.x, size.y, 0, format, GL_UNSIGNED_BYTE, p_pixels);
+	Renderer::inst().textureWritten(id);
 	return id;
 }
 

@@ -83,6 +83,11 @@ namespace TestHooks
 	// from Engine::update(), and in the tick's place while the clock is
 	// frozen.
 	void pollRequests();
+
+	// Whether the frame's last rows look the same when Renderer::getWatched() says
+	// so. The CRT filter leaves them out then. Called before every present, with
+	// the frame bound.
+	void checkWatchedRows();
 #endif
 }
 

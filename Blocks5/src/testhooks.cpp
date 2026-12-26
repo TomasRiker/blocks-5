@@ -1129,6 +1129,35 @@ void pollRequests()
 	::rename(temporaryPath.c_str(), (directory + "/response").c_str());
 }
 
+void checkWatchedRows()
+{
+	static uint reported = 0;
+	static Renderer::Recording rows;
+	static std::vector<uchar> before;
+	if(reported >= 20) return;
+
+	// The rows come from the bottom up.
+	Engine& engine = Engine::inst();
+	const Vec2i& size = engine.getScreenSize();
+	std::vector<uchar> pixels(4 * size.x * size.y);
+	engine.readFrame(&pixels[0]);
+	pixels.resize(4 * size.x * (size.y - Renderer::WATCHED_ROWS));
+
+	// The alpha is not seen.
+	uint changed = 0;
+	if(before.size() == pixels.size() && Renderer::inst().getWatched() == rows)
+	{
+		for(uint i = 0; i < pixels.size(); i += 4) if(memcmp(&pixels[i], &before[i], 3)) changed++;
+	}
+	if(changed)
+	{
+		printfLog("+ ERROR: %u pixels of the frame's last rows changed, although they were drawn as before.\n", changed);
+		reported++;
+	}
+	rows = Renderer::inst().getWatched();
+	before.swap(pixels);
+}
+
 #endif // !__EMSCRIPTEN__
 
 }

@@ -568,6 +568,7 @@ void Renderer::frameBegin(const Vec2i& size)
 	transforms.resize(1);
 	loadIdentity();
 	scissorOn = false;
+	watched.clear();
 }
 
 void Renderer::frameEnd()
@@ -575,9 +576,10 @@ void Renderer::frameEnd()
 	flush(FR_FRAME);
 }
 
-void Renderer::beginTarget(const Vec2i& size)
+void Renderer::beginTarget(uint textureId, const Vec2i& size)
 {
 	flush(FR_EXPLICIT);
+	textureWritten(textureId);
 	Target target;
 	target.projection = projection;
 	target.size = targetSize;
@@ -1079,6 +1081,7 @@ void Renderer::quads3D(const RenderState& s, const Mat4& transform, const Vertex
 		counters.drawsByReason[FR_EXPLICIT]++;
 		counters.quads += n / 4;
 	}
+	if(isWatched()) watched.complete = false;
 
 	if(cullBackFaces) glDisable(GL_CULL_FACE);
 	bindReal(current.texture.id);
@@ -1510,6 +1513,7 @@ void Renderer::drawOwnQuads(uint count)
 	counters.draws++;
 	counters.drawsByReason[FR_EXPLICIT]++;
 	counters.quads += count;
+	if(isWatched()) watched.complete = false;
 
 	bindReal(current.texture.id);
 	glKnown = false;
@@ -1550,13 +1554,14 @@ void Renderer::flush(FlushReason reason)
 
 	if(p_recording)
 	{
-		record();
+		record(p_recording, streamState, &stream[0], queued);
 		queued = 0;
 		return;
 	}
 
 	applyState();
 	draw();
+	watch(streamState, &stream[0], queued);
 
 	counters.draws++;
 	counters.drawsByReason[reason]++;
@@ -1569,12 +1574,37 @@ void Renderer::flush(FlushReason reason)
 	bindReal(current.texture.id);
 }
 
-void Renderer::record()
+void Renderer::record(Recording* p_into, const RenderState& s, const Vertex* p_vertices, uint count) const
 {
-	std::vector<Vertex>& vertices = p_recording->vertices;
-	vertices.insert(vertices.end(), stream.begin(), stream.begin() + queued);
-	const Recording::Batch batch = {streamState.texture.id, streamState.blend, getClip(), static_cast<uint>(vertices.size())};
-	p_recording->batches.push_back(batch);
+	p_into->vertices.insert(p_into->vertices.end(), p_vertices, p_vertices + count);
+	const std::unordered_map<uint, uint>::const_iterator writes = textureWrites.find(s.texture.id);
+	const Recording::Batch batch = {s.texture.id, writes == textureWrites.end() ? 0 : writes->second, s.blend,
+									{colorMask[0], colorMask[1], colorMask[2], colorMask[3]},
+									getClip(), static_cast<uint>(p_into->vertices.size())};
+	p_into->batches.push_back(batch);
+}
+
+bool Renderer::isWatched() const
+{
+	return targets.empty() && getClip().to.y > WATCHED_ROWS;
+}
+
+void Renderer::watch(const RenderState& s, const Vertex* p_vertices, uint count)
+{
+	if(!isWatched()) return;
+
+	// A run of quads that reach into the rows at a time
+	uint from = 0;
+	for(uint q = 0; q <= count; q += 4)
+	{
+		if(q < count)
+		{
+			const Vertex* const p = p_vertices + q;
+			if(max(max(p[0].position.y, p[1].position.y), max(p[2].position.y, p[3].position.y)) > WATCHED_ROWS) continue;
+		}
+		if(q > from) record(&watched, s, p_vertices + from, q - from);
+		from = q + 4;
+	}
 }
 
 void Renderer::clear(const Vec4f& color)
@@ -1583,12 +1613,28 @@ void Renderer::clear(const Vec4f& color)
 	applyRareState();
 	glClearColor(color.r, color.g, color.b, color.a);
 	glClear(GL_COLOR_BUFFER_BIT);
+
+	// To the watched rows it is a quad like any other.
+	const ScreenRegion::Rect clip = getClip();
+	const Vec2f from = static_cast<Vec2f>(clip.from), to = static_cast<Vec2f>(clip.to);
+	const Vec2f corners[4] = {from, Vec2f(to.x, from.y), to, Vec2f(from.x, to.y)};
+	Vertex vertices[4];
+	for(int i = 0; i < 4; i++)
+	{
+		vertices[i].position = corners[i];
+		vertices[i].uv = Vec2f(0.0f, 0.0f);
+		vertices[i].color = color;
+	}
+	RenderState s;
+	s.blend = BM_REPLACE;
+	watch(s, vertices, 4);
 }
 
 void Renderer::copyRegion(uint textureId, const Vec2i& destination, const Vec2i& source, const Vec2i& size)
 {
 	flush(FR_EXPLICIT);
 	bindReal(textureId);
+	textureWritten(textureId);
 	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, destination.x, destination.y, source.x, source.y, size.x, size.y);
 	bindReal(current.texture.id);
 }
@@ -1597,6 +1643,7 @@ void Renderer::copyFrame(uint textureId, const Vec2i& destination, const Vec2i& 
 {
 	flush(FR_EXPLICIT);
 	bindReal(textureId);
+	textureWritten(textureId);
 	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, destination.x, destination.y, 0, 0, size.x, size.y);
 	bindReal(current.texture.id);
 }
@@ -1672,10 +1719,12 @@ void Renderer::Recording::clear()
 {
 	batches.clear();
 	vertices.clear();
+	complete = true;
 }
 
 bool Renderer::Recording::operator == (const Recording& rhs) const
 {
+	if(!complete || !rhs.complete) return false;
 	if(batches.size() != rhs.batches.size() || vertices.size() != rhs.vertices.size()) return false;
 	return batches.empty() || (!memcmp(&batches[0], &rhs.batches[0], batches.size() * sizeof(Batch)) &&
 							   !memcmp(&vertices[0], &rhs.vertices[0], vertices.size() * sizeof(Vertex)));

@@ -86,10 +86,17 @@ light, fills 1.4 million pixels a frame this way, and 2.3 million if each of the
 at the GUI's opacity, and is drawn again only when something in it has changed. No widget has to report that, be it for a
 tooltip or another language: every frame the GUI is drawn inside a `Renderer::RecordScope`, where the quads go
 into a `Recording` and not onto the target, and that is compared with the recording the picture was drawn from. What the
-quads cannot show is a picture loaded into the place where another was, hence `Texture::getNumLoads`. So whatever a widget
-draws has to be quads of the 2D batch from loaded pictures: a texture that is drawn into changes without a trace. The one
-exception is a text field's caret, whose blinking would have the picture drawn anew in every tick: `GUI::renderCaret` notes
-where it is, and `GUI::display` draws it on top.
+quads cannot show is another picture in the same place of a texture, so the recording holds how often each texture had been
+written into by then: whoever uploads, copies or draws into one tells `Renderer::textureWritten`. Whatever a widget draws
+has to be quads of the 2D batch, because nothing else gets into a recording. The one exception is a text field's caret,
+whose blinking would have the picture drawn anew in every tick: `GUI::renderCaret` notes where it is, and `GUI::display`
+draws it on top.
+
+**The CRT filter leaves out the panel's rows by the same means** (`upscalers.md`). While the frame is drawn, the renderer
+records what reaches into its rows from `WATCHED_ROWS` on, and the filter compares that with the frame before
+(`Renderer::getWatched`). A draw by a program of its own or in 3D that reaches into them makes the recording incomplete,
+and an incomplete one is like no other. A native test-hooks build reads the rows back before every present and logs an
+error when they changed although the recording did not (`TestHooks::checkWatchedRows`), and `smoke.sh` fails on it.
 
 **The frame is not cleared for a game state, which draws over all of it**: natively the last picture is still in it. A
 skin's background may be transparent, and `BM_OVER_BLACK` keeps that from showing through. A test-hooks build fills the

@@ -652,6 +652,7 @@ U_Crt::U_Crt()
 	halationBufferID = 0;
 	rasterTextureID = 0;
 	rasterBufferID = 0;
+	rasterSliders = Vec3f(0.0f, 0.0f, 0.0f);
 	stripesTextureID = 0;
 	stripesDepth = -1.0f;
 	// The overscan depends on the frame size, 640x480 throughout the tree.
@@ -755,6 +756,8 @@ bool U_Crt::createGL()
 	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT);
 	glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, 0);
+
+	rasterRows = Renderer::Recording();
 
 	stripesTextureID = Texture::createGLTexture(Vec2i(STRIPES_WIDTH, STRIPES_HEIGHT), 0, true, true, false);
 	stripesDepth = -1.0f;
@@ -892,6 +895,23 @@ void U_Crt::bindSecondTexture(uint textureID)
 
 void U_Crt::prepare(const PresentContext& context)
 {
+	// In a level nothing changes on the panel most of the time. Its rows are the
+	// raster's first from the bottom, and there they still are from the frame
+	// before. A row of the raster takes in the halation of the rows next to it, and
+	// that reads the frame CRT_TAP_X rows further away, each time between two of
+	// them. One more is to be safe.
+	const Renderer::Recording& rows = Renderer::inst().getWatched();
+	const Vec3f sliders(bloom, curvature, convergence);
+	int firstRow = 0;
+	if(rows == rasterRows && sliders == rasterSliders)
+		firstRow = context.frameSize.y - Renderer::WATCHED_ROWS - (static_cast<int>(CRT_TAP_X) + 3);
+	else
+	{
+		rasterRows = rows;
+		rasterSliders = sliders;
+	}
+	if(firstRow) glEnable(GL_SCISSOR_TEST);
+
 	// --- the halation ---
 
 	// At 0 the raster's pass multiplies whatever the texture holds by 0.
@@ -899,6 +919,7 @@ void U_Crt::prepare(const PresentContext& context)
 	{
 		glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, halationBufferID);
 		glViewport(0, 0, context.textureSize.x / 2, context.textureSize.y / 2);
+		glScissor(0, firstRow / 2, context.textureSize.x / 2, context.textureSize.y / 2);
 		halationProgram.use(context);
 		halationShape.draw();
 	}
@@ -907,6 +928,7 @@ void U_Crt::prepare(const PresentContext& context)
 
 	glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, rasterBufferID);
 	glViewport(0, 0, context.textureSize.x, context.textureSize.y);
+	glScissor(0, RASTER_MARGIN + firstRow, context.textureSize.x, context.textureSize.y);
 	bindSecondTexture(halationTextureID);
 
 	// A white pixel with nothing but white around it is above 1, and the
@@ -943,6 +965,7 @@ void U_Crt::prepare(const PresentContext& context)
 		(i ? edgeShape : rasterShape).draw();
 	}
 
+	if(firstRow) glDisable(GL_SCISSOR_TEST);
 	bindSecondTexture(0);
 	glExtBindFramebuffer(GL_FRAMEBUFFER_EXT, 0);
 	glViewport(0, 0, context.displaySize.x, context.displaySize.y);
