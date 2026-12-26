@@ -370,28 +370,27 @@ static const char* p_crtVertexShader =
 	"uniform vec2 Raster;\n"        /* centre of the glass to its edge, in source pixels */
 	"uniform vec2 Curve;\n"         /* what the curvature adds to that */
 	"uniform vec2 Centre;\n"        /* of the picture, from the first pixel's centre */
-	"uniform vec2 Sag;\n"           /* what makes good for the mesh's straight lines */
 	"uniform float Shine;\n"        /* the brightness of the stripes where they are brightest */
 	"uniform float Vignette;\n"
 	"uniform vec2 HumRoll;\n"       /* the mains hum over the glass: slope and phase */
 	"uniform float Hum;\n"          /* and its depth */
 	"uniform float Triads;\n"       /* of the mask in half the picture's width */
-	"attribute vec2 aPosition;\n"   /* the point on the glass, -1..1 from the centre */
+	"attribute vec4 aPosition;\n"   /* the point on the glass, -1..1 from the centre, and its bend */
 	/* The source point in pixels, whole numbers on their centres, then the
 	   brightness there and the place in the mask, in triads. */
 	"varying vec4 beam;\n"
 	"void main()\n"
 	"{\n"
-	"    gl_Position = vec4(RectMiddle + aPosition * RectExtent, 0.0, 1.0);\n"
-	"    vec2 square = aPosition * aPosition - Sag;\n"
-	"    beam.xy = aPosition * (Raster + Curve * square.yx) + Centre;\n"
+	"    vec2 glass = aPosition.xy;\n"
+	"    gl_Position = vec4(RectMiddle + glass * RectExtent, 0.0, 1.0);\n"
+	"    beam.xy = glass * Raster + aPosition.zw * Curve + Centre;\n"
 	/* The hum is a triangle wave and not a sine: at under one grey level
 	   nobody can tell. */
-	"    beam.z = Shine * (1.0 - Vignette * (square.x + square.y))\n"
-	"                   * (1.0 + Hum * abs(fract(aPosition.y * HumRoll.x + HumRoll.y) - 0.5));\n"
+	"    beam.z = Shine * (1.0 - Vignette * dot(glass, glass))\n"
+	"                   * (1.0 + Hum * abs(fract(glass.y * HumRoll.x + HumRoll.y) - 0.5));\n"
 	/* The mask in the output pixel raster, exactly right because a shadow mask
 	   sits on the glass and not in the signal. */
-	"    beam.w = Triads * (aPosition.x + 1.0);\n"
+	"    beam.w = Triads * (glass.x + 1.0);\n"
 	"}\n";
 
 /* The tube. It comes in two builds, see createGL(): with TURN_OFF defined it is
@@ -551,10 +550,19 @@ namespace
 	// does not name it.
 	const float SLIDER_DEFAULT = 0.5f;
 
-	// The mesh. A cell is some 25 pixels wide in a 1024x768 picture, and the
-	// curved geometry off by a thirtieth of a source pixel at most.
-	const int CELLS_X = 40;
-	const int CELLS_Y = 30;
+	// The mesh. A cell is some 85 pixels wide in a 1024x768 picture, and the
+	// curved geometry off by less than a fifth of a source pixel on either axis,
+	// two fifths at full curvature. More cells would come closer, but a GPU
+	// shades two by two pixels at a time, and does it twice where two triangles
+	// meet in them.
+	const int CELLS_X = 12;
+	const int CELLS_Y = 9;
+	// The cells get smaller towards the edge of the glass, where the picture is
+	// bent the most. A cell is 1 + CELLS_SHRINK times as large as an even one in
+	// the middle, and 1 - 2 * CELLS_SHRINK times right at the edge. With 0 the
+	// geometry is off by up to a quarter of a source pixel, and with more than
+	// this the large cells in the middle are what is worst.
+	const float CELLS_SHRINK = 0.15f;
 
 	// The stripes texture: the mask's three stripes across, one period of the
 	// scan lines down. Pixels beside each other read it a third of its width
@@ -605,7 +613,6 @@ U_Crt::TubeUniforms::TubeUniforms()
 	raster = -1;
 	curve = -1;
 	centre = -1;
-	sag = -1;
 	shine = -1;
 	vignette = -1;
 	humRoll = -1;
@@ -627,7 +634,6 @@ void U_Crt::TubeUniforms::locate(uint program)
 	raster     = glExtGetUniformLocation(program, "Raster");
 	curve      = glExtGetUniformLocation(program, "Curve");
 	centre     = glExtGetUniformLocation(program, "Centre");
-	sag        = glExtGetUniformLocation(program, "Sag");
 	shine      = glExtGetUniformLocation(program, "Shine");
 	vignette   = glExtGetUniformLocation(program, "Vignette");
 	humRoll    = glExtGetUniformLocation(program, "HumRoll");
@@ -647,6 +653,7 @@ U_Crt::Shape::Shape()
 	vertexBuffer = 0;
 	indexBuffer = 0;
 	numIndices = 0;
+	components = 0;
 }
 
 U_Crt::U_Crt()
@@ -687,8 +694,10 @@ const char* U_Crt::getFragmentSource() const
 }
 
 void U_Crt::Shape::create(const std::vector<Vec2f>& vertices,
-						  const std::vector<ushort>& indices)
+						  const std::vector<ushort>& indices,
+						  int components)
 {
+	this->components = components;
 	numIndices = static_cast<int>(indices.size());
 	glExtGenBuffers(1, &vertexBuffer);
 	glExtBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
@@ -711,7 +720,7 @@ void U_Crt::Shape::draw() const
 	glExtBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
 	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
 	glExtEnableVertexAttribArray(0);
-	glExtVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(Vec2f), reinterpret_cast<const void*>(0));
+	glExtVertexAttribPointer(0, components, GL_FLOAT, GL_FALSE, components * sizeof(float), reinterpret_cast<const void*>(0));
 	glDrawElements(GL_TRIANGLES, numIndices, GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(0));
 	glExtDisableVertexAttribArray(0);
 	glExtBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
@@ -803,15 +812,29 @@ uint U_Crt::createBuffer(uint textureID)
 
 void U_Crt::createShapes()
 {
-	// The glass in even cells, from -1 to 1.
+	// The glass, from -1 to 1. Each corner carries its bend as well, which the
+	// curvature is multiplied by: x * y^2 across and y * x^2 down, less what the
+	// straight lines between the corners get wrong on average. For a square that
+	// is a sixth of the squared distance of two corners, too much. For x * y,
+	// which counts twice in x * y^2, it is a twelfth of a cell's width times its
+	// height, too little, because the line between a cell's two triangles goes
+	// from its lower right to its upper left (addCell()).
 	std::vector<Vec2f> vertices;
 	std::vector<ushort> indices;
 	for(int y = 0; y <= CELLS_Y; y++) for(int x = 0; x <= CELLS_X; x++)
 	{
-		vertices.push_back(Vec2f(2.0f * x / CELLS_X - 1.0f, 2.0f * y / CELLS_Y - 1.0f));
+		const Vec2f even(2.0f * x / CELLS_X - 1.0f, 2.0f * y / CELLS_Y - 1.0f);
+		const Vec2f glass(even.x * (1.0f + CELLS_SHRINK * (1.0f - even.x * even.x)),
+						  even.y * (1.0f + CELLS_SHRINK * (1.0f - even.y * even.y)));
+		const Vec2f cell((1.0f + CELLS_SHRINK * (1.0f - 3.0f * even.x * even.x)) * 2.0f / CELLS_X,
+						 (1.0f + CELLS_SHRINK * (1.0f - 3.0f * even.y * even.y)) * 2.0f / CELLS_Y);
+		const float twist = cell.x * cell.y / 6.0f;
+		vertices.push_back(glass);
+		vertices.push_back(Vec2f(glass.x * (glass.y * glass.y - cell.y * cell.y / 6.0f) + glass.y * twist,
+								 glass.y * (glass.x * glass.x - cell.x * cell.x / 6.0f) + glass.x * twist));
 		if(x < CELLS_X && y < CELLS_Y) addCell(indices, x, y, CELLS_X + 1);
 	}
-	tubeShape.create(vertices, indices);
+	tubeShape.create(vertices, indices, 4);
 
 	// The picture in source pixels for the halation, with a border between two
 	// cells where a tap comes to the last pixel's centre, since its shader holds
@@ -1004,10 +1027,6 @@ void U_Crt::present(const PresentContext& context)
 	PresentProgram::setUniform(uniforms.raster, raster);
 	PresentProgram::setUniform(uniforms.curve, Vec2f(curvature * CURVE_X * raster.x, curvature * CURVE_Y * raster.y));
 	PresentProgram::setUniform(uniforms.centre, Vec2f(halfFrame.x - 0.5f, halfFrame.y - 0.5f));
-	// Between two corners of a cell a square comes out too large, by up to the
-	// square of half the cell's width. With half of that taken off it is as much
-	// too small at the corners, and right on average or near it.
-	PresentProgram::setUniform(uniforms.sag, Vec2f(0.5f / (CELLS_X * CELLS_X), 0.5f / (CELLS_Y * CELLS_Y)));
 
 	// --- the resampling ---
 
