@@ -317,11 +317,12 @@ framebuffer. `captureOldImage()` calls `bindFrameBuffer()` first and runs before
 after the ticks that started the transition, so the FBO still holds the last frame shown, which is exactly
 the screen being faded out.
 
-**The weather is one draw, and a light without a colour goes into it** (`Renderer::weather`). `Level::render` and
+**The weather is one draw, and the light goes into it** (`Renderer::weather`). `Level::render` and
 the menu hand over a list of layers, as many for each effect as the details setting allows, and the program adds
 them up where blending would go over the screen once for each. There are nine such programs, for one to three
-effects of one to three layers. A light with a colour is still a quad under `BM_MULTIPLY`, as every light is where
-there is no weather.
+effects of one to three layers. A light with a colour can only come in as the constant of the blend (`BM_CONSTANT`),
+which takes clouds that are opaque all over and nothing else in the sky. Otherwise it is a quad under
+`BM_MULTIPLY`, as every light is where there is no weather.
 
 **The lava is one draw as well** (`Level::renderLava`, `Renderer::lava`). Its back is two pictures that fade into each
 other in slow waves, its front a third one that swells and fades, and both end in a soft edge where the lava does. With

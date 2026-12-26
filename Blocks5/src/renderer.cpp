@@ -36,7 +36,8 @@ namespace
 		{GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA}, // BM_BAKE
 		{GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA},       // BM_PREMULTIPLIED
 		{GL_SRC_ALPHA, GL_ZERO, GL_ONE, GL_ZERO},                               // BM_OVER_BLACK
-		{GL_ONE, GL_ZERO, GL_ONE, GL_ZERO}                                      // BM_REPLACE
+		{GL_ONE, GL_ZERO, GL_ONE, GL_ZERO},                                     // BM_REPLACE
+		{GL_CONSTANT_COLOR, GL_CONSTANT_COLOR, GL_ONE, GL_ONE_MINUS_SRC_ALPHA}  // BM_CONSTANT
 	};
 
 	// No #version, as in upscaler.cpp: 110 on the desktop, 100 in the browser,
@@ -148,8 +149,7 @@ namespace
 	// to three layers. They add the layers up from the top one down, open being
 	// how much of what is below still shows. Rain and clouds under a dim light
 	// take an Intel HD Graphics (GL 2.1) 2.5 ms this way, and 4.8 with a blended
-	// pass for each layer. The light is in it too as long as it has no colour,
-	// because a blend dims red, green and blue alike.
+	// pass for each layer. The light is in it too, see Renderer::weather.
 	//
 	// The text holds just the layers there are, since that chip works out most of
 	// what an if on a uniform leaves out. It has no functions either: the driver
@@ -282,6 +282,8 @@ namespace
 
 	typedef void (APIENTRY* BlendFuncSeparateProc)(GLenum, GLenum, GLenum, GLenum);
 	BlendFuncSeparateProc p_blendFuncSeparate = 0;
+	typedef void (APIENTRY* BlendColorProc)(GLclampf, GLclampf, GLclampf, GLclampf);
+	BlendColorProc p_blendColor = 0;
 
 	void applyBlend(BlendMode mode)
 	{
@@ -439,15 +441,20 @@ void Renderer::init()
 {
 #ifdef __EMSCRIPTEN__
 	p_blendFuncSeparate = reinterpret_cast<BlendFuncSeparateProc>(&glBlendFuncSeparate);
+	p_blendColor = reinterpret_cast<BlendColorProc>(&glBlendColor);
 #else
 	p_blendFuncSeparate = reinterpret_cast<BlendFuncSeparateProc>(SDL_GL_GetProcAddress("glBlendFuncSeparate"));
 	if(!p_blendFuncSeparate)
 		p_blendFuncSeparate = reinterpret_cast<BlendFuncSeparateProc>(SDL_GL_GetProcAddress("glBlendFuncSeparateEXT"));
+	p_blendColor = reinterpret_cast<BlendColorProc>(SDL_GL_GetProcAddress("glBlendColor"));
+	if(!p_blendColor)
+		p_blendColor = reinterpret_cast<BlendColorProc>(SDL_GL_GetProcAddress("glBlendColorEXT"));
 #endif
-	if(!p_blendFuncSeparate)
+	if(!p_blendFuncSeparate || !p_blendColor)
 	{
-		graphicsError("This OpenGL driver has no glBlendFuncSeparate, which OpenGL 1.4 and every later "
-					  "version have.");
+		graphicsError(std::string("This OpenGL driver has no ") +
+					  (p_blendFuncSeparate ? "glBlendColor" : "glBlendFuncSeparate") +
+					  ", which OpenGL 1.4 and every later version have.");
 	}
 
 	// The programs: nine for the weather, one each for the night vision and the
@@ -1140,7 +1147,7 @@ void Renderer::initWeatherProgram(int effects, int layersPerEffect)
 	}
 }
 
-void Renderer::weather(const std::vector<WeatherLayer>& layers, int layersPerEffect, const Vec2f* p_corners, float light)
+void Renderer::weather(const std::vector<WeatherLayer>& layers, int layersPerEffect, const Vec2f* p_corners, const Vec3f& light)
 {
 	const int effects = static_cast<int>(layers.size()) / layersPerEffect;
 	if(!effects) return;
@@ -1151,12 +1158,22 @@ void Renderer::weather(const std::vector<WeatherLayer>& layers, int layersPerEff
 	const WeatherProgram& shader = weatherPrograms[effects - 1][layersPerEffect - 1];
 	useProgram(shader.id);
 	glExtUniformMatrix4fv(shader.uniformProjection, 1, GL_FALSE, projection.m);
-	glExtUniform1f(shader.uniformLight, light);
+
+	// The shader's alpha dims red, green and blue of what is below alike. A light
+	// with a colour is the constant of the blend instead, together with how much of
+	// what is below still shows, which is the same everywhere under opaque pictures.
+	// The constant dims the layers as well, so they are brightened for that.
+	const bool colored = light.r != light.g || light.g != light.b;
+	float open = 1.0f;
+	for(size_t i = 0; i < layers.size(); i++) open *= 1.0f - layers[i].alpha;
+	const float shade = colored ? 1.0f / open : light.r;
+	glExtUniform1f(shader.uniformLight, colored ? 1.0f : light.r);
 	for(size_t i = 0; i < layers.size(); i++)
 	{
 		glExtUniformMatrix4fv(shader.uniformScroll[i], 1, GL_FALSE, layers[i].scroll.m);
-		glExtUniform2f(shader.uniformShade[i], layers[i].brightness * light, layers[i].alpha);
+		glExtUniform2f(shader.uniformShade[i], layers[i].brightness * shade, layers[i].alpha);
 	}
+	if(colored) p_blendColor(open * light.r, open * light.g, open * light.b, 1.0f);
 
 	for(int i = 1; i < effects; i++)
 	{
@@ -1165,7 +1182,7 @@ void Renderer::weather(const std::vector<WeatherLayer>& layers, int layersPerEff
 	}
 	glExtActiveTexture(GL_TEXTURE0);
 	bindReal(layers[0].textureID);
-	applyBlendMode(BM_PREMULTIPLIED);
+	applyBlendMode(colored ? BM_CONSTANT : BM_PREMULTIPLIED);
 
 	Vertex vertices[4];
 	for(int i = 0; i < 4; i++)
