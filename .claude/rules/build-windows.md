@@ -61,6 +61,11 @@ set SDL's own `VisualC/SDL/SDL.vcproj` builds. Needs one include directory, `win
 `dxguid.lib`, and `DECLSPEC=` among the defines (`begin_code.h` guards it with `#ifndef` and would
 otherwise mark every entry point `__declspec(dllexport)`, wrong for a static build).
 
+**A Release link regenerates only the code a change touches** (`/LTCG:incremental`, the toolset's default
+with `WholeProgramOptimization`), which needs `/Gy` in every source: one compiled without it sends the whole
+link back to full code generation, with a message near the end of the build. What such a link reuses comes
+from the link before, so a build to ship is made with `/rebuild`.
+
 By hand: open `Blocks5.sln` (only `Debug|Win32` and `Release|Win32` exist), build all three projects,
 then from `Blocks5`:
 
