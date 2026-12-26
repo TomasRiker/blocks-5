@@ -15,6 +15,10 @@ public:
 	void updateSprites();
 	void onUpdate();
 
+	// How hot the air over it is, from 0 to 1: that comes and goes with the
+	// flames.
+	float getHeat() const;
+
 private:
 	void goOut();
 

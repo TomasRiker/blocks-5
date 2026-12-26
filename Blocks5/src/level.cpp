@@ -9,6 +9,7 @@
 #include "soundinstance.h"
 #include "engine.h"
 #include "distortion.h"
+#include "fire.h"
 #include "texture.h"
 #include "object.h"
 #include "walkorder.h"
@@ -929,7 +930,7 @@ void Level::render()
 
 	if(throughGoggles) renderNightVision(offset, fraction);
 
-	// The lava's heat, the gas and the shock waves bend everything up to here.
+	// The heat of lava and fire, the gas and the shock waves bend everything up to here.
 	// The hint note and the speech balloons come after, so that they stay
 	// readable, and so do the panel and the GUI, which are drawn over the level.
 	renderDistortion(offset, fraction);
@@ -2683,7 +2684,15 @@ void Level::renderDistortion(const Vec2i& offset,
 	Distortion& distortion = Distortion::inst();
 	distortion.begin(offset, time, 20.0f * fraction);
 
-	if(numLavas && !inEditor && !inPreview && Engine::inst().getDetails() > 0)
+	const bool hotAir = !inEditor && !inPreview && Engine::inst().getDetails() > 0;
+	if(hotAir)
+	{
+		for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
+		{
+			if((*i)->getType() == "Fire") distortion.addHeat((*i)->getPosition(), static_cast<const Fire*>(*i)->getHeat());
+		}
+	}
+	if(hotAir && numLavas)
 	{
 		for(int i = 0; i < WIDTH * HEIGHT; i++)
 		{
@@ -2699,7 +2708,7 @@ void Level::renderDistortion(const Vec2i& offset,
 				const Vec2i beside = cell + Vec2i(k % 3 - 1, k / 3 - 1);
 				if(!showsLava(beside) || getAllObjectsAt(beside).size() > 1) alone = false;
 			}
-			if(!alone) distortion.addHeat(cell);
+			if(!alone) distortion.addHeat(cell, 1.0f);
 		}
 	}
 

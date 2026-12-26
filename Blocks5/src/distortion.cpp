@@ -7,7 +7,7 @@
 static const float STEEPEST = 0.95f;
 
 // How far the haze moves the picture at most, in pixels, and the hot air over
-// the lava, sideways and up and down
+// lava and fire, sideways and up and down
 static const float HAZE_REACH = 6.0f;
 static const float HEAT_REACH = 1.2f;
 static const float HEAT_REACH_Y = 0.5f;
@@ -128,7 +128,8 @@ void Distortion::addRing(const Vec2f& center,
 	}
 }
 
-void Distortion::addHeat(const Vec2i& cell)
+void Distortion::addHeat(const Vec2i& cell,
+						 float amount)
 {
 	bent = true;
 
@@ -136,7 +137,7 @@ void Distortion::addHeat(const Vec2i& cell)
 	const int x0 = cell.x * size, y0 = cell.y * size;
 	for(int y = max(0, y0 - 2 * size); y <= y0 + size; y++)
 	{
-		const float here = min(1.0f, 1.0f - static_cast<float>(y0 - y) / static_cast<float>(2 * size));
+		const float here = amount * min(1.0f, 1.0f - static_cast<float>(y0 - y) / static_cast<float>(2 * size));
 		for(int x = x0; x <= x0 + size; x++) heat[x][y] = max(heat[x][y], here);
 	}
 }

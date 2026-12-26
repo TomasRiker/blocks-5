@@ -377,14 +377,14 @@ made from the same one of the copy, whatever the camera shake does. It covers th
 because a skin's panel may be see-through: the space skin's has round corners.
 
 **What bends the picture goes through `Distortion`** (`distortion.cpp`), one grid for the toxic haze, the hot air
-over the lava and the explosions' shock waves alike: `Level::renderDistortion` calls `begin`, an `add...` for each
+over lava and fire and the explosions' shock waves alike: `Level::renderDistortion` calls `begin`, an `add...` for each
 effect that is going on, and `render`, which copies the parts of the frame that are read, once, and draws the cells
 that bend, once. A new effect that bends is one more `add...`, never a copy and a grid of its own. What it costs is
 the cells, not the copy: under llvmpipe the copy takes 0.1 ms and the field's 4000 cells take 5, so a cell that
 nothing moves is left out. Only the haze needs them all, and larger ones for it would save too little to be worth a
 second grid. The cells share their corners (`Renderer::mesh`), because a driver may run the vertex shader on the
 processor: an Intel HD Graphics on GL 2.1 takes 1.3 ms for a thousand quads with four vertices each. The hot air,
-which is there all the time in a level with lava, leaves out the inside of a lake and is off at low details.
+which is there all the time in a level with lava or fire, leaves out the inside of a lake and is off at low details.
 
 The copy (`Engine::borrowFrameCopy`) is of the screen, with the camera shake in it, so a grid drawn under the
 level's transform and read in the level's coordinates would show the shake twice: a corner's uv is
