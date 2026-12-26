@@ -40,7 +40,8 @@ private:
 	Vec2f clampShift(const Vec2f& position, const Vec2f& shift) const;
 	void moveCorners();
 	void unfold();
-	void addCell(int x, int y, bool ofHaze);
+	void addCells(bool ofHaze);
+	ushort addCorner(int x, int y, bool ofHaze);
 
 	// The grid's corners: how far from its place each reads, for the rings the
 	// sum of their pushes with its weight, and how hot it is there, from 0 to 1.
@@ -64,6 +65,7 @@ private:
 	Vec2f lower;	// the part of the field that is on the screen
 	Vec2f upper;
 	std::vector<Vertex> vertices;
+	std::vector<ushort> corners;	// which of them each cell has, four a cell
 	ScreenRegion region;	// what they read of the frame
 };
 
