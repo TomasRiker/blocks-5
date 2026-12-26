@@ -786,6 +786,7 @@ void Level::render()
 
 	// render the walls, which bring their shadows, and the middle ground
 	renderTiles(TL_WALLS);
+	renderer.sendOff();
 	p_backGasParticleSystem->render(fraction);
 	p_backParticleSystem->render(fraction);
 	renderObjects(RL_MAIN, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
@@ -807,6 +808,7 @@ void Level::render()
 	renderer.setBlend(BM_ADDITIVE);
 	p_glowParticleSystem->render(fraction);
 	renderer.setBlend(BM_NORMAL);
+	renderer.sendOff();
 
 	// render the special effect layer
 	renderObjects(RL_EFFECT, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
