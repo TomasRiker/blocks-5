@@ -20,9 +20,10 @@ public:
 	// reaches as far as width to either side of radius, all in pixels.
 	void addRing(const Vec2f& center, float radius, float strength, float width);
 
-	// The hot air over a cell of lava, which flickers: on the cell itself, and
-	// less and less for two cells above it and half a cell to its other sides.
-	void addHeat(const Vec2i& cell);
+	// The hot air over a cell of lava or fire, which flickers: on the cell itself,
+	// and less and less for two cells above it and half a cell to its other
+	// sides. amount says how hot it is, from 0 to 1.
+	void addHeat(const Vec2i& cell, float amount);
 
 	// The sway of the toxic gas. It lies half transparent over the picture and
 	// changes its colours as well, more so the higher amount is.

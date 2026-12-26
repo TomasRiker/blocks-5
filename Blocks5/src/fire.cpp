@@ -65,6 +65,14 @@ void Fire::onRender(RenderLayer layer,
 	}
 }
 
+float Fire::getHeat() const
+{
+	const float fraction = level.getTickFraction();
+	const float embers = max(0.0f, emberFade - fraction) / EMBER_FADE_TICKS;
+	const float left = isAlive() ? 1.0f : max(0.0f, deathCountDown - fraction * deathSpeed * 0.02f);
+	return left * (1.0f - embers);
+}
+
 void Fire::onUpdate()
 {
 	if(emberFade) emberFade--;

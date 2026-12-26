@@ -89,8 +89,9 @@ Changelog
             ones, such as frost in place of moss in the ice levels.
 
           - Many effects look better:
-              - Fires burn with swaying flames, and so does whatever fire or
-                lava destroys. Ice bursts into steam instead.
+              - Fires burn with swaying flames under shimmering air, and
+                whatever fire or lava destroys goes up in flames. Ice bursts
+                into steam instead.
               - Explosions are more fiery and send a ripple through the picture,
                 and burning fuses spit sparks.
               - Cannons fire with a flash of flames and sparks.
