@@ -384,14 +384,14 @@ CRACKS = {
         "................")}
 
 
-def cracked(rgb, wall, soft=False):
+def cracked(rgb, wall, dim=False):
     """The destroyable version of a wall: the same picture with its crack in it,
     lit along its bottom right edge, with some of the floor showing through.
-    soft is for a wall without joints or rivets of its own, on which a deep
-    crack would stand out too much. Its crack goes only partway through."""
+    dim is for a wall nearly as dark as the crack itself. There the lit edge
+    has to show it, and the floor could be lighter than the wall."""
     crack = np.array([[0 if c == '.' else int(c) for c in row] for row in CRACKS[wall]]) / 3.0
-    if soft:
-        dark, lit, add, shade, solid = 0.50, 1.12, 0.03, 0.92, 1.0
+    if dim:
+        dark, lit, add, shade, solid = 0.30, 1.50, 0.12, 0.85, 1.0
     else:
         dark, lit, add, shade, solid = 0.30, 1.30, 0.055, 0.76, 0.7
     # how deep the crack is above or left of a pixel, and below or right of it
@@ -776,7 +776,7 @@ def flask():
 
 put(64, 96, fan())
 put(16, 112, flask())
-put(96, 112, cracked(V[..., :3], 'concrete', soft=True))
+put(96, 112, cracked(V[..., :3], 'concrete', dim=True))
 
 out = np.clip(out, 0, 1)
 img = Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGBA')
