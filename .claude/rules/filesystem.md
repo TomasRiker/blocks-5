@@ -123,14 +123,19 @@ That parse trusts nothing, because the Manager imports this file and it is there
 element, no `campaign` attribute and a level index that is negative or absurd are all skipped rather than
 crashing.
 
-**The level select says so when the game's own campaign is not there.** `blocks.zip` is a build
-product: a tree that has been cloned but never packed has every other file and not that one, and the
-campaign box then simply comes up without it — forty-two levels gone and nothing saying why, which is
-exactly how a developer loses an afternoon. `GS_SelectLevel::onEnter` watches whether anything shipped
-loaded (`Transfer::isBuiltIn`) and raises `$ERROR_NO_BUILT_IN_CAMPAIGN` if nothing did — also after
-`Campaign::load`'s own toast where the campaign is there but broken, since what the player needs to hear
-is that the list lacks it. `LinuxBuild/build.sh` warns about the same file after every build, where the
-build output is scrolling past; the toast is for the run where nobody read it.
+**A file of the game's own that is missing or damaged ends the game with `missingFileError()`**
+(`fatalerror.h`), the window with a mail to the author, because the installation is broken; one of a player's or
+of somebody else's level is a toast and a fallback. Which archives are the game's own is a list,
+`FileSystem::isGameArchive` — `data.zip`, `blocks.zip` and the five skins — and not a look at the disk like
+`isShippedContent`, which cannot know a file that is not there: a new skin has to be added to it. Three places ask:
+
+- `openFile`, for whatever is read out of one of them and is not there, cannot be read or has a wrong checksum
+  (`File::isDamaged`). What may be missing has to be looked for with `fileExists` first. The exception is a
+  `blocks:` track that a whole `blocks.zip` does not hold: the name comes out of anybody's level.
+- `Level`'s skin loading (`endIfShipped`), for an archive that is missing or cut short, which `fileExists` only
+  answers with no, and for a file that will not load.
+- `GS_SelectLevel::onEnter`, where `blocks.zip` has not made it into the list. That is also what a tree that was
+  cloned and never packed looks like, and `LinuxBuild/build.sh` warns about it after every build.
 
 **A level somebody sent you is played from the level select screen, not from the editor.**
 `Campaign::loadSingleLevels` builds a campaign that exists as no file: every loose `*.xml` in both

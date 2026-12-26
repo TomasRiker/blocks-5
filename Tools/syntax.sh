@@ -18,11 +18,9 @@
 # constructor every time. static_cast<Vec2f>(v) is the spelling that says it
 # on purpose, static_cast<float>(n) for a single value.
 #
-# Three files are left out, and always have been: main.cpp, videorecorder.cpp
-# and stackwalker.cpp. The last two are left out of the web build as well, see
-# WebBuild/build.sh; main.cpp is compiled there. What mingw cannot parse in it
-# is the __try/__except crash handler, and that sits behind
-# "#if defined(_WIN32) && !defined(_DEBUG)" - true here, false under emcc.
+# Two files are left out, as in the web build, see WebBuild/build.sh:
+# videorecorder.cpp and stackwalker.cpp. main.cpp goes without its
+# __try/__except crash handler, which only Visual C++ can parse.
 
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -66,7 +64,7 @@ FLAGS="-fsyntax-only -std=c++14 -DTIXML_USE_STL -DDECLSPEC= -Wconversion"
 if [ $# -gt 0 ]; then
     FILES=$*
 else
-    FILES=$(cd "$SRC" && ls *.cpp | grep -vE '^(main|videorecorder|stackwalker)\.cpp$')
+    FILES=$(cd "$SRC" && ls *.cpp | grep -vE '^(videorecorder|stackwalker)\.cpp$')
 fi
 
 fail=0

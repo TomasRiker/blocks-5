@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "engine.h"
+#include "fatalerror.h"
 #include "filesystem.h"
 #include "gs_menu.h"
 #include "gs_selectlevel.h"
@@ -46,6 +47,18 @@ LONG WINAPI expFilter(EXCEPTION_POINTERS* p_exception,
 
 	return EXCEPTION_EXECUTE_HANDLER;
 }
+
+#ifndef _DEBUG
+// For the threads that decode the music and make the videos, which run outside
+// of main() and its __except.
+LONG WINAPI threadExpFilter(EXCEPTION_POINTERS* p_exception)
+{
+	expFilter(p_exception, p_exception->ExceptionRecord->ExceptionCode);
+	launchCrashReport();
+	TerminateProcess(GetCurrentProcess(), 1);
+	return EXCEPTION_EXECUTE_HANDLER;
+}
+#endif
 #endif // _WIN32
 
 // Set aside copies of shipped files in the user directory, where earlier
@@ -148,7 +161,6 @@ int runTheGame(int argc,
 
 		bool success = true;
 		std::string errorMsg;
-		bool severeError = false;
 
 		if(versionInitialized == "not_played" ||
 		   versionInitialized == "<= 1.0.7")
@@ -209,8 +221,9 @@ int runTheGame(int argc,
 			}
 			else
 			{
-				severeError = true;
-				errorMsg = std::string("The program could not create and initialize the folder: \"") + homeDirectory + "\"";
+				fatalError("Blocks 5 could not create the folder for its saved games and settings.",
+						   "Blocks 5 konnte den Ordner f\xC3\xBCr Spielst\xC3\xA4nde und Einstellungen nicht anlegen.",
+						   homeDirectory);
 			}
 		}
 		else if(versionInitialized == "1.0.71" ||
@@ -272,7 +285,6 @@ int runTheGame(int argc,
 			std::cerr << errorMsg.c_str() << std::endl;
 #endif
 			printfLog("%s\n", errorMsg.c_str());
-			if(severeError) return 1;
 		}
 	}
 
@@ -294,6 +306,7 @@ int runTheGame(int argc,
 	// them: it is a setting like the language and is chosen in the options
 	// dialog.
 	Engine& engine = Engine::inst();
+	bool simulateError = false;
 
 	for(int i = 0; i < argc; i++)
 	{
@@ -309,6 +322,10 @@ int runTheGame(int argc,
 		// frame that many milliseconds longer. A switch after it is no number.
 		else if(equalsNoCase(p_arg, "-frameDelay") && i + 1 < argc && pp_argv[i + 1][0] != '-')
 			engine.setFrameDelay(static_cast<uint>(atoi(pp_argv[++i])));
+		// In no readme: the window the game gives up with, without anything
+		// being wrong (fatalerror.h).
+		else if(equalsNoCase(p_arg, "-simulateError")) simulateError = true;
+		else if(equalsNoCase(p_arg, "-simulateCrash")) engine.simulateCrash();
 #ifndef __EMSCRIPTEN__
 		// In no readme: for -perf, whose times are then what a frame costs
 		// and not that rounded up to the next refresh.
@@ -400,6 +417,12 @@ int runTheGame(int argc,
 		return 1;
 	}
 
+	if(simulateError)
+	{
+		fatalError("This is no real error: the game was started with -simulateerror.",
+				   "Das ist kein echter Fehler: Das Spiel wurde mit -simulateerror gestartet.");
+	}
+
 #ifndef __EMSCRIPTEN__
 	// After init(), which has read config.xml, and as early as that: the menu
 	// shows the answer, and it asks for it once a tick.
@@ -445,10 +468,26 @@ int main(int argc,
 {
 	// TODO: take http://blog.kalmbachnet.de/?postid=75 into account (StackWalker homepage: http://stackwalker.codeplex.com/releases/view/35258)
 
+#ifndef __EMSCRIPTEN__
+	// In front of the crash handlers: a crash in here would start another
+	// report, and that one the next.
+	if(argc > 1 && equalsNoCase(pp_argv[1], "-crashReport"))
+	{
+		showCrashReport();
+		return 0;
+	}
+#endif
+
+#if defined(_WIN32) && !defined(_DEBUG)
+	SetUnhandledExceptionFilter(threadExpFilter);
+#elif !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+	installCrashHandler();
+#endif
+
 	// The crash handler is SEH and therefore Windows-only. In a Debug build
 	// it is not put in front even there, because it would then catch the error
-	// before the debugger does.
-#if defined(_WIN32) && !defined(_DEBUG)
+	// before the debugger does. Only Visual C++ knows __try.
+#if defined(_MSC_VER) && !defined(_DEBUG)
 	__try
 	{
 		return runTheGame(argc, pp_argv);
@@ -461,6 +500,7 @@ int main(int argc,
 		// shutdown among them, over whatever the crash damaged. What that
 		// gives up is the window placement and a video being recorded, whose
 		// index is written only when it closes.
+		launchCrashReport();
 		TerminateProcess(GetCurrentProcess(), 1);
 		return 1;
 	}

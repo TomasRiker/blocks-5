@@ -28,19 +28,31 @@ program that will not link and a framebuffer that will not complete. The message
 machine in a particular state, not an old one: Windows with no graphics driver in play — fresh
 installation, safe mode, a VM, an RDP session — hands out `opengl32.dll`'s GDI Generic renderer, OpenGL
 1.1, so the box names the missing group with `GL_VERSION`, `GL_RENDERER` and `GL_VENDOR` and says to
-install the driver, which turns a support mail into a self-fix. English, because `Engine::init` runs
-before `main()` loads `languages.txt`.
+install the driver, which turns a support mail into a self-fix.
 
-**`fatalError()` (`fatalerror.h`) is the one way the game gives up**, written once per platform because
-that is the whole of what differs: `MessageBoxA` under Windows, zenity or kdialog under Linux (the pair
-the file dialogs reach for), a DOM overlay in the browser. The Linux half uses `fork`/`execlp` rather
-than `system()`: the message carries strings the driver wrote, and an argument handed straight to the
-program needs no quoting and can carry no command. `execlp` returns only where the program is missing,
-so the child's `_exit(127)` is how the parent knows to try the other. Where the graphics are at fault it is
-called through `graphicsError()`, which puts under the message what the player can do: on a desktop that is
-the driver, in a browser also the browser itself and its hardware acceleration. `Engine::init` asks for the
-browser's WebGL itself, because SDL returns a display without any, and the first GL call then throws, which
-the player sees as a black page. `WebBuild/test/nographics.js` tries that and a refused shader.
+**`fatalError()` (`fatalerror.h`) is the one way the game gives up**, at the start and while it runs. Its
+window holds a whole mail to the author, `log.txt` included, that the player only has to copy and send, and is
+written once per platform: a dialog of `resources.rc` under Windows, zenity or kdialog under Linux (the pair
+the file dialogs reach for), a DOM overlay in the browser. Both languages stand in the call, not in
+`languages.txt`, which may not be loaded yet or be the file that is missing. The Linux half uses `fork`/`execlp`
+rather than `system()`: an argument handed straight to the program needs no quoting and can carry no command.
+`execlp` returns only where the program is missing, so the child's `_exit(127)` is how the parent knows to try
+the other. The address stands alone in `mailaddress.h`, because a privacy guard can refuse an assistant every
+file that holds one.
+
+Where the graphics are at fault it is called through `graphicsError()`, which puts under the message what the
+player can do: on a desktop that is the driver, in a browser also the browser itself and its hardware
+acceleration. `Engine::init` asks for the browser's WebGL itself, because SDL returns a display without any, and
+the first GL call then throws, which the player sees as a black page. `WebBuild/test/nographics.js` tries that
+and a refused shader. `missingFileError()` is for the game's own files (`filesystem.md`).
+
+**A crash ends in the same window, from a new process**, `blocks5 -crashreport`, because nothing in the crashed
+one is to be trusted. Under Windows the `__except` in `main.cpp` starts it after writing its stack trace, and an
+unhandled exception filter does for the threads that decode music and make videos; a Debug build has neither,
+which leaves the crash to the debugger. Under Linux a signal handler does both, on a stack of its own and with
+the `clone` system call: `fork()` waits for `malloc()`'s lock, which a crash inside `malloc()` still holds. In
+the browser there is no second process, so `pre.js` listens for the `WebAssembly.RuntimeError` and asks the
+stopped game for the window. `LinuxBuild/test/fatal.sh` and `WebBuild/test/report.js` try all of it (`testing.md`).
 
 ## The renderer
 

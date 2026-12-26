@@ -49,6 +49,9 @@ the author's too: every rendered frame takes that much longer, a slow machine to
 A tenth, `-novsync`, native only and in no readme either, has `-perf` show what a frame costs without the
 wait for the screen (`perf.md`). Two more of that kind, `-vertexshader` and `-novertexshader`, force one of the
 two ways to work out the quads' corners, between which a test at the start decides otherwise (`rendering.md`).
+`-simulateerror` and `-simulatecrash` (`?simulateerror=1`, `?simulatecrash=1`) bring up the window the game
+gives up with, the second by a real crash five seconds after the start. `-crashreport` is no switch for a person:
+the crashed game starts itself again with it, to show that window.
 
 **Framebuffer objects, GL 2.0 shaders and vertex buffer objects are requirements; the game says so and
 stops where one is missing** (`GLExtensions::init`, `Renderer::init`, `createFrameBuffer`, `createUpscalerGL`),
@@ -56,9 +59,11 @@ so there is no availability to branch on anywhere — no `useFrameBuffer`, no fa
 `Sharp`, no 640x480 window pin, no `-nofbo`/`-noshader`. Two things are extras: the CRT filter, where a
 driver that will not compile its shader costs the filter and a line in the log, never the start
 (`Engine::isCrtAvailable`), and the fence that waits for the GPU behind the swap (`GLExtensions::finish`).
-`fatalError()` (`fatalerror.h`) is the one way
-the game gives up, written once per platform. `rendering.md` has the argument for the floor, who the
-message is written for, and why the Linux half uses `fork`/`execlp`.
+`fatalError()` (`fatalerror.h`) is the one way the game gives up, at the start as well as in the middle of a
+level: a window with a mail to the author, log included, in English or German. `missingFileError()` is the same
+for a file the game ships with, which `FileSystem::openFile` calls by itself, and a crash ends in that window too.
+`rendering.md` has the argument for the floor and how the window works on each platform, `filesystem.md` which
+files count.
 
 The upscaling filter is not a switch but an in-game option like the language, saved as `<Upscaler>` in
 `config.xml`. Debug builds default to windowed + Console subsystem and skip the SEH crash handler;
@@ -219,7 +224,7 @@ browser they are core and the header `#define`s them through. The three of the f
   constructor of the struct of that name — measured: `clang-rename` asked for the same namespace rename
   leaves that line alone, and `sed` breaks it. The same shape waits wherever a member, a local or a word
   inside a comment or string literal shares a name with the thing being renamed. What saves a blind
-  replacement here is that `Tools/syntax.sh` compiles all 123 sources in seconds, so the mistake is a
+  replacement here is that `Tools/syntax.sh` compiles all of the game's sources in seconds, so the mistake is a
   compile error rather than a silent one — but that is a backstop, not a method, and it catches nothing
   that still compiles.
 - **A comment says what the code does and why, never what it used to do.** The reader is looking at the
@@ -236,9 +241,9 @@ browser they are core and the header `#define`s them through. The three of the f
   carry what spans files — an ordering between two of them, a check and what it guards, a platform
   difference — and the orientation.
 - **Comments are in English, and so is everything the build and test tools print.** German survives in
-  exactly three places, all data rather than prose: `data/languages.txt`, the inline `"\xA7" "de:…"`
-  strings, and the two word lists in `verify.py`'s `comments` check together with the two faults
-  `selftest.py` injects into it. Vocabulary where the obvious word is wrong: `massiv` is *solid*
+  exactly four places, all data rather than prose: `data/languages.txt`, the inline `"\xA7" "de:…"`
+  strings, the second text of every `fatalError()`, which has to do without that file, and the two word lists
+  in `verify.py`'s `comments` check together with the two faults `selftest.py` injects into it. Vocabulary where the obvious word is wrong: `massiv` is *solid*
   (`OF_MASSIVE` means impassable), `Ebene` is *layer* (*level* would collide with the class), and `Bild`
   is a *frame*, a *picture* or an *image* depending on the sentence.
 - **Every source file is pure ASCII** — the code, scripts and pages of `Blocks5/src`, `WebBuild`, `PWEncrypt`,

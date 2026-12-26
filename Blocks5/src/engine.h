@@ -181,6 +181,8 @@ public:
 	void showPerformance() { performanceShown = true; }
 	// -framedelay <ms>: every rendered frame that much slower.
 	void setFrameDelay(uint ms) { frameDelay = ms; }
+	// -simulatecrash: a real one, five seconds after the main loop begins.
+	void simulateCrash() { ticksToCrash = 250; }
 	// -uncapped, see updateFrameCap().
 	void uncapFrameRate() { frameCapped = false; }
 	// -novsync, before init(). Nothing in the browser can do it.
@@ -658,6 +660,7 @@ private:
 	bool leftFullScreen;       // the browser's, as updateFullScreenHint() last saw it
 	bool splashSkipped;        // -nosplash
 	uint frameDelay;           // -framedelay, in ms
+	uint ticksToCrash;         // -simulatecrash, 0 for never
 	bool frameCapped;          // false under -uncapped
 	bool vsync;                // false under -novsync
 	bool soundWanted;          // false under -nosound

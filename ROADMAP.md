@@ -1571,8 +1571,7 @@ because the case it is written for is Windows with no GPU driver in play - a
 fresh installation, safe mode, a VM, an RDP session - falling back to the GDI
 Generic renderer, OpenGL 1.1, and seeing "GDI Generic" in that box turns a
 support mail into a self-fix. `fatalError()` (`fatalerror.h`) is the one way the
-game gives up, written once per platform, in English because it runs before
-`languages.txt` is loaded.
+game gives up, written once per platform.
 
 
 51. Throw every small texture into one atlas so a bind stops breaking the batch  - **DONE**

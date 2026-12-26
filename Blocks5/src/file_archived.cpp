@@ -61,7 +61,7 @@ File_Archived::File_Archived(const std::string& archiveFilename,
 				}
 
 				unzClose(archive);
-				error = 3;
+				error = NO_SUCH_MEMBER;
 				return;
 			}
 		}
@@ -166,7 +166,13 @@ File_Archived::File_Archived(const std::string& archiveFilename,
 			return;
 		}
 
-		unzCloseCurrentFile(archive);
+		if(unzCloseCurrentFile(archive) == UNZ_CRCERROR)
+		{
+			printfLog("+ WARNING: File \"%s\" in archive \"%s\" is damaged.\n",
+					  objectName.c_str(),
+					  archiveFilename.c_str());
+			damaged = true;
+		}
 		unzClose(archive);
 	}
 	else if(mode == FileSystem::FM_WRITE)

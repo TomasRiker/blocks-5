@@ -51,6 +51,11 @@ public:
 	};
 	static const PlayerFile* getPlayerFiles();
 	bool belongsToPlayer(const std::string& relative) const;
+
+	// Is this one of the archives every installation has, by its path in the
+	// game folder? By name and not by the disk, unlike isShippedContent(): the
+	// one that is missing is the one to ask about.
+	bool isGameArchive(const std::string& relative) const;
 	std::string getCurrentDir() const;
 	std::string getPathDirectory(const std::string& path) const;
 	std::string getPathFilename(const std::string& path) const;

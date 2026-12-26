@@ -191,6 +191,10 @@ Changelog
             no longer asks. The options and the main menu link to the
             privacy policy.
 
+          - If something goes badly wrong, a window now shows a text you can
+            send to the author by e-mail, with everything needed to find the
+            cause.
+
           - Well over a hundred fixes. Damaged or foreign levels, campaigns,
             skins and music no longer crash or freeze the game, and a missing
             skin or piece of music is reported instead of passing in silence.

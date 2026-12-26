@@ -1,6 +1,6 @@
 // pre.js - browser-side setup that must happen before main() runs.
 
-// Five knobs on the query string, the one way to reach them on a phone. All
+// Seven knobs on the query string, the one way to reach them on a phone. All
 // become command-line arguments and nothing else:
 //
 //   ?perf=1         -perf, the frame timings on the screen.
@@ -10,6 +10,9 @@
 //                   screen.
 //   ?nosound=1      -nosound, as in a browser with no Web Audio.
 //   ?framedelay=N   -framedelay N, every rendered frame N ms slower.
+//   ?simulateerror=1, ?simulatecrash=1
+//                   the switches of the same names, to see what a player sees
+//                   when the game gives up or crashes.
 //
 // A knob that set a Module property Emscripten reads would also have to be
 // named in -sINCOMING_MODULE_JS_API, or the start aborts under ASSERTIONS.
@@ -40,10 +43,35 @@
     Module['arguments'] = (Module['arguments'] || []).concat(['-nosound']);
   }
 
+  if (wants('simulateerror')) {
+    Module['arguments'] = (Module['arguments'] || []).concat(['-simulateerror']);
+  }
+
+  if (wants('simulatecrash')) {
+    Module['arguments'] = (Module['arguments'] || []).concat(['-simulatecrash']);
+  }
+
   var frameDelay = parseInt(query.get('framedelay'), 10);
   if (frameDelay > 0) {
     Module['arguments'] = (Module['arguments'] || []).concat(['-framedelay', String(frameDelay)]);
   }
+})();
+
+// A crash: the game's code stops with a WebAssembly.RuntimeError, thrown out of
+// the frame, an event handler or, while it starts, a promise. The picture then
+// just stands still, so the page asks for the window that says so
+// (fatalerror.cpp). The code still answers after most crashes; where it does
+// not, there is no window.
+(function () {
+  var reported = false;
+  function crashed(error) {
+    if (reported || !(error instanceof WebAssembly.RuntimeError) || !Module['_blocks5_crashed']) return;
+    reported = true;
+    Module['b5_crashText'] = String(error.stack || error);
+    try { Module['_blocks5_crashed'](); } catch (e) { console.warn('[blocks5] crash report:', e); }
+  }
+  window.addEventListener('error', function (e) { crashed(e.error); });
+  window.addEventListener('unhandledrejection', function (e) { crashed(e.reason); });
 })();
 
 Module['preRun'] = Module['preRun'] || [];
