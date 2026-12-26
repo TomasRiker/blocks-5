@@ -165,6 +165,10 @@ private:
 	Shape edgeShape;
 	uint rasterTextureID;
 	uint rasterBufferID;
+	// What the raster's last rows were made from: what the frame's were drawn with,
+	// and the sliders that go into it
+	Renderer::Recording rasterRows;
+	Vec3f rasterSliders;
 
 	uint stripesTextureID;
 	// The scan lines' depth the texture was made for.

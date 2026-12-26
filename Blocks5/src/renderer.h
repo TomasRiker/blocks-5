@@ -91,7 +91,7 @@ public:
 	// Engine::beginRenderToTexture binds the framebuffer around: its
 	// projection, an identity transform, no scissor. endTarget puts all three
 	// back. Both flush.
-	void beginTarget(const Vec2i& size);
+	void beginTarget(uint textureId, const Vec2i& size);
 	void endTarget();
 
 	// --- the state a quad is drawn under ---------------------------------
@@ -227,6 +227,10 @@ public:
 	// are both in GL's coordinates, so nothing is flipped on the way.
 	void copyRegion(uint textureId, const Vec2i& destination, const Vec2i& source, const Vec2i& size);
 
+	// Whoever uploads into a texture says so, or what is drawn from it would look
+	// the same to a Recording as before. The copies above and beginTarget do it.
+	void textureWritten(uint textureId) { textureWrites[textureId]++; }
+
 	// --- the rare state, as scopes ------------------------------------------
 	//
 	// Each flushes at both ends and puts the previous value back. Drawing
@@ -257,11 +261,13 @@ public:
 	// What a draw can reach of the target: that rectangle, or all of it
 	ScreenRegion::Rect getClip() const;
 
-	// What was drawn inside a RecordScope: enough to tell whether it is the same
-	// as another time, and where on the target it would be.
+	// What was drawn: enough to tell whether it is the same as another time, and
+	// where on the target it would be. One that nothing was recorded into yet, or
+	// that something is missing from, is like no other.
 	class Recording
 	{
 	public:
+		Recording() : complete(false) {}
 		void clear();
 		bool operator == (const Recording& rhs) const;
 		void addTo(ScreenRegion* p_region) const;
@@ -272,13 +278,23 @@ public:
 		struct Batch
 		{
 			uint textureID;
+			uint textureWrites;	// as many as there had been by then
 			BlendMode blend;
+			bool colorMask[4];
 			ScreenRegion::Rect clip;
 			uint end;	// of its vertices
 		};
 		std::vector<Batch> batches;
 		std::vector<Vertex> vertices;
+		bool complete;
 	};
+
+	// What was drawn into the frame's rows from WATCHED_ROWS on, which in a level
+	// are the panel's. The draws of the programs of their own and the 3D quads
+	// leave no vertices here, so where one reaches into these rows, the recording
+	// is not complete.
+	enum { WATCHED_ROWS = 400 };
+	const Recording& getWatched() const { return watched; }
 
 	// A dry run: what is drawn goes into the recording and not onto the target,
 	// all but the 3D quads, the meshes, the weather, the lava and the night vision.
@@ -369,7 +385,9 @@ private:
 	void drawOwnQuads(uint count);
 	void applyState();
 	void draw();
-	void record();
+	void record(Recording* p_into, const RenderState& s, const Vertex* p_vertices, uint count) const;
+	bool isWatched() const;
+	void watch(const RenderState& s, const Vertex* p_vertices, uint count);
 	void checkRecord();
 	void checkTiling(const RenderState& s, const float* p_u, const float* p_v);
 	void bakePoint(float x, float y, float* p_outX, float* p_outY) const;
@@ -397,6 +415,8 @@ private:
 	Vec2i targetSize;
 	std::vector<Target> targets;
 	Recording* p_recording;	// the RecordScope's, or 0
+	Recording watched;
+	std::unordered_map<uint, uint> textureWrites;	// how often each has been written into, by its id
 
 	// GL objects, and what GL is believed to hold. glKnown covers the program,
 	// its buffers and arrays; the rest is known on its own.

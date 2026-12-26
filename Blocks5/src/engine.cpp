@@ -1397,6 +1397,9 @@ void Engine::mainLoopIteration()
 				// confirms nothing.
 				if(screenshot()) playSound("screenshot.ogg");
 			}
+#if defined(BLOCKS5_TEST_HOOKS) && !defined(__EMSCRIPTEN__)
+			TestHooks::checkWatchedRows();
+#endif
 
 			// put the framebuffer on the screen
 			const uint64 presentBegin = getExactTimeUS();
@@ -2350,7 +2353,7 @@ bool Engine::beginRenderToTexture(uint textureID,
 	// The projection, the transform and the scissor are the renderer's:
 	// no scissor of the frame's clips the target.
 	glViewport(0, 0, size.x, size.y);
-	Renderer::inst().beginTarget(size);
+	Renderer::inst().beginTarget(textureID, size);
 	return true;
 }
 

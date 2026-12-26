@@ -47,7 +47,10 @@ convergence and the raster's soft rounded edge in it; and the tube, which reads 
 multiplies in the mask and the scan lines. The raster's edge and the tube going dark are second builds of
 their shaders, with `EDGE` and `TURN_OFF` defined, so that the edge is paid for only in the cells along it and a
 running game pays nothing for the effect it quits with. `prepare()` comes before the window is cleared, or a
-phone's tiled GPU would write the window out and read it back for it. The tube is written for the slowest
+phone's tiled GPU would write the window out and read it back for it. In a level both steps leave out the
+panel's rows for as long as the frame's are drawn as before (`Renderer::getWatched`), because their textures
+still hold them. So nothing that changes by itself, such as the scan lines or the flicker, may go into these
+two, and whatever new slider they read has to be compared there as well. The tube is written for the slowest
 chip the game runs on, where every instruction at an output pixel counts: whatever is the same all over the
 picture is worked out in `U_Crt::present` and handed over as a uniform, whatever runs straight across it or
 bends only slowly is worked out at the corners of a mesh, and nothing at a pixel calls `sqrt()`, `pow()`,

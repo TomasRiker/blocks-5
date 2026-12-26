@@ -153,7 +153,6 @@ GUI::GUI() : region(ScreenRegion::RC_DRAWN), caret(Vec2i(0, 0), Vec2i(0, 0))
 	p_toolTipFont = 0;
 	p_skin = 0;
 	pictureID = 0;
-	numLoads = 0;
 	p_elementAtCursor = 0;
 	p_oldElementAtCursor = 0;
 	p_focusElement = 0;
@@ -265,7 +264,7 @@ void GUI::render()
 		Renderer::RecordScope dryRun(&wanted);
 		renderElements();
 	}
-	if(wanted == drawn && numLoads == Texture::getNumLoads()) return;
+	if(wanted == drawn) return;
 
 	Engine& engine = Engine::inst();
 	Renderer& renderer = Renderer::inst();
@@ -279,7 +278,6 @@ void GUI::render()
 	engine.endRenderToTexture();
 
 	std::swap(wanted, drawn);
-	numLoads = Texture::getNumLoads();
 	region.clear();
 	drawn.addTo(&region);
 }
