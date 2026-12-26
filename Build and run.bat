@@ -1,2 +1,3 @@
 @ECHO OFF
-Build.bat /run
+CALL "%~dp0Build.bat" /run %*
+IF ERRORLEVEL 1 PAUSE

@@ -1,2 +1,3 @@
 @ECHO OFF
-Build.bat /run -nosplash -perf -novsync
+CALL "%~dp0Build.bat" /run -nosplash -perf -novsync %*
+IF ERRORLEVEL 1 PAUSE

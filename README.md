@@ -35,14 +35,23 @@ switches from colliding with Build.bat's:
     Build.bat /run -windowed
     Build.bat Debug /rebuild /run -fullscreen
 
-Two of these are there to double-click from Explorer, so that building and playing needs no
-command prompt at all:
+These are there to double-click from Explorer, so that building and playing needs no command
+prompt at all:
 
-    Build and run.bat             Build.bat /run
-    Build and run -nosplash.bat   Build.bat /run -nosplash
+    Run.bat                                      run the last Release build, without building
+    Run -nosplash.bat                            Run.bat -nosplash
+    Build and run.bat                            Build.bat /run
+    Build and run -nosplash.bat                  Build.bat /run -nosplash
+    Build and run -nosplash -perf.bat            Build.bat /run -nosplash -perf
+    Build and run -nosplash -perf -novsync.bat   Build.bat /run -nosplash -perf -novsync
+    Build optipng.bat                            Build.bat /optipng
+    Build for release.bat                        Build.bat /rebuild /stage
 
-The second one skips the logo and the jingle, which is what you want when you are starting the
-game for the twentieth time that afternoon.
+`-nosplash` skips the logo and the jingle, which is what you want when you are starting the
+game for the twentieth time that afternoon. Arguments given to any of them are added at the end,
+so they go to the game for those that run it and to `Build.bat` for the other two:
+
+    "Build and run -nosplash.bat" -windowed
 
 To build from the IDE instead, open `Blocks5.sln`, build all three projects, and run
 `zip_data.bat`, `zip_skins.bat` and `zip_campaign.bat` in `Blocks5\` once.
