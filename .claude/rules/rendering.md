@@ -83,6 +83,13 @@ is nowhere, the floor and the walls, the copy `Distortion` reads, and the GUI, w
 button. And `GS_Game` clips the level where the panel hides it. Level 28, with lava, rain and a dim
 light, fills 1.4 million pixels a frame this way, and 2.3 million if each of them takes the whole screen.
 
+**A particle's quad is no larger than what shows of the particle.** The rim of a soft sprite is too faint to change a
+pixel, and the more a particle has faded, the wider that rim is. `Texture::getBoxesByAlpha` works out from a sprite's
+pixels which box of it has at least a certain alpha, and `ParticleSystem::render` draws only the box that can still
+change a pixel by half a step of 255. That halves the pixels of the rain's splashes and of the lava's glow. So a
+particle system's texture has to keep its pixels, and one from `Texture::createFromPixels` asks for that when it is
+made, because it has no file to read them from again.
+
 **The GUI keeps its picture from one frame to the next**, in a texture of its own that `GUI::display` lays over the game
 at the GUI's opacity, and is drawn again only when something in it has changed. No widget has to report that, be it for a
 tooltip or another language: every frame the GUI is drawn inside a `Renderer::RecordScope`, where the quads go

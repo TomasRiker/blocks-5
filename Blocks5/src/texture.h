@@ -59,8 +59,11 @@ public:
 
 	// A picture from memory, for the renderer's built-in block and disc. It
 	// goes through place() like any other, so it packs and moves with a
-	// repack. Not in the Manager, having no filename; the caller owns it.
-	static Texture* createFromPixels(const Vec2i& size, const uchar* p_rgba, const std::string& name, WrapMode wrapMode = WM_CLAMP);
+	// repack. Not in the Manager, having no filename; the caller owns it. Its
+	// pixels stay in memory only if asked here: keepInMemory() would look for
+	// a file to read them from again.
+	static Texture* createFromPixels(const Vec2i& size, const uchar* p_rgba, const std::string& name,
+									 WrapMode wrapMode = WM_CLAMP, bool keepInMemory = false);
 
 	// Frees the decoded pixels of every texture not asked to keep them, once
 	// a logic tick from Engine::update(). Not at the end of reload(): the
@@ -83,13 +86,23 @@ public:
 	// pixels, so keepInMemory() comes first.
 	bool isOpaque(const Vec2i& where, const Vec2i& size) const;
 
+	// A box in the picture's own texels
+	struct Box { Vec2f from, to; };
+
+	// For every alpha from 0 to 255 the smallest box that holds all of a sprite
+	// that has at least so much, however large it is drawn. If there is nothing
+	// like that, from is not less than to. Worked out from the pixels when a
+	// sprite is asked for first, so keepInMemory() comes before it. Only good
+	// until the picture is loaded again.
+	const Box* getBoxesByAlpha(const Vec2b& where, const Vec2b& size);
+
 	// Whether the pixels are still in memory. Without them getPixel() returns
 	// transparent black and no error, so anything that reads pixels asks first.
 	bool hasPixels() const;
 
 private:
 	Texture(const std::string& filename, int options);
-	Texture(const Vec2i& size, const uchar* p_rgba, const std::string& name, WrapMode wrapMode);
+	Texture(const Vec2i& size, const uchar* p_rgba, const std::string& name, WrapMode wrapMode, bool keepInMemory);
 	// A part of another picture, for createSubTexture(): copies the region
 	// straight out of the parent's pixels, without decoding the file first.
 	Texture(Texture* p_parent, const Vec2i& offset, const Vec2i& size, WrapMode wrapMode);
@@ -123,6 +136,7 @@ private:
 	// object's to delete: cleanUp() gives the rectangle back instead.
 	bool ownsTexture;
 	Texture* p_parent;
+	std::unordered_map<uint, std::vector<Box> > boxesByAlpha;	// by the sprite's place and size
 };
 
 #endif
