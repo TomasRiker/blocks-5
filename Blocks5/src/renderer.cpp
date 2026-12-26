@@ -590,13 +590,15 @@ void Renderer::chooseVertexStage()
 	}
 
 	Program programs[2];	// with a vertex shader and without
-	uint64 times[2] = {1000000, 1000000};	// the best of three each
+	double times[2][3] = {};	// in ms
 	const uint count = 10000;
 	const Vertex corner = {Vec2f(2.0f, 2.0f), Vec2f(0.0f, 0.0f), Vec4f(1.0f, 1.0f, 1.0f, 1.0f)};
 	const std::vector<Vertex> corners(4 * count, corner);
-	for(int i = 0; i < 6; i++)
+	// By turns. The first run of each does not count, because the driver finishes
+	// the program in it.
+	for(int i = -2; i < 6; i++)
 	{
-		const int way = i % 2;
+		const int way = i & 1;
 		Program& program = programs[way];
 		fixedVertices = way == 1;
 		if(!program.id && !build(&program, "The renderer's", p_fragmentShader, {2}, true)) break;
@@ -605,7 +607,7 @@ void Renderer::chooseVertexStage()
 		const uint64 begin = getExactTimeUS();
 		drawQuads(program, &corners[0], 4 * count, count);
 		glFlush();
-		times[way] = min(times[way], getExactTimeUS() - begin);
+		if(i >= 0) times[way][i / 2] = 0.001 * static_cast<double>(getExactTimeUS() - begin);
 		enableArrays(0);
 	}
 	glExtUseProgram(0);
@@ -615,10 +617,13 @@ void Renderer::chooseVertexStage()
 	error = glGetError();
 	if(error != GL_NO_ERROR) printfLog("  The fixed function does not work here (OpenGL error %d).\n", error);
 	if(error != GL_NO_ERROR || !programs[1].id) return;
-	const bool slow = times[0] > 5000 && 2 * times[0] > 3 * times[1];
+	// The fastest decides, because whatever else goes on can only add time.
+	double best[2];
+	for(int i = 0; i < 2; i++) best[i] = min(times[i][0], min(times[i][1], times[i][2]));
+	const bool slow = best[0] > 5.0 && best[0] > 1.5 * best[1];
 	fixedVertices = vertexShaderUse == VSU_NEVER || (vertexShaderUse == VSU_FASTER && slow);
-	printfLog("  Corners of %u quads: %.2f ms with a vertex shader, %.2f ms without, so %s.\n", count,
-			  0.001 * static_cast<double>(times[0]), 0.001 * static_cast<double>(times[1]), fixedVertices ? "without" : "with");
+	printfLog("  Corners of %u quads: %.2f, %.2f and %.2f ms with a vertex shader, %.2f, %.2f and %.2f ms without, so %s.\n", count,
+			  times[0][0], times[0][1], times[0][2], times[1][0], times[1][1], times[1][2], fixedVertices ? "without" : "with");
 }
 #endif
 
