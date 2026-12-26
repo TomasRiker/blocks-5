@@ -75,16 +75,16 @@ Compiles every source of the game with `i686-w64-mingw32-g++ -fsyntax-only`. It
 is the only way to put a compiler over the Windows code from here, and it costs
 half a minute.
 
-    sh Tools/syntax.sh              all 123 files
+    sh Tools/syntax.sh              all of them
     sh Tools/syntax.sh engine.cpp   only this one
 
-Three files never go through it - `main.cpp`, `videorecorder.cpp` and
-`stackwalker.cpp`. The last two are left out of the web build for the same
-reasons; `main.cpp` is compiled there, because what mingw cannot parse in it is
-the SEH crash handler, and that sits behind `#if defined(_WIN32)`. Nothing has
-to be checked in for it: the headers mingw and OpenAL Soft file under other
-names (`<Windows.h>`, `<Shlobj.h>`, `<al.h>`) are written as forwarding headers
-into a throwaway directory.
+Two files never go through it, `videorecorder.cpp` and `stackwalker.cpp`, which
+are left out of the web build for the same reasons. Of `main.cpp` it does not
+see the `__try`/`__except` crash handler: only Visual C++ can parse that, and it
+sits behind `#if defined(_MSC_VER)`. Nothing has to be checked in for it: the
+headers mingw and OpenAL Soft file under other names (`<Windows.h>`,
+`<Shlobj.h>`, `<al.h>`) are written as forwarding headers into a throwaway
+directory.
 
 Three warnings count as errors: an ambiguous call, which MSVC refuses, an
 integer handed to a float, and a double handed to a float. MSVC reports the last

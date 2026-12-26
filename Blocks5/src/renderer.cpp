@@ -252,7 +252,8 @@ namespace
 		void* p_function = SDL_GL_GetProcAddress(name.c_str());
 		if(!p_function) p_function = SDL_GL_GetProcAddress((name + "EXT").c_str());
 		if(!p_function)
-			graphicsError("This OpenGL driver has no " + name + ", which OpenGL 2.0 and every later version have.");
+			graphicsError("The graphics driver lacks a function that OpenGL 2.0 and every later version have.",
+						  "Dem Grafiktreiber fehlt eine Funktion, die OpenGL 2.0 und jede neuere Version haben.", name);
 		return reinterpret_cast<T>(p_function);
 	}
 
@@ -559,8 +560,9 @@ bool Renderer::build(Program* p_program, const char* p_whose, const std::string&
 	{
 		const char* p_version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
 		const char* p_renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
-		graphicsError(std::string(p_whose) + " shader program could not be built (" + log + ").\n\n"
-					  "OpenGL reports version \"" + std::string(p_version ? p_version : "?") +
+		graphicsError(std::string(p_whose) + " shader program could not be built.",
+					  "Ein Shader-Programm konnte nicht erstellt werden.",
+					  log + "\nOpenGL reports version \"" + std::string(p_version ? p_version : "?") +
 					  "\" on \"" + std::string(p_renderer ? p_renderer : "?") + "\".");
 	}
 	printfLog("  %s program needs a vertex shader here (%s).\n", p_whose, log.c_str());

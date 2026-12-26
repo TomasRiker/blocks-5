@@ -18,6 +18,9 @@ public:
 	virtual bool isEOF() const;
 
 	int getError() const;
+	// Whether what was read is not what was once written, by its checksum. No
+	// error: a player's archive may still be good enough to use.
+	bool isDamaged() const { return damaged; }
 	int getMode() const;
 	SDL_RWops* getRWOps();
 	ov_callbacks getOVCallbacks();
@@ -27,6 +30,7 @@ protected:
 	virtual ~File();
 
 	int error;
+	bool damaged;
 	int mode;
 };
 

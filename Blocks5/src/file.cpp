@@ -5,6 +5,7 @@
 File::File(int mode)
 {
 	error = 0;
+	damaged = false;
 	this->mode = mode;
 }
 

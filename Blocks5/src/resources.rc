@@ -58,6 +58,34 @@ IDI_ICON1               ICON                    "icon1.ico"
 
 /////////////////////////////////////////////////////////////////////////////
 //
+// Dialog
+//
+
+// The window the game gives up with. fatalerror.cpp writes every text in it,
+// in the player's language, and grows it to the message.
+IDD_REPORT DIALOGEX 0, 0, 380, 265
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+EXSTYLE WS_EX_APPWINDOW
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    ICON            "", IDC_REPORT_ICON, 8, 8, 21, 20
+    LTEXT           "", IDC_REPORT_MESSAGE, 38, 8, 334, 20, SS_NOPREFIX
+    LTEXT           "", IDC_REPORT_INSTRUCTIONS, 38, 34, 334, 9, SS_NOPREFIX
+    LTEXT           "", IDC_REPORT_TO_LABEL, 8, 50, 29, 8
+    EDITTEXT        IDC_REPORT_TO, 38, 47, 280, 13, ES_AUTOHSCROLL | ES_READONLY
+    PUSHBUTTON      "", IDC_REPORT_COPY_TO, 322, 47, 50, 13
+    LTEXT           "", IDC_REPORT_SUBJECT_LABEL, 8, 67, 29, 8
+    EDITTEXT        IDC_REPORT_SUBJECT, 38, 64, 280, 13, ES_AUTOHSCROLL | ES_READONLY
+    PUSHBUTTON      "", IDC_REPORT_COPY_SUBJECT, 322, 64, 50, 13
+    EDITTEXT        IDC_REPORT_BODY, 8, 83, 364, 154, ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL
+    PUSHBUTTON      "", IDC_REPORT_COPY, 8, 244, 80, 14
+    PUSHBUTTON      "", IDC_REPORT_MAIL, 94, 244, 80, 14
+    PUSHBUTTON      "", IDCANCEL, 292, 244, 80, 14
+END
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
 // Version
 //
 

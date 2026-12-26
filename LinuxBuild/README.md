@@ -62,6 +62,7 @@ that the Visual Studio project compiles.
     test/nocrt.sh       a driver that will not compile the CRT filter
     test/nosound.sh     a machine without a sound output, and -nosound
     test/lostsound.sh   an output that goes away or changes while playing
+    test/fatal.sh       missing and damaged files, a crash, and the window for them
     test/quit.sh        Quit in the editor and in a level played from it
     test/logic.sh       whether levels still run like 1.1.2, to the tick
     test/logic/         the levels for that, and what 1.1.2 did in them
@@ -212,6 +213,17 @@ that it has no output to open. The game has to start all the same, say why it is
 silent in `log.txt`, run every level of the campaign for ten seconds of game
 time, play a level with everything in it that makes a lasting sound, and quit
 as ever.
+
+### The window the game gives up with
+
+    LinuxBuild/build.sh hooks && LinuxBuild/test/fatal.sh
+
+Takes away or damages the game's own files, one kind at a time, and lets it
+crash. Each has to end the game with a window that holds a whole mail to the
+author, log included, which a `zenity` of the test's own reads. A level of
+somebody else's with a missing or damaged skin and track has to be played all
+the same. To look at the real window: `blocks5 -simulateerror`, or
+`-simulatecrash` for a real crash after five seconds.
 
 ### An output that goes away
 

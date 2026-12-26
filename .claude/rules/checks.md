@@ -102,11 +102,10 @@ and exempt.
 byte-for-byte. Run it after touching `verify.py`. Not ceremony: the attribute check was inert when first
 written, because `Attribute(` also matches the tail of `SetAttribute(`.
 
-**`sh Tools/syntax.sh`** compiles all 123 sources with `i686-w64-mingw32-g++ -fsyntax-only`, the only way
-to put a compiler over the Windows code from here. Three files never go through it — `main.cpp`,
-`videorecorder.cpp`, `stackwalker.cpp`. The last two are left out of the web build for the same reasons;
-`main.cpp` is compiled there, and the difference is what mingw cannot parse in it: the `__try`/`__except`
-crash handler behind `#if defined(_WIN32) && !defined(_DEBUG)` — true under mingw, false under emcc. It
+**`sh Tools/syntax.sh`** compiles the sources with `i686-w64-mingw32-g++ -fsyntax-only`, the only way
+to put a compiler over the Windows code from here. Two files never go through it, `videorecorder.cpp` and
+`stackwalker.cpp`, which are left out of the web build for the same reasons. Of `main.cpp` it does not see the
+`__try`/`__except` crash handler, which only Visual C++ can parse and which stands behind `_MSC_VER`. It
 needs nothing checked in: the headers mingw and OpenAL Soft file differently (`<Windows.h>`,
 `<Shlobj.h>`, `<al.h>`, `<alc.h>`) are generated into a temp directory. It compiles with `-Wconversion` and drops
 everything that says except two families, either of which fails the run: **an integer handed to a

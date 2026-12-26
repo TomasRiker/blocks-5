@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "filesystem.h"
+#include "fatalerror.h"
 #include "file_real.h"
 #include "file_archived.h"
 #include <new>
@@ -57,6 +58,20 @@ namespace
 		{ "videos/readme.txt",           true  },
 		{ 0,                             false }
 	};
+
+	// The archives every installation has. data.zip goes by the relative path
+	// under which main() pushes it.
+	const char* const p_gameArchives[] =
+	{
+		"data.zip",
+		"levels/campaigns/blocks.zip",
+		"levels/skins/blocks_01.zip",
+		"levels/skins/blocks_02.zip",
+		"levels/skins/blocks_03.zip",
+		"levels/skins/blocks_04.zip",
+		"levels/skins/space.zip",
+		0
+	};
 }
 
 const FileSystem::PlayerFile* FileSystem::getPlayerFiles()
@@ -94,6 +109,15 @@ bool FileSystem::isShippedContent(const std::string& relative)
 {
 	if(belongsToPlayer(relative)) return false;
 	return fileExists(gameDirectory + relative);
+}
+
+bool FileSystem::isGameArchive(const std::string& relative) const
+{
+	for(const char* const* pp_archive = p_gameArchives; *pp_archive; pp_archive++)
+	{
+		if(relative == *pp_archive) return true;
+	}
+	return false;
 }
 
 FileSystem::~FileSystem()
@@ -398,7 +422,22 @@ File* FileSystem::openFile(const std::string& filename,
 	// empty filePath - an empty path, but only before main() pushes data.zip:
 	// after that an empty path is the current directory, data.zip itself.
 	if(!p_file) return 0;
-	if(p_file->getError())
+
+	// What the game reads out of its own archives is there, unless the
+	// installation is broken: what need not be there is looked for with
+	// fileExists(). To go on without it would end in a crash, now or in the
+	// middle of a level. The one name that comes from outside is that of a
+	// "blocks:" track, which anybody's level can get wrong.
+	const int error = p_file->getError();
+	if(mode == FM_READ && !objectName.empty() && (error || p_file->isDamaged()))
+	{
+		const bool inGameFolder = filePath.compare(0, gameDirectory.length(), gameDirectory) == 0;
+		const std::string archive(inGameFolder ? filePath.substr(gameDirectory.length()) : filePath);
+		const bool wrongName = error == File_Archived::NO_SUCH_MEMBER && archive != "data.zip";
+		if(isGameArchive(archive) && !wrongName) missingFileError(archive + "/" + objectName);
+	}
+
+	if(error)
 	{
 		closeFile(p_file);
 		return 0;

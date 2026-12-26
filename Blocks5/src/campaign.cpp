@@ -59,7 +59,7 @@ std::string Campaign::resolveMusicPath(const std::string& musicFilename,
 	const std::string member(musicFilename.substr(strlen(p_builtInMusicPrefix)));
 	if(!isSafeMemberName(member)) return "";
 
-	return FileSystem::inst().resolveContentPath(p_builtInPath) + pw + "/" + member;
+	return FileSystem::inst().getGameDirectory() + p_builtInPath + pw + "/" + member;
 }
 
 Campaign::LevelRef Campaign::makeLooseRef(const std::string& filename)

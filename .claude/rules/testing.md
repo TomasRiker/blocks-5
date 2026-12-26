@@ -221,6 +221,14 @@ own that has every looping sound in it. With the laser's look at its instance ta
 fails instead of standing empty, the game crashes as soon as the title's level loads; with OpenAL asked for its
 errors all the same, `log.txt` has one a frame and the script says so.
 
+**`LinuxBuild/test/fatal.sh` breaks the game's own files one at a time** (`filesystem.md`) and reads what the
+window it gives up with is handed, through a `zenity` of its own: `data.zip` missing, cut short, with one bit
+wrong or one file gone, the same for a skin and the campaign, `-simulateerror` in both languages, a real crash and
+a user folder that cannot be made. It runs in a copy of the game folder without the loose skins and levels of the
+working tree, which would stand in for a missing archive. The other half is a level of somebody else's with a skin
+and a track that are missing or damaged, which has to be played with a toast and no window.
+`WebBuild/test/report.js` does the same for the page: the text, its buttons, both languages and a crash.
+
 **`LinuxBuild/test/lostsound.sh` takes the output away while a level is played** (`audio-video.md`), by killing a
 PulseAudio server of its own under the game, and starts it again. OpenAL Soft sees in that what it sees in a
 headset unplugged: with the shipped DLL in Wine it is `AUDCLNT_E_DEVICE_INVALIDATED`. That happens three times,

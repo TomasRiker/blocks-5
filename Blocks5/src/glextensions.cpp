@@ -59,8 +59,7 @@ namespace
 	// A missing group ends the game. The message is all the player can act
 	// on: GL_VERSION and GL_RENDERER say which machine this is, and "GDI
 	// Generic" there means Windows has no graphics driver in play (a fresh
-	// installation, safe mode, a remote desktop). English, because init()
-	// runs before main() loads languages.txt.
+	// installation, safe mode, a remote desktop).
 	void require(bool present, const char* p_what)
 	{
 		if(present) return;
@@ -69,20 +68,17 @@ namespace
 		const char* p_renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
 		const char* p_vendor   = reinterpret_cast<const char*>(glGetString(GL_VENDOR));
 
-		std::string message("Blocks 5 needs a graphics driver with OpenGL 2.0.\n\n");
-		message += "Missing:   ";
-		message += p_what;
-		message += "\n\nOpenGL:    ";
-		message += p_version  ? p_version  : "(none)";
-		message += "\nRenderer:  ";
-		message += p_renderer ? p_renderer : "(none)";
-		message += "\nVendor:    ";
-		message += p_vendor   ? p_vendor   : "(none)";
-		message += "\n\nThis usually means that no graphics driver is installed, or\n"
-		           "that the game is running through a remote desktop session.\n"
-		           "Installing the driver for your graphics card should fix it.";
+		std::string details("Missing: ");
+		details += p_what;
+		details += "\nOpenGL: ";
+		details += p_version  ? p_version  : "(none)";
+		details += "\nRenderer: ";
+		details += p_renderer ? p_renderer : "(none)";
+		details += "\nVendor: ";
+		details += p_vendor   ? p_vendor   : "(none)";
 
-		fatalError("Blocks 5 - graphics driver too old", message);
+		graphicsError("Blocks 5 needs a graphics driver with OpenGL 2.0.",
+					  "Blocks 5 braucht einen Grafiktreiber mit OpenGL 2.0.", details);
 	}
 }
 

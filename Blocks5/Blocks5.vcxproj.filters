@@ -1086,6 +1086,9 @@
     <ClInclude Include="src\fatalerror.h">
       <Filter>Engine</Filter>
     </ClInclude>
+    <ClInclude Include="src\mailaddress.h">
+      <Filter>Engine</Filter>
+    </ClInclude>
     <ClInclude Include="src\file_archived.h">
       <Filter>Engine</Filter>
     </ClInclude>

@@ -155,6 +155,7 @@ Engine::Engine()
 	leftFullScreen = false;
 	splashSkipped = false;
 	frameDelay = 0;
+	ticksToCrash = 0;
 	frameCapped = true;
 	vsync = true;
 	soundWanted = true;
@@ -367,8 +368,8 @@ bool Engine::init(const std::string& windowCaption,
 	InputTime::beforeSDLInit();
 	if(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_JOYSTICK))
 	{
-		printfLog("+ ERROR: %s\n", SDL_GetError());
-		return false;
+		graphicsError("The game could not get access to the screen.",
+					  "Das Spiel hat keinen Zugriff auf den Bildschirm bekommen.", SDL_GetError());
 	}
 	InputTime::afterSDLInit();
 
@@ -631,12 +632,19 @@ bool Engine::init(const std::string& windowCaption,
 	hookWindowProc();
 #endif
 	p_display = SDL_SetVideoMode(displaySize.x, displaySize.y, 32, SDL_OPENGL | SDL_RESIZABLE);
-	if(!p_display) graphicsError(std::string("The game could not open a window with OpenGL (") + SDL_GetError() + ").");
+	if(!p_display)
+	{
+		graphicsError("The game could not open a window with OpenGL.",
+					  "Das Spiel konnte kein Fenster mit OpenGL \xC3\xB6" "ffnen.", SDL_GetError());
+	}
 #ifdef __EMSCRIPTEN__
 	// SDL returns a display here even where the browser gave it no WebGL, and
 	// the first GL call would throw, which leaves the page black.
 	if(!emscripten_webgl_get_current_context())
-		graphicsError("Blocks 5 draws with WebGL, which this browser does not have or has switched off.");
+	{
+		graphicsError("Blocks 5 draws with WebGL, which this browser does not have or has switched off.",
+					  "Blocks 5 zeichnet mit WebGL, das dieser Browser nicht hat oder das in ihm abgeschaltet ist.");
+	}
 #endif
 
 	// Back to where it last stood, black before the move and after it, which
@@ -749,8 +757,7 @@ bool Engine::init(const std::string& windowCaption,
 	printfLog("* Initializing GUI ...\n");
 	if(!GUI::inst().init())
 	{
-		printfLog("+ ERROR: Could not initialize GUI.\n");
-		return false;
+		missingFileError("data.zip");
 	}
 
 	Renderer::inst().setBlend(BM_NORMAL);
@@ -1786,6 +1793,17 @@ void Engine::update()
 	BEGIN_PROFILE(engineUpdate)
 #endif
 
+	if(ticksToCrash && !--ticksToCrash)
+	{
+#ifdef __EMSCRIPTEN__
+		// Address zero is memory like any other there.
+		__builtin_trap();
+#else
+		int* volatile p_nowhere = 0;
+		*p_nowhere = 1;
+#endif
+	}
+
 #ifdef BLOCKS5_TEST_HOOKS
 	// The even half of render()'s pair - see there.
 	if(testSeed()) seedRandom(testSeed() * 2 + sceneTick * 2);
@@ -2164,7 +2182,11 @@ void Engine::createUpscalerGL()
 	// buffer. Four vertices, refilled every frame, shared by all four
 	// filters.
 	glExtGenBuffers(1, &presentVertexBuffer);
-	if(!presentVertexBuffer) graphicsError("The graphics driver would not create a vertex buffer.");
+	if(!presentVertexBuffer)
+	{
+		graphicsError("The graphics driver would not create a vertex buffer.",
+					  "Der Grafiktreiber konnte keinen Vertex-Buffer erstellen.");
+	}
 
 	// Four filters, each a program: SharpFit and CRT bring a fragment shader
 	// of their own, Sharp and Smooth use the base class's pass-through. The
@@ -2184,7 +2206,8 @@ void Engine::createUpscalerGL()
 			continue;
 		}
 
-		graphicsError(std::string("The \"") + (*i)->getName() + "\" display filter would not compile.");
+		graphicsError(std::string("The \"") + (*i)->getName() + "\" display filter would not compile.",
+					  std::string("Der Anzeigefilter \"") + (*i)->getName() + "\" konnte nicht kompiliert werden.");
 	}
 }
 
@@ -2241,8 +2264,8 @@ void Engine::createFrameBuffer()
 	{
 		char detail[64];
 		sprintf(detail, "status 0x%x", static_cast<unsigned>(status));
-		graphicsError(std::string("The graphics driver would not give the game a render target to draw into (") +
-					  detail + ").");
+		graphicsError("The graphics driver would not give the game a render target to draw into.",
+					  "Der Grafiktreiber hat dem Spiel keine Zeichenfl\xC3\xA4" "che gegeben.", detail);
 	}
 
 	printfLog("  Render target:    %dx%d in a %dx%d texture\n",

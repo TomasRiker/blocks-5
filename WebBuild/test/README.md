@@ -123,6 +123,16 @@ and the main one. Each time the page has to say what is wrong and what may help.
 Init scripts make these browsers, so it is the same build that the other tests
 drive.
 
+## The window the game gives up with
+
+    node report.js
+
+Opens the page with `?simulateerror=1`, in English on a desktop and in German on
+a phone, and with `?simulatecrash=1`, which stops the game with a real trap after
+five seconds. Each time the overlay has to hold the whole mail, log included, its
+text must take typing, and its buttons have to copy the address, the subject and
+the text and to open a mail to the author.
+
 ## The logic, to the tick
 
     node logic.js

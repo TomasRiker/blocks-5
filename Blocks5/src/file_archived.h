@@ -11,6 +11,9 @@ class File_Archived : public File
 	friend class FileSystem;
 
 public:
+	// getError() where the archive is fine and holds no such file
+	enum { NO_SUCH_MEMBER = 3 };
+
 	uint read(void* p_dest, uint numBytes);
 	uint write(const void* p_src, uint numBytes);
 	std::list<std::string> listDirectory();

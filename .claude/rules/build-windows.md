@@ -40,8 +40,9 @@ built ANSI by SDL's own project, so `CharacterSet` never mattered; now that its 
 (C4133). The first such build died in `SDL_RegisterApp`: `GetCodePage` passes `char buff[8]` and
 `sizeof(buff)` to `GetLocaleInfo`, whose last parameter counts *characters*, so `GetLocaleInfoW` wrote
 16 bytes into 8 — and forty other C4133 warnings were the same bug waiting to happen. The game's own
-code never depended on Unicode: `MessageBoxA`, `ShellExecuteA` explicitly, no `TCHAR`, `TEXT()` or
-`wchar_t` outside vendored `stackwalker.cpp`. `SDL_win32_main.c` keeps `#undef UNICODE` as a guard.
+code never depended on Unicode: `ShellExecuteA` explicitly, no `TCHAR` or `TEXT()`, and the wide calls of
+`fatalerror.cpp`, whose German has to look right on any code page, by their `...W` names. `SDL_win32_main.c`
+keeps `#undef UNICODE` as a guard.
 
 **What nothing here can check is a runtime contract in the Microsoft CRT, and on the startup path that
 failure is silent.** MSVC validates arguments glibc accepts and hands a violation to the invalid

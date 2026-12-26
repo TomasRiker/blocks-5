@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "gs_selectlevel.h"
+#include "fatalerror.h"
 #include "gui.h"
 #include "gui_all.h"
 #include "cf_all.h"
@@ -267,6 +268,7 @@ void GS_SelectLevel::onEnter(const ParameterBlock& context)
 	// self-made ones with the player. Transfer::list() already unites them,
 	// in the right order and sorted.
 	const std::vector<std::string> files(Transfer::list(Transfer::KIND_CAMPAIGN));
+	const char* const p_shippedCampaign = "levels/campaigns/blocks.zip";
 	bool shippedCampaign = false;
 	for(std::vector<std::string>::const_iterator i = files.begin(); i != files.end(); ++i)
 	{
@@ -287,17 +289,14 @@ void GS_SelectLevel::onEnter(const ParameterBlock& context)
 			GUI_ListBox::ListItem item(p_campaign->getTitle(), 0);
 			p_listBox->addItem(item);
 			campaigns.push_back(p_campaign);
-			if(Transfer::isBuiltIn(Transfer::KIND_CAMPAIGN, *i)) shippedCampaign = true;
+			if(path == fs.getGameDirectory() + p_shippedCampaign) shippedCampaign = true;
 		}
 		else delete p_campaign;
 	}
 
-	// The game's own campaign is an archive in the game folder and a build
-	// product, so a tree cloned but never packed lacks it and the list would
-	// silently come up without it. The toast comes whenever no shipped
-	// campaign made it into the list, so one that is there but broken gets it
-	// after Campaign::load's own.
-	if(!shippedCampaign) engine.showToast(Engine::TOAST_ERROR, "$ERROR_NO_BUILT_IN_CAMPAIGN");
+	// Without its own campaign the installation is broken - or a tree was
+	// cloned and never packed, since the archive is a build product.
+	if(!shippedCampaign) missingFileError(p_shippedCampaign);
 
 	// Last, the single levels from the level folder if there are any: a
 	// campaign that exists as no file. Last because the shipped campaign is

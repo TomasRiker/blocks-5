@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "level.h"
+#include "fatalerror.h"
 #include "filesystem.h"
 #include "tileset.h"
 #include "presets.h"
@@ -2898,6 +2899,16 @@ void Level::loadSkin(bool forceReload)
 	}
 }
 
+// A skin of the game's own has every file, or a marker in its place. Where one
+// is missing or will not load, the installation is broken, and the player has
+// to hear more than a toast.
+static void endIfShipped(const std::string& skin,
+						 uint index)
+{
+	const std::string archive("levels/skins/" + skin + ".zip");
+	if(FileSystem::inst().isGameArchive(archive)) missingFileError(archive + "/" + p_skinFilenames[index]);
+}
+
 // A file that is there and will not load - a truncated picture, an archive
 // whose password.txt is wrong, a tileset.xml with another tile size - is as
 // unusable as a missing one, and the pictures, fonts and tiles a level draws
@@ -2908,14 +2919,16 @@ template<typename T> T* Level::requestSkinFile(uint index,
 											  int options)
 {
 	T* p_resource = Manager<T>::inst().request(getSkinFilename(index), options);
-	if(!p_resource && !skin[index].empty() && skin[index] != p_defaultSkin)
+	if(!p_resource && !skin[index].empty())
 	{
+		endIfShipped(skin[index], index);
 		printfLog("+ WARNING: Skin \"%s\" has no usable %s; falling back to \"%s\".\n",
 				  skin[index].c_str(), p_skinFilenames[index], p_defaultSkin);
 		badSkins.insert(skin[index]);
 		skin[index] = p_defaultSkin;
 		p_resource = Manager<T>::inst().request(getSkinFilename(index), options);
 	}
+	if(!p_resource) endIfShipped(p_defaultSkin, index);
 	return p_resource;
 }
 
@@ -2984,11 +2997,8 @@ std::string Level::findSkinFile(const std::string& name,
 		return "";
 	}
 
-	// Does the skin archive exist?
+	// use the archive's default?
 	const std::string archiveFile = fs.resolveContentPath(skinDir + ".zip");
-	if(!fs.fileExists(archiveFile)) return "";
-
-	// use the default?
 	if(fs.fileExists(archiveFile + "/default_" + p_skinFilenames[index]))
 	{
 		if(p_useDefault) *p_useDefault = true;
@@ -2997,7 +3007,11 @@ std::string Level::findSkinFile(const std::string& name,
 
 	// Does the file exist in there?
 	const std::string skinFile = archiveFile + "/" + p_skinFilenames[index];
-	if(!fs.fileExists(skinFile)) return "";
+	if(!fs.fileExists(skinFile))
+	{
+		endIfShipped(name, index);
+		return "";
+	}
 
 	// Is there a password.txt in there?
 	const std::string pwFile = archiveFile + "/password.txt";
