@@ -1,2 +1,3 @@
 @ECHO OFF
-Build.bat /optipng
+CALL "%~dp0Build.bat" /optipng %*
+IF ERRORLEVEL 1 PAUSE
