@@ -313,6 +313,10 @@ int runTheGame(int argc,
 		// In no readme: for -perf, whose times are then what a frame costs
 		// and not that rounded up to the next refresh.
 		else if(equalsNoCase(p_arg, "-noVsync")) engine.disableVsync();
+		// In no readme: the renderer's programs always or never have a vertex
+		// shader. Otherwise it takes the faster way.
+		else if(equalsNoCase(p_arg, "-vertexShader")) Renderer::inst().setVertexShader(true);
+		else if(equalsNoCase(p_arg, "-noVertexShader")) Renderer::inst().setVertexShader(false);
 		// In no readme: the author's way to see an update offered without
 		// publishing one. The update check alone takes the version that
 		// follows for the one running; .initialized was written above with

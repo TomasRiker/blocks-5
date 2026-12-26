@@ -342,6 +342,9 @@ public:
 
 	// -flushall: a flush after every quad.
 	void setFlushAll(bool on) { flushAll = on; }
+	// -vertexshader and -novertexshader, before init() and natively only: the programs
+	// always or never have one. Otherwise init() takes the faster way.
+	void setVertexShader(bool on) { vertexShaderUse = on ? VSU_ALWAYS : VSU_NEVER; }
 
 private:
 	Renderer();
@@ -376,13 +379,23 @@ private:
 		Vec2i scissorSize;
 	};
 
-	enum { MAX_EFFECTS = 3, MAX_LAYERS = 3 };
-	struct WeatherProgram
+	enum { MAX_EFFECTS = 3, MAX_LAYERS = 3, MAX_SETS = (MAX_EFFECTS * MAX_LAYERS + 1) / 2 };
+
+	// A program, and what its vertices hold in this order: a position, sets of two
+	// or four numbers, which are places in its pictures, and a colour.
+	struct Program
 	{
+		Program() : id(0), uniformProjection(-1), hasColor(false) {}
+
 		uint id;
 		int uniformProjection;
+		std::vector<int> sets;	// how many numbers each has
+		bool hasColor;
+	};
+
+	struct WeatherProgram : public Program
+	{
 		int uniformLight;
-		int uniformScroll[MAX_EFFECTS * MAX_LAYERS];
 		int uniformShade[MAX_EFFECTS * MAX_LAYERS];
 	};
 
@@ -398,12 +411,27 @@ private:
 	Vertex* makeRoom(const RenderState& s, uint wanted, uint* p_count);
 	void queueQuads(const RenderState& s, uint count);
 	void applyRareState();
-	void useProgram(uint id);
-	void initWeatherProgram(int effects, int layersPerEffect);
-	void drawOwnQuad(const Vertex* p_vertices);
-	void drawOwnQuads(uint count);
+	// Whether the programs go without vertex shaders
+	void chooseVertexStage();
+	// False where one will not be built without a vertex shader. If one won't with
+	// it, the game stops.
+	bool buildPrograms();
+	bool buildWeatherProgram(int effects, int layersPerEffect);
+	bool build(Program* p_program, const char* p_whose, const std::string& fragmentShader,
+			   const std::vector<int>& sets, bool hasColor);
+	void useProgram(const Program& program);
+	// Switches on the arrays that the program reads and all others off, because a
+	// driver may read whatever is on. Without a program all are off.
+	void enableArrays(const Program* p_program);
+	void loadProjection(const Program& program, const Mat4& matrix);
+	// Uploads the vertices, whose positions have 2 or 3 dimensions, and draws them as
+	// quads, under the program and the state that are set.
+	void drawQuads(const Program& program, const void* p_vertices, uint numVertices, uint count, int dimensions = 2);
+	// One draw of its own: what is queued goes up first, then the state is set, one
+	// texture a unit.
+	void beginOwnDraw(const Program& program, const Mat4& matrix, const std::vector<uint>& textures, BlendMode blend);
+	void drawOwnQuads(const Program& program, const void* p_vertices, uint numVertices, uint count, int dimensions = 2);
 	void applyState();
-	void draw();
 	void record(Recording* p_into, const RenderState& s, const Vertex* p_vertices, uint count) const;
 	bool isWatched() const;
 	void watch(const RenderState& s, const Vertex* p_vertices, uint count);
@@ -440,20 +468,18 @@ private:
 
 	// GL objects, and what GL is believed to hold. glKnown covers the program,
 	// its buffers and arrays; the rest is known on its own.
-	uint program;
-	uint nightProgram;
-	uint lavaProgram;
+	Program quadProgram;
+	Program nightProgram;
+	Program lavaProgram;
 	WeatherProgram weatherPrograms[MAX_EFFECTS][MAX_LAYERS];	// [effects - 1][layers - 1]
+	enum { VSU_FASTER, VSU_ALWAYS, VSU_NEVER } vertexShaderUse;
+	bool fixedVertices;	// the fixed function works out the corners, not a vertex shader
 	uint vertexBuffer;
 	uint indexBuffer;
 	uint meshIndexBuffer;
 	// The block and the disc, a picture like any other so that it can share a
 	// page with the rest: see Renderer::init.
 	Texture* p_builtIn;
-	int uniformProjection;
-	int uniformTexture;
-	int uniformNightProjection;
-	int uniformLavaProjection;
 	bool glKnown;
 	bool glRareKnown;
 	uint glBinding;
