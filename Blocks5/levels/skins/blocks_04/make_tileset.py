@@ -307,51 +307,109 @@ def lead_bricks():
     return np.clip(t, 0, 1)
 
 
-# The cracks ('#') through a destroyable wall. They meet across the tile's
-# edges, so a group of such walls breaks into one heap of lumps.
-CRACKS = np.array([list(row) for row in (
-    ".#......#...##..",
-    "..#....##.##....",
-    "..#########.....",
-    ".#.....###......",
-    "#......####.....",
-    "#......#...##...",
-    ".......#.....###",
-    "..............##",
-    "......#........#",
-    "......#........#",
-    "...#####......##",
-    "###.....########",
-    "#.......##......",
-    "#.......#.......",
-    "#.......#......#",
-    "##......#.....##")]) == '#'
+# The cracks in the destroyable walls, one of its own for each, from 3 where a
+# crack is deepest to 1 where it runs out. They fade out before the tile's edges,
+# where the picture is the solid wall's: these walls mostly stand alone in the
+# middle of solid ones, and a crack cut off at the edge would outline the tile as
+# a square. A closed ring with branches, or four arms from one point, reads as an
+# insect or a cross at this size.
+CRACKS = {
+    'white tiles': (
+        "................",
+        "...1.......1....",
+        "....2.....22....",
+        ".....3....3.....",
+        ".....33.333.....",
+        "......333.......",
+        "..1233..3.....1.",
+        ".12..3..33...2..",
+        ".....2...33333..",
+        "....21...3...21.",
+        "....1...33......",
+        ".......33.......",
+        ".....1333.......",
+        "....2..33.......",
+        "........22......",
+        "................"),
+    'lead bricks': (
+        "................",
+        "...1............",
+        "....1...........",
+        ".....2.......11.",
+        "......3....32...",
+        ".......3...3....",
+        "......33..3.....",
+        "......33..3.....",
+        "......3333.33...",
+        "......3.....3...",
+        "...2333......3..",
+        ".11....3.....33.",
+        ".....2333...12..",
+        ".....1..3311....",
+        ".....1..........",
+        "................"),
+    'steel plate': (
+        "................",
+        "..........1.....",
+        ".11......22.....",
+        "..22.....3......",
+        "...333.333......",
+        ".....333........",
+        "......3.........",
+        "......33...21...",
+        "...1...33333....",
+        "...22.33...32...",
+        "....333.....2...",
+        ".....3......1...",
+        ".....33.........",
+        "......32........",
+        ".......1........",
+        "................"),
+    'concrete': (
+        "................",
+        ".........1......",
+        "........2.......",
+        ".......33.......",
+        "..1....3........",
+        "...2..33........",
+        "....333.........",
+        ".....33.........",
+        "......33.22.....",
+        ".......333.21...",
+        ".......33....1..",
+        "......33........",
+        ".....3..........",
+        "....32..........",
+        "....1...........",
+        "................")}
 
 
-def cracked(rgb, soft=False):
-    """The destroyable version of a wall: the same picture broken into lumps,
-    each lit at its top left, with some of the floor showing in the cracks.
-    soft is for a wall without joints or rivets of its own, which deep cracks
-    would turn into a different wall. Its cracks go only partway through."""
+def cracked(rgb, wall, soft=False):
+    """The destroyable version of a wall: the same picture with its crack in it,
+    lit along its bottom right edge, with some of the floor showing through.
+    soft is for a wall without joints or rivets of its own, on which a deep
+    crack would stand out too much. Its crack goes only partway through."""
+    crack = np.array([[0 if c == '.' else int(c) for c in row] for row in CRACKS[wall]]) / 3.0
     if soft:
-        dark, lit, add, shade, solid = 0.58, 1.10, 0.025, 0.94, 1.0
+        dark, lit, add, shade, solid = 0.50, 1.12, 0.03, 0.92, 1.0
     else:
-        dark, lit, add, shade, solid = 0.25, 1.35, 0.06, 0.72, 0.6
-    after = np.roll(CRACKS, 1, 0) | np.roll(CRACKS, 1, 1)
-    before = np.roll(CRACKS, -1, 0) | np.roll(CRACKS, -1, 1)
-    t = rgb.copy()
-    t[~CRACKS & before & ~after] *= shade
-    t[~CRACKS & after] = t[~CRACKS & after] * lit + add
-    t[CRACKS] *= dark
-    return rgba(np.clip(t, 0, 1), np.where(CRACKS, solid, 1.0))
+        dark, lit, add, shade, solid = 0.30, 1.30, 0.055, 0.76, 0.7
+    # how deep the crack is above or left of a pixel, and below or right of it
+    after = np.maximum(np.roll(crack, 1, 0), np.roll(crack, 1, 1))[..., None]
+    before = np.maximum(np.roll(crack, -1, 0), np.roll(crack, -1, 1))[..., None]
+    d = crack[..., None]
+    edge = np.where(after > 0, rgb * (1 + (lit - 1) * after) + add * after,
+                    rgb * (1 - (1 - shade) * before))
+    t = np.where(d > 0, rgb * (1 - (1 - dark) * d), edge)
+    return rgba(np.clip(t, 0, 1), 1 - (1 - solid) * crack)
 
 
 WHITE = white_tiles()
 LEAD = lead_bricks()
 put(16, 0, rgba(WHITE))
-put(48, 0, cracked(WHITE))
+put(48, 0, cracked(WHITE, 'white tiles'))
 put(0, 64, rgba(LEAD))
-put(16, 64, cracked(LEAD))
+put(16, 64, cracked(LEAD, 'lead bricks'))
 
 
 def steel_block():
@@ -396,7 +454,7 @@ def riveted_plate():
 
 PLATE = riveted_plate()
 put(0, 80, rgba(PLATE))
-put(16, 80, cracked(PLATE))
+put(16, 80, cracked(PLATE, 'steel plate'))
 
 
 def instrument_panel():
@@ -718,7 +776,7 @@ def flask():
 
 put(64, 96, fan())
 put(16, 112, flask())
-put(96, 112, cracked(V[..., :3], soft=True))
+put(96, 112, cracked(V[..., :3], 'concrete', soft=True))
 
 out = np.clip(out, 0, 1)
 img = Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGBA')
