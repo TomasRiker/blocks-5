@@ -98,7 +98,9 @@ void Fire::onUpdate()
 	// moves in towards its tongue's middle on the way up and ends as an orange
 	// tip. It starts all but transparent and grows solid while it shrinks, so
 	// that none is ever seen to appear: at full strength each new one would make
-	// the bottom of the fire flicker. The core below does the same. Behind an
+	// the bottom of the fire flicker. The core below does the same. Halfway
+	// through its life it begins to fade out and stops turning redder, or the
+	// tips would be hard dark red spots that vanish all at once. Behind an
 	// object they stand further apart and rise higher, to show around it.
 	const float time = static_cast<float>(anim);
 	const float lean = 0.2f * sinf(0.045f * time) + 0.08f * sinf(0.11f * time);
@@ -115,13 +117,15 @@ void Fire::onUpdate()
 		p.position = corner + Vec2f(8.0f + (occupied ? 5.0f : 3.0f) * tongue + across, occupied ? random(5.0f, 13.0f) : random(10.0f, 13.0f));
 		p.velocity = Vec2f(-0.08f * across + lean, random(-0.4f, -0.2f));
 		p.color = Vec4f(1.0f, random(0.85f, 1.0f), random(0.4f, 0.8f), 0.05f);
-		p.deltaColor = Vec4f(-0.05f, -0.7f, -0.6f, 1.2f) / p.lifetime;
+		p.deltaColor = Vec4f(-0.05f, -0.7f, -0.6f, 1.4f) / p.lifetime;
+		p.fadeOutTicks = p.lifetime / 2;
 		p.rotation = random(0.0f, 10.0f);
 		p.deltaRotation = random(-0.03f, 0.03f);
 		p.size = random(0.5f, 0.8f);
 		p.deltaSize = -0.85f * p.size / p.lifetime;
 		p_flameSystem->addParticle(p);
 	}
+	p.fadeOutTicks = 0;
 
 	if(occupied)
 	{
@@ -131,11 +135,13 @@ void Fire::onUpdate()
 		p.position = corner + Vec2f(8.0f + random(-7.0f, 7.0f), random(13.0f, 15.5f));
 		p.velocity = Vec2f(0.5f * lean, random(-0.2f, -0.05f));
 		p.size = random(0.38f, 0.55f);
-		p.deltaColor = Vec4f(-0.05f, -0.7f, -0.6f, 1.0f) / p.lifetime;
+		p.deltaColor = Vec4f(-0.05f, -0.7f, -0.6f, 1.2f) / p.lifetime;
+		p.fadeOutTicks = p.lifetime / 2;
 		p.deltaSize = -0.85f * p.size / p.lifetime;
 		p.id = 0;
 		p_particleSystem->addParticle(p);
 		p.id = particleId;
+		p.fadeOutTicks = 0;
 	}
 	// the white-hot core at the bottom, which rises and turns as the last flame
 	// above does

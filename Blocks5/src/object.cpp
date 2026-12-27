@@ -1309,7 +1309,8 @@ void Object::addFlames()
 		p.position = corner + Vec2f(8.0f + 10.0f * across, random(7.0f, 14.0f));
 		p.velocity = Vec2f(-0.12f * across + random(-0.12f, 0.12f), -strength * speed * FLARE_HEIGHT / FLARE_TICKS);
 		p.color = Vec4f(1.0f, random(0.8f, 1.0f), random(0.4f, 0.8f), 0.0f);
-		p.deltaColor = Vec4f(-0.05f, -0.75f, -0.6f, 1.4f) / p.lifetime;
+		p.deltaColor = Vec4f(-0.05f, -0.75f, -0.6f, 1.6f) / p.lifetime;
+		p.fadeOutTicks = p.lifetime / 2;
 		p.rotation = random(0.0f, 10.0f);
 		p.deltaRotation = random(-0.05f, 0.05f);
 		p.size = strength * (1.25f - 0.4f * speed) * random(0.8f, 1.1f);
@@ -1320,8 +1321,8 @@ void Object::addFlames()
 
 	// The flames, one from each spot, which rise from it, the highest over the
 	// object's middle, so that they end in a tip. Like the fire's own
-	// (Fire::onUpdate) each fades in while it shrinks. However small the
-	// object, it burns with the same number of them.
+	// (Fire::onUpdate) each fades in while it shrinks and out again halfway.
+	// However small the object, it burns with the same number of them.
 	for(size_t i = 0; i < spots.size(); i++)
 	{
 		const float wait = (bottom - spots[i].y) * perPixel;
@@ -1336,7 +1337,8 @@ void Object::addFlames()
 		p.position = corner + spots[i] + Vec2f(0.5f, 0.5f);
 		p.velocity = Vec2f(-0.08f * across + random(-0.08f, 0.08f), -strength * speed);
 		p.color = Vec4f(1.0f, random(0.8f, 1.0f), random(0.4f, 0.8f), 0.0f);
-		p.deltaColor = Vec4f(-0.05f, -0.75f, -0.6f, 1.1f) / p.lifetime;
+		p.deltaColor = Vec4f(-0.05f, -0.75f, -0.6f, 1.4f) / p.lifetime;
+		p.fadeOutTicks = p.lifetime / 2;
 		p.rotation = random(0.0f, 10.0f);
 		p.deltaRotation = random(-0.04f, 0.04f);
 		p.size = strength * (0.95f - 0.35f * speed) * random(0.8f, 1.1f);
@@ -1348,6 +1350,7 @@ void Object::addFlames()
 		if(i % 3 == 0)
 		{
 			p.lifetime = static_cast<ushort>(strength * random(14, 28));
+			p.fadeOutTicks = 0;
 			p.position = corner + spots[i] + Vec2f(0.5f, 0.5f);
 			p.velocity = Vec2f(0.0f, -0.1f);
 			p.color = Vec4f(1.0f, 0.8f, 0.6f, 0.0f);
@@ -1361,6 +1364,7 @@ void Object::addFlames()
 
 	// Sparks that fly off as it burns, cut out of the middle of the flame
 	// picture, as a white disc would not take on the colours of the skin.
+	p.fadeOutTicks = 0;
 	for(size_t i = 0; i < spots.size(); i += 9)
 	{
 		p.lifetime = static_cast<ushort>(random(25, 60));

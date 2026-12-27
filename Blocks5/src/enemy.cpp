@@ -457,10 +457,11 @@ void Enemy::addFlames()
 
 	if(blaze == 0.0f) return;
 
-	// Made like the flames of the fire object (Fire::onUpdate), but they rise
-	// faster. They stand behind the face, or it would hardly be seen, and lick
-	// up round it to a ragged crown. Each takes along most of the devil's pace
-	// at first, so that they stay with it as it runs and stream out behind.
+	// Made like the flames of the fire object (Fire::onUpdate), with tips that
+	// fade out, but they rise faster. They stand behind the face, or it would
+	// hardly be seen, and lick up round it to a ragged crown. Each takes along
+	// most of the devil's pace at first, so that they stay with it as it runs
+	// and stream out behind.
 	const Vec2f middle = drawnAt + Vec2f(8.0f, 8.0f - height);
 	const float strength = 0.4f + 0.6f * blaze;
 	ParticleSystem::Particle p;
@@ -477,7 +478,8 @@ void Enemy::addFlames()
 		p.position = middle + Vec2f(across, random(0.0f, 6.0f));
 		p.velocity = 0.6f * walk + Vec2f(-0.07f * across, random(-0.6f, -0.2f));
 		p.color = Vec4f(1.0f, random(0.85f, 1.0f), random(0.4f, 0.8f), 0.3f);
-		p.deltaColor = Vec4f(-0.05f, -0.7f, -0.6f, 0.9f) / p.lifetime;
+		p.deltaColor = Vec4f(-0.05f, -0.7f, -0.6f, 1.1f) / p.lifetime;
+		p.fadeOutTicks = p.lifetime / 2;
 		p.rotation = random(0.0f, 10.0f);
 		p.deltaRotation = random(-0.05f, 0.05f);
 		p.size = strength * random(0.6f, 0.9f);
@@ -493,11 +495,13 @@ void Enemy::addFlames()
 		p.position = middle + 7.5f * Vec2f(sinf(r), cosf(r));
 		p.velocity = 0.6f * walk + Vec2f(0.0f, random(-0.3f, 0.0f));
 		p.color.a = 0.1f;
-		p.deltaColor = Vec4f(-0.05f, -0.7f, -0.6f, 0.9f) / p.lifetime;
+		p.deltaColor = Vec4f(-0.05f, -0.7f, -0.6f, 1.2f) / p.lifetime;
+		p.fadeOutTicks = p.lifetime / 2;
 		p.size = strength * random(0.3f, 0.45f);
 		p.deltaSize = -0.85f * p.size / p.lifetime;
 		level.getParticleSystem()->addParticle(p);
 	}
+	p.fadeOutTicks = 0;
 
 	// sparks
 	if(randomInt() % 10 == 0)
