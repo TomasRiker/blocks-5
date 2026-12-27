@@ -23,16 +23,26 @@
 # sample rate - at 11025 Hz mono it stops at 48 - hence the search downward
 # instead of a fixed number.
 
-import os, subprocess, sys, glob
+import os, re, subprocess, sys, glob
 
 RATES = [96, 80, 64, 56, 48, 40, 32]
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Blocks5', 'data')
 
+# Adobe Firefly marks a sound it generated with Content Credentials: the .wav's
+# XMP chunk links to them, and Adobe's terms forbid removing them. None of the
+# .wav's metadata reaches the .ogg by itself, so the link goes in as a comment.
+def provenance(wav):
+    with open(wav, 'rb') as f:
+        found = re.search(rb'dcterms:provenance="([^"]+)"', f.read())
+    return ['-metadata', 'provenance=' + found.group(1).decode('ascii')] if found else []
+
 def encode(wav, ogg):
+    credentials = provenance(wav)
     for kbit in RATES:
         p = subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', wav,
                             '-c:a', 'libvorbis', '-b:a', '%dk' % kbit,
-                            '-map_metadata', '-1', '-fflags', '+bitexact', ogg],
+                            '-map_metadata', '-1'] + credentials +
+                           ['-fflags', '+bitexact', ogg],
                            capture_output=True)
         if p.returncode == 0:
             return kbit
