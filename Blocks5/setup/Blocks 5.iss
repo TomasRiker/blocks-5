@@ -55,6 +55,37 @@ Name: "ShowReadme"; Description: "{cm:ShowReadme}"
 Type: files; Name: "{app}\update_checker_disable.bat"
 Type: files; Name: "{app}\update_checker_enable.bat"
 Type: files; Name: "{app}\.update_checker"
+; Its name depends on the version and the language it was installed in.
+Type: files; Name: "{group}\Blocks 5 (HQ2X*.lnk"
+; What only 1.1.1 and 1.1.2 needed. Some of the names are common ones and the
+; folder is the player's choice, so they go only where hq2x.bat says that it
+; holds such a version. That makes hq2x.bat the last.
+Type: files; Name: "{app}\_config_de.xml"; Check: HoldsOldVersion
+Type: files; Name: "{app}\_config_en.xml"; Check: HoldsOldVersion
+Type: files; Name: "{app}\config.xml"; Check: HoldsOldVersion
+Type: files; Name: "{app}\makeconfig.bat"; Check: HoldsOldVersion
+Type: files; Name: "{app}\oalinst.exe"; Check: HoldsOldVersion
+Type: files; Name: "{app}\vcredist_x86.exe"; Check: HoldsOldVersion
+Type: files; Name: "{app}\sdl.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\sdl_image.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\libogg.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\ogg.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\libvorbis.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\libvorbisfile.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\zlib1.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\jpeg.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\libpng12-0.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\libpng15-15.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\avcodec-52.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\avcodec-53.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\avcore-0.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\avformat-52.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\avformat-53.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\avutil-50.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\avutil-51.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\swscale-0.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\swscale-2.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\hq2x.bat"; Check: HoldsOldVersion
 
 [Files]
 Source: "..\stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -82,6 +113,11 @@ Type: files; Name: "{app}\stdout.txt"
 Type: files; Name: "{app}\stderr.txt"
 
 [Code]
+function HoldsOldVersion: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{app}\hq2x.bat'));
+end;
+
 procedure LegalPageOnLinkClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
 var
   ErrorCode: Integer;
