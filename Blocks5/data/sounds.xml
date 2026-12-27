@@ -16,8 +16,12 @@
 
      The obvious route - .wav against .ogg - is no good for it: what the
      encoder itself loses in level depends on the frequency and is of the same
-     order as the smallest factors here. -->
+     order as the smallest factors here.
+
+     burn.ogg is the exception: its factor is chosen, and makes it as loud as
+     teleport_begin.ogg is with its own. -->
 <Sounds>
+	<Sound file="burn.ogg" volume="0.560" />
 	<Sound file="cannon_fire.ogg" volume="0.860" />
 	<Sound file="grass.ogg" volume="0.872" />
 	<Sound file="push.ogg" volume="0.559" />
