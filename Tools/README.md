@@ -133,6 +133,35 @@ outside, to the right and below. Both of `menu.png`'s invisible buttons were
 sized with it, and both were wrong before: the Credits line by eleven per cent
 of the word, the address by four rows of its own glow.
 
+## windows/
+
+The game and its setup on a real Windows. GitHub runs them for every pull
+request that changes something they look at, and by hand under *Actions*,
+*Windows*, *Run workflow* (`.github/workflows/windows.yml`): it builds the game
+and the setup with Visual Studio 2022 and 2026 and tries both on Windows Server
+2022, Windows Server 2025 and Windows 11.
+
+    python installer.py SETUP STAGE MESA             the setup
+    python play.py start  STAGE --mesa MESA          the game as it ships
+    python play.py menu   STAGE --mesa MESA --hooks EXE
+    python play.py levels STAGE --mesa MESA --hooks EXE
+
+`installer.py` installs the game for a new player and over 1.1.2, page by page,
+starts it from the last page and uninstalls it. `play.py start` needs no test
+hooks: the window without a graphics driver, the one after a crash, a first
+start in the fullscreen, F11, F12, Alt+Return and the legal page. `menu` tries
+the update check and file names with umlauts through Windows' dialogs, `levels`
+the recordings of 1.1.2 and every level of the campaign. Each says at its head
+what the arguments are.
+
+A run leaves its pictures, logs and builds at the foot of its page for a week,
+the setup among them (`build-windows-2022`).
+
+They need nothing but Python, and a machine to themselves: they send real keys
+and clicks, delete `Documents\Blocks 5` and uninstall the game. So they refuse
+to start anywhere but on GitHub, unless `B5_THROWAWAY=1` says that the machine
+is one to throw away.
+
 ## What else runs
 
     LinuxBuild/build.sh         compiles and links the native build

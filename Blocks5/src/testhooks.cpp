@@ -447,11 +447,12 @@ namespace
 		// Every draw call render() made, over the frames it made them in: the
 		// number a renderer change is measured by. calls comes from the
 		// wrappers at the foot of this file; in the browser, where the harness
-		// counts on the WebGL context, it is left out rather than reported as
-		// a zero that would read as frames drawing nothing.
+		// counts on the WebGL context, and in a Visual C++ build, whose linker
+		// cannot wrap, it is left out rather than reported as a zero that
+		// would read as frames drawing nothing.
 		out += ",\"draws\":{\"frames\":";
 		appendInt(out, static_cast<int>(engine.renderedFrames));
-#ifndef __EMSCRIPTEN__
+#if !defined(__EMSCRIPTEN__) && !defined(_MSC_VER)
 		out += ",\"calls\":";
 		appendInt(out, static_cast<int>(engine.renderDraws));
 #endif
@@ -1162,7 +1163,7 @@ void checkWatchedRows()
 
 }
 
-#ifndef __EMSCRIPTEN__
+#if !defined(__EMSCRIPTEN__) && !defined(_MSC_VER)
 
 // What feeds drawCalls. The hooks build links with
 // --wrap=glDrawArrays,--wrap=glDrawElements (LinuxBuild/build.sh), which
@@ -1190,6 +1191,6 @@ extern "C"
 	}
 }
 
-#endif // !__EMSCRIPTEN__
+#endif // !__EMSCRIPTEN__ && !_MSC_VER
 
 #endif // BLOCKS5_TEST_HOOKS

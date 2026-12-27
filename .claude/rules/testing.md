@@ -5,9 +5,11 @@ paths:
   - "Blocks5/src/testhooks.*"
   - "WebBuild/test_hooks.cpp"
   - "Tools/testlevels/**"
+  - "Tools/windows/**"
+  - ".github/workflows/windows.yml"
 ---
 
-# Driving the game: natively, in a browser and on a phone
+# Driving the game: natively, in a browser, on a phone and on a real Windows
 
 ## Natively
 
@@ -691,3 +693,27 @@ whether a key reached the named actions cannot be inferred from anything else. I
 on-screen pad can drive the game with an ordinary DOM `keydown`/`keyup` on the document — a synthetic
 `ArrowLeft` with `isTrusted === false` shows up as `["$A_LEFT"]` and clears on `keyup`, where
 `Engine::setKeyData` would not have worked at all (ROADMAP item 19).
+
+## On a real Windows
+
+`.github/workflows/windows.yml` builds with Visual C++ and runs `Tools/windows/` on GitHub's machines, for
+every pull request that touches the game (`Tools/README.md`). It is the only place where the exe that ships,
+its setup and an update over 1.1.2 run on Windows, and where a compile error that only Visual C++ reports
+shows up before the author builds.
+
+**What it cannot say.** The machines are virtual: no graphics card, so the picture is Mesa's `llvmpipe` from an
+`opengl32.dll` beside the exe, and no sound device, so the game runs without sound and a video's is silent.
+Nothing there is about a graphics driver, about speed or about sound. Without that DLL, Windows offers
+OpenGL 1.1, which is the test of the window that asks for a driver.
+
+**The hooks come in through the compiler's own variable**, `CL=/DBLOCKS5_TEST_HOOKS`, so the project files know
+nothing of them and every source gets the define. Visual C++ has no `--wrap`, so the dump has no `draws.calls`
+there. The exe with hooks is copied into the game's folder, since Windows looks for the DLLs beside it.
+
+**A window that is not in front gets no key.** Windows 11 greets a new account with a page over the whole
+screen, opens the start menu some seconds later and `wsl.exe` in a window a minute or two after that, so
+`desktop.py` keeps all three away and brings the game to the front before every key and click. It does so while
+it waits for the hooks as well: the game stands still behind another window and answers nothing there.
+
+The UTF-8 code page is a manifest that `play.py` writes into a copy of the exe (`activeCodePage`): the box in
+Windows' region settings does the same for every program, but only after a restart.

@@ -91,6 +91,8 @@ clone-and-install line puts it when run in `/home/user`.
 Three ways to *run* it: `LinuxBuild/test/smoke.sh` natively, `WebBuild/test/smoke.js` in a desktop
 browser, `WebBuild/test/mobile.js` in an emulated phone. `checks.md` says what `verify.py` looks for,
 `testing.md` how the harnesses drive the game and where they lie, `perf.md` what a frame timing means.
+A pull request that touches the game is also built with Visual C++ on GitHub, and the exe, its setup and an
+update over 1.1.2 are tried on a real Windows there (`.github/workflows/windows.yml`, `Tools/windows/`).
 
 **A change whose whole question is what it looks like goes to the author to try, unbuilt.** Tuning a
 glow, colour, width or timing: the build takes minutes, the screenshot oracle longer, and neither can
@@ -115,7 +117,7 @@ preloaded file is sliced in the wrong place — which reads as a corrupt `data.z
 The Linux build is the fastest way to *run* a change, and unlike the browser it is a real GCC compile of
 every source, `videorecorder.cpp` included. It cannot check anything Windows-only — the SEH crash
 handler, the Win32 window procedure, `audiocapture.cpp`'s WASAPI half — and those are what
-`Tools/syntax.sh` is for.
+`Tools/syntax.sh` and the run on GitHub are for.
 
 ## Architecture
 
@@ -281,7 +283,7 @@ and do not repeat it.
 | `build-windows.md` | `Build.bat`, the `.sln`/`.vcxproj`, `setup/`, `resources.rc`, `main.cpp`, `libs/`, `legal-*.html`, `PWEncrypt`, `ShowUserDir` | the toolset, SDL from source, the by-hand build, the version in four places, OpenAL Soft, deployment, every vendored patch |
 | `packing.md` | `pack.sh`, `zip_*.bat`, `levels/`, `data/*.xml`, `languages.txt`, `campaign.cpp` | `data.zip`, the skins and `blocks.zip` as build products, and the comment stripping |
 | `checks.md` | `verify.py`, `selftest.py`, `syntax.sh`, `compile_db.sh`, `make_ico.py`, `Tools/README.md` | what `verify.py` looks for and why, `selftest.py`, `syntax.sh` |
-| `testing.md` | `LinuxBuild/test/`, `WebBuild/test/`, the test hooks, `Tools/testlevels/` | driving the game natively, in a browser and on a phone, and every trap in the harnesses |
+| `testing.md` | `LinuxBuild/test/`, `WebBuild/test/`, the test hooks, `Tools/testlevels/`, `Tools/windows/` | driving the game natively, in a browser, on a phone and on a real Windows, and every trap in the harnesses |
 | `perf.md` | `framestats.*`, `perf.js`, `pre.js` | what each frame timing means per platform, the overlay's counts, the query knobs |
 | `rendering.md` | `renderer`, `renderstate`, `screenregion`, `level`, `texture`, `textureatlas`, `tileset`, `sprite`, `engine`, `particlesystem`, `lava`, `lightning`, `distortion`, the crossfades | the renderer, its scopes and its bracket, what it bakes and why it is byte-exact, the files that own raw GL, browser colour, render layers, the FBO bind rule, the atlas and the three wrap modes |
 | `upscalers.md` | `u_*`, `upscaler.*`, `cf_rewind.*`, `options.*`, `options.xml` | the four filters, the CRT offer and sliders, the rewind transition |
