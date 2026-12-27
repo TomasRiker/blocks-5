@@ -1268,9 +1268,10 @@ void Object::addFlames()
 	}
 
 	// The ash it leaves behind, which the flames hide until they die down.
-	// Every other flake settles at the bottom of the object and lies there for
-	// a while: the damping stops it after velocity / (1 - damping) pixels. The
-	// rest lingers where it is until the heat has picked it up, and drifts away.
+	// Every other flake settles somewhere on the ground the object stood on, an
+	// ellipse as it is seen at an angle, and lies there for a while: the damping
+	// stops it after velocity / (1 - damping) pixels. The rest lingers where it
+	// is until the heat has picked it up, and drifts away.
 	for(size_t i = 0; i < spots.size(); i += 4)
 	{
 		const bool settles = i % 8 == 0;
@@ -1280,7 +1281,14 @@ void Object::addFlames()
 		p.positionOnTexture = Vec2b(32, 32);
 		p.sizeOnTexture = Vec2b(16, 16);
 		p.position = corner + spots[i] + Vec2f(0.5f, 0.5f);
-		if(settles) p.velocity = (1.0f - p.damping) * Vec2f(random(-9.0f, 9.0f), bottom + random(-1.5f, 0.5f) - spots[i].y);
+		if(settles)
+		{
+			// The root spreads them evenly over the ellipse.
+			const float r = random(0.0f, 6.283f);
+			const float reach = sqrtf(random(0.0f, 1.0f));
+			const Vec2f ground(middle + 12.0f * reach * sinf(r), bottom - 4.5f + 7.0f * reach * cosf(r));
+			p.velocity = (1.0f - p.damping) * (ground - static_cast<Vec2f>(spots[i]));
+		}
 		else p.velocity = Vec2f(random(-0.2f, 0.2f), 0.0f);
 		const float grey = random(0.2f, 0.55f);
 		p.color = Vec4f(grey, 0.95f * grey, 0.9f * grey, 2.0f);
