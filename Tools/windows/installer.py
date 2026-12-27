@@ -225,7 +225,8 @@ def sharedFolder():
     folder = tempfile.mkdtemp()
     for name in others:
         with open(os.path.join(folder, name), 'w') as f: f.write('something else')
-    run(SETUP, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/DIR=' + folder, '/TASKS=')
+    # The second time over a game that is no older.
+    for _ in range(2): run(SETUP, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/DIR=' + folder, '/TASKS=')
     found = matchesStage(folder)
     d.check(found == others, 'the other files are still there', found)
     uninstall(others)

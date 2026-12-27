@@ -98,9 +98,10 @@ the check is now off to a player who had it on. The two `.bat` files that wrote 
 
 **An update removes what only 1.1.1 and 1.1.2 needed** (`[InstallDelete]`), since Inno Setup leaves a file that
 the new version no longer has. Some of those names are common ones, `config.xml` and `zlib1.dll` among them, and
-the folder is the player's choice, so they go only where `hq2x.bat` says that such a version lies there. A file
-dropped from `stage.bat` after a release belongs in that list. `[UninstallDelete]` takes away the `stdout.txt`
-SDL writes beside the game and leaves where it is not empty, and the `stderr.txt` a crash leaves.
+the folder is the player's choice, so they go only where the `blocks5.exe` that Setup is about to replace is
+older than 1.2.0 (`HoldsOldVersion`). A file dropped from `stage.bat` after a release belongs in that list, with a
+check for the release that dropped it. `[UninstallDelete]` takes away the `stdout.txt` SDL writes beside the game
+and leaves where it is not empty, and the `stderr.txt` a crash leaves.
 
 **The legal notice and privacy policy are `Blocks5/legal-de.html` and `legal-en.html`**, shipped beside the
 game (`stage.bat`) and beside the browser build (`WebBuild/build.sh`), which is served at
