@@ -705,7 +705,8 @@ void Lava::addDrop(float strength)
 }
 
 // Two flames like those of the fire (Fire::onUpdate), which fade in while they
-// shrink, but in the colours of the lava and leaning with its flow
+// shrink and out again halfway, but in the colours of the lava and leaning
+// with its flow
 void Lava::addFlames(float strength)
 {
 	const Vec2f flow = getFlow((activitySpot - static_cast<Vec2f>(position * 16)) / 16.0f);
@@ -727,7 +728,8 @@ void Lava::addFlames(float strength)
 		p.color = hotColor + (bodyColor - hotColor) * cooler;
 		p.deltaColor = (0.75f * bodyColor - p.color) * 1.3f / p.lifetime;
 		p.color.a = 0.05f;
-		p.deltaColor.a = 1.1f / p.lifetime;
+		p.deltaColor.a = 1.4f / p.lifetime;
+		p.fadeOutTicks = p.lifetime / 2;
 		p.size = (0.3f + 0.7f * strength) * random(0.5f, 0.8f);
 		p.deltaSize = -0.85f * p.size / p.lifetime;
 		level.getParticleSystem()->addParticle(p);
@@ -735,6 +737,7 @@ void Lava::addFlames(float strength)
 		// the white heat at the bottom, which is also what the night vision sees
 		if(i) continue;
 		p.lifetime = static_cast<ushort>(0.6f * p.lifetime);
+		p.fadeOutTicks = 0;
 		p.color = Vec4f(hotColor.r, hotColor.g, hotColor.b, 0.0f);
 		p.deltaColor = Vec4f(0.0f, 0.0f, 0.0f, 0.25f * strength / p.lifetime);
 		p.deltaSize = -0.95f * p.size / p.lifetime;

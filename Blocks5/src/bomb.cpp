@@ -270,12 +270,14 @@ void Bomb::onUpdate()
 					p.position = center;
 					p.velocity = reach * tongues[i % NUM_TONGUES] + random(0.0f, 2.2f - 1.2f * reach) * Vec2f(sinf(r), cosf(r));
 
-					// It cools from yellow through orange and red to black: the
-					// blue goes first, then the green, the red last. What starts
-					// above 1 stays at its brightest for a while.
+					// It cools from yellow through orange: the blue goes first,
+					// then the green. What starts above 1 stays at its brightest
+					// for a while. In the soot all three run out together, just as
+					// the alpha does, so that it ends as brown smoke: with the red
+					// last, many layers of it add up to a solid dark red cloud.
 					const float heat = random(1.2f, 1.9f);
-					p.color = Vec4f(heat, heat * random(0.7f, 0.9f), 0.8f, flame ? random(0.25f, 0.45f) : random(0.12f, 0.28f));
-					p.deltaColor = Vec4f(-1.4f * heat, -1.8f * p.color.g, -2.0f, -p.color.a) / p.lifetime;
+					p.color = Vec4f(heat, heat * random(0.7f, 0.9f), 0.8f, flame ? random(0.15f, 0.27f) : random(0.09f, 0.21f));
+					p.deltaColor = (flame ? Vec4f(-1.4f * heat, -1.6f * p.color.g, -2.0f, -p.color.a) : Vec4f(0.05f, 0.05f, 0.05f, 0.0f) - p.color) / p.lifetime;
 					p.rotation = random(0.0f, 10.0f);
 					p.deltaRotation = random(-0.05f, 0.05f);
 					p.size = random(0.8f, 1.3f) - 0.4f * reach;
@@ -297,7 +299,7 @@ void Bomb::onUpdate()
 					p.position = center;
 					const float r = random(0.0f, 6.283f);
 					p.velocity = random(0.0f, 8.0f) * Vec2f(sinf(r), cosf(r));
-					p.color = Vec4f(1.0f, random(0.45f, 0.7f), random(0.15f, 0.4f), random(0.2f, 0.35f));
+					p.color = Vec4f(1.0f, random(0.45f, 0.7f), random(0.15f, 0.4f), random(0.14f, 0.25f));
 					p.deltaColor = Vec4f(0.0f, -0.8f * p.color.g, -p.color.b, -p.color.a) / p.lifetime;
 					p.rotation = random(0.0f, 10.0f);
 					p.deltaRotation = random(-0.05f, 0.05f);
