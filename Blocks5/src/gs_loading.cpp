@@ -619,6 +619,7 @@ void GS_Loading::loadSounds()
 	sndMgr.request("block.ogg");
 	sndMgr.request("bomb.ogg");
 	sndMgr.request("bomb_plant.ogg");
+	sndMgr.request("burn.ogg");
 	sndMgr.request("cannon_fire.ogg");
 	sndMgr.request("cannon_turn.ogg");
 	sndMgr.request("character1.ogg");

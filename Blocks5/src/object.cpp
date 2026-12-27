@@ -1181,10 +1181,9 @@ void Object::goUpInFlames()
 	burnsOnArrival = false;
 	fadeFrom = max(deathCountDown, 0.1f);
 
-	// the sound of both, the flames and the steam
-	Engine::inst().playSound("vaporize.ogg", false, 0.15f);
-
-	if(flags & OF_KILL_FIRE) addSteam();
+	const bool steams = (flags & OF_KILL_FIRE) != 0;
+	Engine::inst().playSound(steams ? "vaporize.ogg" : "burn.ogg", false, 0.15f);
+	if(steams) addSteam();
 	else addFlames();
 }
 
