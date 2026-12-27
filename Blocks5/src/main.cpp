@@ -187,8 +187,9 @@ int runTheGame(int argc,
 				p_file->p_path; p_file++)
 			{
 				if(!p_file->copyOnFirstStart) continue;
-				success &= fs.copyFile(fs.getGameDirectory() + p_file->p_path,
-									   homeDirectory + p_file->p_path);
+				// Not into success: a game folder that lacks one plays all the same.
+				fs.copyFile(fs.getGameDirectory() + p_file->p_path,
+							homeDirectory + p_file->p_path);
 			}
 
 			if(success)

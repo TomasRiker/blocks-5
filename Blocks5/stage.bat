@@ -25,12 +25,14 @@ COPY levels\example02.xml stage\levels
 COPY levels\readme.txt stage\levels
 MKDIR stage\levels\campaigns
 COPY levels\campaigns\blocks.zip stage\levels\campaigns
+COPY levels\campaigns\readme.txt stage\levels\campaigns
 MKDIR stage\levels\skins
 COPY levels\skins\blocks_01.zip stage\levels\skins
 COPY levels\skins\blocks_02.zip stage\levels\skins
 COPY levels\skins\blocks_03.zip stage\levels\skins
 COPY levels\skins\blocks_04.zip stage\levels\skins
 COPY levels\skins\space.zip stage\levels\skins
+COPY levels\skins\readme.txt stage\levels\skins
 MKDIR stage\screenshots
 COPY screenshots\readme.txt stage\screenshots
 MKDIR stage\videos
