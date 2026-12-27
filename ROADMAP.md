@@ -2174,8 +2174,8 @@ outermost row and column of every sheet were faded, because they blended into th
 empty margin. They have been crisp since `a37ff2e`, before the atlas existed.
 
 
-61. Switch the update check in the options  - **DONE**, untried on Windows
---------------------------------------------------------------------------
+61. Switch the update check in the options  - **DONE**
+------------------------------------------------------
 The check is off unless switched on, and the switch is `<CheckForUpdates>` in
 `config.xml`: a box in the options dialog, *Check for updates at every start*.
 The check runs in the background - a thread under Windows, `curl` or `wget` as
@@ -2207,38 +2207,16 @@ after the CRT offer, that it is off and where to turn it on.
 `LinuxBuild/test/update.sh` drives every state against a server of
 its own.
 
-**Still open: a try on Windows.** None of the Windows half has run: the
-container it was written in has no Inno Setup, and `Tools/syntax.sh` only
-compiles the game. One sitting covers it, best on a machine with 1.1.x
-installed and played, so that the update in place is tried as well:
-
-1. **The setup compiles**, asks nothing about updates, and shows *Legal notice
-   and privacy policy* (*Impressum und Datenschutz*) at the bottom left of its
-   pages, readable in the light and the dark look, which opens the page in that
-   language.
-2. **Installed over 1.1.x**: `update_checker_enable.bat`,
-   `update_checker_disable.bat` and `.update_checker` are gone from the
-   installation folder.
-3. **A 1.1.x player** has a `.update_checker` of their own in
-   `Documents\Blocks 5`. After the first start of 1.2.0 it and the two `.bat`
-   copies beside it are gone, whatever it said, the version button says *Check
-   update* and the options box is clear. Where it said `1`, a message at the top
-   of the menu says once, after the CRT offer, that the check is off.
-4. **The legal page** opens from the line at the bottom right of the main menu
-   and from *Privacy* in the options, also out of the fullscreen.
-5. **The check itself**, WinINet on a thread of its own: started in the
-   installation folder as `blocks5.exe -updatecheckversion 1.0.0`, the game has
-   the button flash *UPDATE!* with the website's version in its tooltip, and a
-   click opens the download page through `Blocks 5 Website.url`. Where a check
-   fails, `log.txt` says why: WinINet's error code, or the HTTP status the
-   server answered with - anything but 200 is no answer.
-6. **Uninstalling** takes `stdout.txt` and `stderr.txt` along
-   (`[UninstallDelete]`), so the installation folder does not stay behind for
-   them.
+**On Windows** `Tools/windows/` goes through it on GitHub's machines
+(`testing.md`): the setup in both languages, light and dark, for a new player
+and over a played 1.1.2, what the update leaves of the old switches and tells
+that player, the legal page from the setup, the menu, out of the fullscreen too,
+and the options, the check against a server of its own and once against the
+website, the download page, and the uninstall.
 
 
-62. File names under Windows' UTF-8 code page  - **DONE**, untried on Windows
------------------------------------------------------------------------------
+62. File names under Windows' UTF-8 code page  - **DONE**
+---------------------------------------------------------
 Windows' region settings offer UTF-8 as the code page (*Beta: Use Unicode UTF-8
 for worldwide language support*), and the ANSI calls this MultiByte build makes
 then take every name as UTF-8, where the game's are Latin-1: a level saved as
@@ -2250,26 +2228,12 @@ over, and the Manager's file dialogs convert what goes in and what comes out
 (`filesystem.md`). `LinuxBuild/test/dialogs.sh` tries the conversion natively,
 where `B5_UTF8_NAMES` switches it on in a hooks build.
 
-**Still open: a try on Windows.** Under Windows it has only been compiled, with
-mingw. One sitting covers it, with the box ticked under Region, Administrative,
-*Change system locale ...*, Windows restarted, and best under a user name with
-an umlaut, so that the Documents folder has one too:
-
-1. **The game starts and keeps its settings**: `config.xml`, `log.txt` and the
-   progress are where they were, in `Documents\Blocks 5`, and no second folder
-   appears beside it under another spelling of the name.
-2. **A level saved as *Bär*** in the level editor shows as `Bär.xml` in
-   Explorer, is listed as *Bär* in the game and loads, and one saved as *Bör*
-   is a file of its own. The same for a campaign.
-3. **A level named by Explorer** - copied into `Documents\Blocks 5\levels` as
-   `Grün.xml` - is listed as *Grün* and loads.
-4. **The Manager's dialogs**: a level imported from a folder with an umlaut in
-   its path comes in, as `Gr_n.xml`, its stem reduced as for every import; the
-   export's dialog offers *Bär.xml* under that name, and the level arrives
-   where it was saved, in a folder with an umlaut too.
-5. **With the box cleared again**, after a restart, everything saved meanwhile
-   is still listed and loads under its own name: Windows keeps names as UTF-16
-   whatever the code page.
+**On Windows** `Tools/windows/play.py` goes through it on GitHub's machines
+(`testing.md`), under their own code page and under UTF-8: a Documents folder
+with an umlaut and a level *Bär* in it, listed, exported and imported through
+Windows' dialogs from and into a folder with one, and loaded and saved in the
+level editor. UTF-8 comes from a manifest there and not from the box, which
+takes a restart.
 
 
 63. A sound for game over  - **DONE**

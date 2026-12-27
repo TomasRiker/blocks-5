@@ -184,8 +184,12 @@ namespace
 			// but the version asking: no cookie goes along, nothing stays in
 			// the user's cache or is answered from a cache on the way, and no
 			// dialog comes up, which a thread of its own must never show.
-			const DWORD flags = INTERNET_FLAG_RELOAD | INTERNET_FLAG_SECURE | INTERNET_FLAG_NO_COOKIES |
-								INTERNET_FLAG_NO_CACHE_WRITE | INTERNET_FLAG_PRAGMA_NOCACHE | INTERNET_FLAG_NO_UI;
+			DWORD flags = INTERNET_FLAG_RELOAD | INTERNET_FLAG_SECURE | INTERNET_FLAG_NO_COOKIES |
+						  INTERNET_FLAG_NO_CACHE_WRITE | INTERNET_FLAG_PRAGMA_NOCACHE | INTERNET_FLAG_NO_UI;
+#ifdef BLOCKS5_TEST_HOOKS
+			// The harness's own server speaks no TLS.
+			if(!url.compare(0, 5, "http:")) flags &= ~INTERNET_FLAG_SECURE;
+#endif
 			HINTERNET request = InternetOpenUrlA(inet, url.c_str(), 0, 0, flags, 0);
 			if(!request) error = GetLastError();
 			else

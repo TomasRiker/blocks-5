@@ -1,0 +1,253 @@
+"""installer.py - the setup on a real Windows: a new player goes through its
+pages in English and a player of 1.1.2 in German and in the dark look, each
+starts the game from the last page, and uninstalling leaves nothing but their
+saved games.
+
+    python installer.py SETUP STAGE MESA
+
+SETUP is the setup built from Blocks5/setup, STAGE the folder it was made of
+(Blocks5/stage) and MESA a folder with an opengl32.dll that draws in software,
+which the started games get beside them. 1.1.2's setup comes from the author's
+website, whose bytes are known.
+"""
+
+import hashlib
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+import winreg
+
+import desktop as d
+
+SETUP, STAGE, MESA = (os.path.abspath(p) for p in sys.argv[1:4])
+OLD_SETUP = 'https://www.david-scherfgen.de/downloads/blocks-5-1.1.2-setup.exe'
+OLD_SHA256 = '01b1f8f93bcff5afd52e324b2d8e9abab47270aae27751a356acb72e439c959e'
+KEY = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\Blocks 5_is1'
+
+
+def installations():
+    """What Windows lists as installed: where from, the folder, the version."""
+    found = []
+    for name, root, view in (('user', winreg.HKEY_CURRENT_USER, 0),
+                             ('computer', winreg.HKEY_LOCAL_MACHINE, winreg.KEY_WOW64_32KEY),
+                             ('computer, 64 bit', winreg.HKEY_LOCAL_MACHINE, winreg.KEY_WOW64_64KEY)):
+        try:
+            with winreg.OpenKey(root, KEY, 0, winreg.KEY_READ | view) as key:
+                values = dict(winreg.EnumValue(key, i)[:2] for i in range(winreg.QueryInfoKey(key)[1]))
+        except OSError:
+            continue
+        found.append({'for': name, 'folder': values.get('InstallLocation', '').rstrip('\\'),
+                      'version': values.get('DisplayVersion', ''), 'uninstall': values.get('UninstallString', '').strip('"')})
+    return found
+
+
+def files(folder):
+    return sorted(os.path.relpath(os.path.join(root, name), folder)
+                  for root, _, names in os.walk(folder) for name in names)
+
+
+def run(program, *arguments, seconds=300):
+    log = os.path.join(d.OUT, '%s-%d.log' % (os.path.splitext(os.path.basename(program))[0], time.time()))
+    code = subprocess.run([program] + list(arguments) + ['/LOG=' + log], timeout=seconds).returncode
+    d.check(code == 0, '%s ends well' % os.path.basename(program), 'exit code %d, see %s' % (code, os.path.basename(log)))
+
+
+def shortcuts():
+    menus = [os.path.expandvars(p + r'\Microsoft\Windows\Start Menu\Programs\Blocks 5') for p in ('%APPDATA%', '%PROGRAMDATA%')]
+    return [os.path.join(m, f) for m in menus if os.path.isdir(m) for f in os.listdir(m)]
+
+
+def matchesStage(folder):
+    """Every file of the stage, byte for byte. The answer is what else lies there."""
+    def read(*path):
+        with open(os.path.join(*path), 'rb') as f: return f.read()
+    wrong = [f for f in files(STAGE) if not os.path.isfile(os.path.join(folder, f)) or read(folder, f) != read(STAGE, f)]
+    d.check(not wrong, 'all %d files are installed' % len(files(STAGE)), wrong)
+    own = {f.lower() for f in files(STAGE)}
+    return [f for f in files(folder) if f.lower() not in own and not f.lower().startswith('uninst')]
+
+
+def uninstall():
+    for i in installations():
+        d.software(i['folder'], None)
+        run(i['uninstall'], '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
+        # The uninstaller goes on from a copy of itself.
+        d.check(d.waitFor(lambda: not os.path.exists(i['folder']), 30), 'the installation folder is gone',
+                files(i['folder']) if os.path.isdir(i['folder']) else '')
+    d.check(not installations(), 'nothing is listed as installed', installations())
+    d.check(d.waitFor(lambda: not shortcuts(), 5), 'the start menu holds nothing of it', shortcuts())
+    d.check(d.inHome('.initialized') == d.VERSION, 'the saved games stay')
+
+
+# What the setup says, as far as it takes to find its way and to tell the
+# languages apart.
+SAYS = {
+    'english': {
+        'me': 'Install for me only (recommended)', 'next': ('Next', 'Install'), 'finish': 'Finish',
+        'link': 'Legal notice and privacy policy', 'legal': 'Blocks 5: Legal Notice and Privacy Policy',
+        'pages': ['Select Destination Location', 'Select Start Menu Folder', 'Select Additional Tasks',
+                  'Ready to Install', 'Completing the Blocks 5 Setup Wizard']},
+    'german': {
+        'me': 'Installation nur f\xfcr Sie (empfohlen)', 'next': ('Weiter', 'Installieren'), 'finish': 'Fertigstellen',
+        'link': 'Impressum und Datenschutz', 'legal': 'Blocks 5: Impressum und Datenschutz',
+        'pages': ['Ziel-Ordner w\xe4hlen', 'Startmen\xfc-Ordner ausw\xe4hlen', 'Zus\xe4tzliche Aufgaben ausw\xe4hlen',
+                  'Bereit zur Installation', 'Beenden des Blocks 5 Setup-Assistenten']}}
+
+
+def wizard(language, dark=False, update=False):
+    """Through the setup the way a player goes, with a picture of every page,
+    up to the last one, which starts the game. An update asks neither for the
+    folder nor for the start menu's."""
+    says = SAYS[language]
+    pages = says['pages'][2 if update else 0:]
+    d.setting(winreg.HKEY_CURRENT_USER, r'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize',
+              'AppsUseLightTheme', 0 if dark else 1)
+    process = subprocess.Popen([SETUP, '/LANG=' + language, '/LOG=' + os.path.join(d.OUT, 'wizard-%s.log' % language)])
+    seen, last = [], []
+
+    def nextPage():
+        """The setup's window and the button to press, once there is a page
+        that was not there before."""
+        for window in d.windows():
+            if window.kind not in ('TWizardForm', '#32770'): continue
+            texts = [c.text.strip() for c in window.children() if c.visible]
+            if texts == last: continue
+            for caption in says['next'] + (says['me'], says['finish']):
+                button = window.child(caption)
+                if button: return window, button, texts
+        return None
+
+    while True:
+        page = d.waitFor(nextPage, 60)
+        if not page: break
+        window, button, _ = page
+        window.activate()
+        time.sleep(0.7)
+        last = [c.text.strip() for c in window.children() if c.visible]
+        caption = button.text.replace('&', '')
+        d.shoot('wizard-%s-%d' % (language, len(seen) + 1), window)
+        if caption == says['me']:
+            print('    the setup asks for whom to install')
+        else:
+            seen += [t.rstrip('.') for t in last if t.rstrip('.') in says['pages']] or [repr(last[:4])]
+            link = [c for c in window.children() if c.visible and says['link'] in c.text]
+            if d.check(link, '"%s" has the link to the legal page' % seen[-1], last) and len(seen) == 1:
+                link[0].click()
+                d.browser(says['legal'])
+        if caption == says['finish']:
+            for i in installations(): d.software(i['folder'], MESA)
+        button.click()
+        if caption == says['finish']: break
+    d.check(seen == pages, 'the setup shows its pages in %s' % language, seen)
+    try:
+        d.check(process.wait(30) == 0, 'the setup ends well', process.returncode)
+    except subprocess.TimeoutExpired:
+        d.note('the setup goes on')
+
+
+def started(name, changelog):
+    """The game that the setup's last page started, and the readme."""
+    if changelog:
+        box = d.waitWindow(30, title='Read changelog?')
+        if d.check(box, 'the game offers the changelog'):
+            d.shoot(name + '-changelog')
+            box.child('No').click()
+    game = d.waitWindow(60, kind='SDL_app')
+    if not d.check(game, 'the game starts'):
+        d.shoot(name + '-missing')
+        print(d.log())
+        for w in d.windows(): print('    window %r' % w, [c.text for c in w.children()][:4])
+        return
+    process = d.Process(game.process)
+
+    def loaded():
+        # It stands still behind another window, and the readme is one.
+        game.activate()
+        return 'Loading sounds' in d.log() or not game.exists
+
+    d.waitFor(loaded, 60)
+    time.sleep(5)
+    d.shoot(name)
+    if not d.check('Loading sounds' in d.log() and game.exists, 'it loads'):
+        print(d.log())
+        game.close()
+        process.ends()
+        return
+    # It hangs a row over the bottom while another program is in front.
+    game.activate()
+    d.check(d.waitFor(lambda: game.rect == (0, 0) + d.screenSize(), 5), 'it fills the screen', game.rect)
+    d.check(not d.complaints(), 'its log has nothing to complain about', d.complaints())
+    game.close()
+    code = process.ends()
+    d.check(code == 0, 'it closes', code)
+    readmes = d.waitFor(lambda: [w for w in d.windows() if w.title.startswith('readme')], 20) or []
+    d.check(readmes, 'the readme is open')
+    for w in readmes: w.close()
+
+
+def shortcutNames(): return sorted(os.path.basename(s)[:-4] for s in shortcuts())
+
+
+SHORTCUTS = ['Blocks 5', 'Blocks 5 (windowed mode)', 'Show readme file', 'Show user directory (screenshots, videos, levels)',
+             'Uninstall Blocks 5', 'Visit Blocks 5 Website', 'Visit Scherfgen-Software Website']
+
+
+def newPlayer():
+    d.section('A new player')
+    d.home()
+    wizard('english')
+    started('new-player', False)
+    found = installations()
+    if not d.check([(i['for'], i['version']) for i in found] == [('user', d.VERSION)], 'it is installed for this user', found): return
+    besides = matchesStage(found[0]['folder'])
+    d.check(set(besides) <= set(d.SOFTWARE) | {'stdout.txt'}, 'and nothing else is', besides)
+    d.check(shortcutNames() == SHORTCUTS, 'the start menu has it', shortcutNames())
+    # What SDL leaves there now and then, and a crash.
+    for name in ('stdout.txt', 'stderr.txt'):
+        with open(os.path.join(found[0]['folder'], name), 'w') as f: f.write('something')
+    uninstall()
+
+
+def oldPlayer():
+    d.section('A player of 1.1.2')
+    with urllib.request.urlopen(OLD_SETUP) as answer: data = answer.read()
+    if not d.check(hashlib.sha256(data).hexdigest() == OLD_SHA256, 'its setup is the one that was released'): return
+    old = os.path.join(d.OUT, 'old-setup.exe')
+    with open(old, 'wb') as f: f.write(data)
+    # Both setups in one language, which each names its shortcuts in.
+    run(old, '/LANG=german', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
+    os.remove(old)
+    d.home()
+    before = installations()
+    print('    ', shortcutNames())
+    folder = before[0]['folder']
+    d.software(folder, MESA)
+    # Without a sound device 1.1.2 ends at once, but not before it has laid
+    # out the user directory.
+    subprocess.run([os.path.join(folder, 'blocks5.exe'), '-windowed'], cwd=folder, timeout=60)
+    d.check(d.inHome('.initialized') == '1.1.2', '1.1.2 has laid out the user directory', files(d.HOME))
+    print('    .update_checker says %r' % d.inHome('.update_checker'))
+
+    wizard('german', dark=True, update=True)
+    started('old-player', True)
+    now = installations()
+    d.check([(i['for'], i['folder'], i['version']) for i in now] == [(before[0]['for'], folder, d.VERSION)],
+            'it is installed where 1.1.2 was, and only there', now)
+    besides = matchesStage(folder)
+    print('    1.1.2 leaves:', besides, shortcutNames())
+    left = [f for f in besides if 'update_checker' in f]
+    d.check(not left, 'the old switches of the update check are gone', left)
+    print('    the user directory has:', files(d.HOME))
+    d.check(d.inHome('.initialized') == d.VERSION, 'the user directory is updated')
+    left = [f for f in files(d.HOME) if 'update_checker_' in f or f.endswith('blocks.zip')]
+    d.check(not left, 'the switches and the copies of shipped files are gone from there too', left)
+    uninstall()
+
+
+if __name__ == '__main__':
+    d.prepare()
+    newPlayer()
+    oldPlayer()
+    d.finish()

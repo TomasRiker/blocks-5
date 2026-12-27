@@ -1,0 +1,111 @@
+# Builds the game with Visual C++, makes the setup, and tries both on machines
+# with a real Windows (Tools/README.md). They are virtual and have neither a
+# graphics card nor a sound device, so the picture comes from Mesa's software
+# OpenGL, and nothing here says how fast the game is or how it gets along with
+# a graphics driver.
+name: Windows
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/windows.yml
+      - Build.bat
+      - Blocks5.sln
+      - Blocks5/**
+      - PWEncrypt/**
+      - ShowUserDir/**
+      - LinuxBuild/test/logic/**
+      - Tools/windows/**
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Visual Studio 2022 and 2026, toolsets v143 and v145
+        os: [windows-2022, windows-2025]
+    name: build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      # The tree says itself which files are CRLF.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - name: Build what ships
+        shell: cmd
+        run: Build.bat /rebuild /stage
+      - name: Compile the setup
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "Blocks5\setup\Blocks 5.iss"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item Blocks5\setup\Output\*-setup.exe, Release\blocks5.pdb out
+          Copy-Item -Recurse Blocks5\stage out\stage
+      # The compiler takes further options from the variable CL.
+      - name: Build with the test hooks
+        shell: cmd
+        env:
+          CL: /DBLOCKS5_TEST_HOOKS
+        run: |
+          call Build.bat /rebuild /nodata || exit /b 1
+          copy Release\blocks5.exe out\hooks.exe
+      - name: Debug build with the test hooks
+        shell: cmd
+        env:
+          CL: /DBLOCKS5_TEST_HOOKS
+        run: |
+          call Build.bat Debug /rebuild /nodata || exit /b 1
+          copy Debug\blocks5.exe out\debug.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build-${{ matrix.os }}
+          path: out
+          retention-days: 7
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025, windows-11-arm]
+        part: [setup, start, menu, levels]
+        hooks: [hooks]
+        include:
+          - {os: windows-2025, part: levels, hooks: debug}
+    name: ${{ matrix.part }}${{ matrix.hooks == 'debug' && ', Debug' || '' }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      B5_OUT: ${{ github.workspace }}\out
+      PYTHONUTF8: 1
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: build-${{ matrix.os == 'windows-2022' && 'windows-2022' || 'windows-2025' }}
+          path: build
+      - name: Get Mesa's software OpenGL
+        shell: pwsh
+        run: |
+          curl.exe -sSfL --retry 3 -o mesa.7z https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z
+          if ((Get-FileHash mesa.7z).Hash -ne '13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c') { throw 'This is not the Mesa it should be.' }
+          7z e mesa.7z -omesa x86\opengl32.dll x86\libgallium_wgl.dll
+      - name: Try the setup
+        if: matrix.part == 'setup'
+        shell: pwsh
+        run: python Tools\windows\installer.py (Get-Item build\*-setup.exe).FullName build\stage mesa
+      - name: Try the game
+        if: matrix.part != 'setup'
+        shell: pwsh
+        run: python Tools\windows\play.py ${{ matrix.part }} build\stage --mesa mesa --hooks build\${{ matrix.hooks }}.exe
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.part }}-${{ matrix.hooks }}-${{ matrix.os }}
+          path: out
+          retention-days: 7
