@@ -217,6 +217,10 @@ bytes already there, and a run in a fresh clone, whose checkout leaves the
 files' times in no useful order, changes nothing git can see. Only what is
 older than its .wav is re-encoded all the same, which saves the time.
 
+A sound made with Adobe Firefly keeps the link to its Content Credentials: the
+script copies it from the .wav's XMP chunk into the .ogg's comments, as
+Adobe's terms forbid removing them.
+
 The script encodes **one to one**, with no level change. 96 kbit/s is what the
 greater part of the stock carries; less is a trap for short effects. At
 45 kbit/s the encoder smears a transient far enough that the decoder is

@@ -78,6 +78,8 @@ libvorbis (BSD), the Mersenne Twister and StackWalker (BSD), and minih264,
 minimp4, stb_image and sigslot (public domain). The BSD notices are in the
 "licenses" folder too.
 
+Some of the sound effects were made with Adobe Firefly.
+
 
 Changelog
 =========
