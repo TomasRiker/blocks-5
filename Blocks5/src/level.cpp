@@ -790,8 +790,9 @@ void Level::render()
 	renderTiles(TL_WALLS);
 	renderer.sendOff();
 	p_backGasParticleSystem->render(fraction);
-	p_backParticleSystem->render(fraction);
+	p_backParticleSystem->render(fraction, 1.0f, ParticleSystem::RP_BEHIND);
 	renderObjects(RL_MAIN, Vec2i(0, 0), Vec4f(1.0f, 1.0f, 1.0f, 1.0f), false);
+	p_backParticleSystem->render(fraction, 1.0f, ParticleSystem::RP_RISEN);
 
 	// render the particle systems
 	renderer.setBlend(BM_ADDITIVE);

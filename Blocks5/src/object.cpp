@@ -1197,6 +1197,7 @@ void Object::addFlames()
 	ParticleSystem::Particle p;
 	Vec4f sampled;
 	Vec2i offset;
+	p.edge = static_cast<uchar>(8 * position.y);
 
 	// Random spots of the object, taken from its picture as the debris is, so
 	// that it burns in its own shape. They are as the object is seen on the
@@ -1293,7 +1294,8 @@ void Object::addFlames()
 
 	// The moment it catches fire the flames shoot up around it, higher than they
 	// burn at any other time, and are down again when the object itself is on
-	// fire. Behind it, or they would hide it.
+	// fire. Behind it, or they would hide it, but before whoever stands above
+	// (ParticleSystem::RP_RISEN).
 	p.damping = 1.0f;
 	p.gravity = 0.0f;
 	for(int i = 0; i < NUM_FLARE_FLAMES; i++)

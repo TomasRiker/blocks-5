@@ -52,7 +52,8 @@ uint ParticleSystem::takePeakCount()
 #define PREFETCH_RENDER
 
 void ParticleSystem::render(float fraction,
-							float strength)
+							float strength,
+							RenderPart part)
 {
 #ifdef PROFILE_PARTICLESYSTEM_RENDER
 	BEGIN_PROFILE(renderParticleSystem)
@@ -105,6 +106,24 @@ void ParticleSystem::render(float fraction,
 		if(size < 0.0f) size = 0.0f;
 		Vec4f color = p.color + p.deltaColor * fraction;
 		color.a *= strength;
+		const Vec2f position = p.position + p.velocity * fraction;
+
+		if(part != RP_ALL)
+		{
+			// It begins to come out when its middle passes the edge, and has
+			// come out when all of it is above.
+			const float halfHeight = max(1.0f, 0.5f * p.sizeOnTexture.y * size);
+			const float risen = p.edge ? (2.0f * p.edge - position.y) / halfHeight : 0.0f;
+			if(part == RP_BEHIND)
+			{
+				if(risen >= 1.0f) continue;
+			}
+			else
+			{
+				if(risen <= 0.0f) continue;
+				color.a *= min(1.0f, risen);
+			}
+		}
 
 		// Only as much of the sprite as can change a pixel by half a step of
 		// 255 or more. That leaves out a lot of the smoke, the glow and the gas.
@@ -119,7 +138,6 @@ void ParticleSystem::render(float fraction,
 		const Texture::Box& box = p_boxes[static_cast<int>(faintest)];
 		if(box.from.x >= box.to.x) continue;
 
-		const Vec2f position = p.position + p.velocity * fraction;
 		const float sinR = sinf(rotation);
 		const float cosR = cosf(rotation);
 
@@ -238,6 +256,14 @@ ParticleSystem::Particle* ParticleSystem::getNewParticle()
 void ParticleSystem::clear()
 {
 	particles.clear();
+}
+
+ushort ParticleSystem::nextId()
+{
+	// The high bit stays clear, which the diamond machine's sparks have set,
+	// and 0 would be no mark at all.
+	static uint counter = 0;
+	return static_cast<ushort>(1 + counter++ % 0x7FFF);
 }
 
 void ParticleSystem::moveParticles(ushort id,

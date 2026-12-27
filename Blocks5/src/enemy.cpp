@@ -44,6 +44,9 @@ Enemy::Enemy(Level& level,
 	invisibility = 0;
 	blaze = 0.0f;
 	flamesAt = static_cast<Vec2f>(position * 16);
+	flamesEdge = 0;
+	flamesHop = 0;
+	particleId = ParticleSystem::nextId();
 
 	if(subType == 0)
 	{
@@ -434,6 +437,24 @@ void Enemy::addFlames()
 	flamesAt = drawnAt;
 	if(walk.lengthSq() > 64.0f) walk = Vec2f(0.0f, 0.0f);
 
+	// The flames above its head come out in front of whoever stands there
+	// (ParticleSystem::RP_RISEN). Those in the air have to go by its head as it
+	// hops or walks up, or they would hide its face. When it walks down, they
+	// stay with the row that they come from, or they would hide the face of a
+	// devil that runs behind it.
+	const int edge = 8 * static_cast<int>(max(0.0f, drawnAt.y + 0.5f) / 16.0f);
+	const int hop = static_cast<int>(ceilf(0.5f * height));
+	if(edge < flamesEdge || hop != flamesHop)
+	{
+		ParticleSystem* const p_system = level.getBackParticleSystem();
+		for(ParticleSystem::ParticleList::iterator i = p_system->begin(); i != p_system->end(); ++i)
+		{
+			if(i->id == particleId && i->edge) i->edge = static_cast<uchar>(max(0, min(i->edge + flamesHop, edge) - hop));
+		}
+	}
+	flamesEdge = edge;
+	flamesHop = hop;
+
 	if(blaze == 0.0f) return;
 
 	// Made like the flames of the fire object (Fire::onUpdate), but they rise
@@ -443,6 +464,8 @@ void Enemy::addFlames()
 	const Vec2f middle = drawnAt + Vec2f(8.0f, 8.0f - height);
 	const float strength = 0.4f + 0.6f * blaze;
 	ParticleSystem::Particle p;
+	p.id = particleId;
+	p.edge = static_cast<uchar>(max(0, edge - hop));
 	for(int i = 0; i < 2; i++)
 	{
 		const float across = random(-7.0f, 7.0f);
