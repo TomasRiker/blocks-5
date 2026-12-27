@@ -12,15 +12,6 @@ static const int EMBER_FADE_TICKS = 50;
 // How long the flames stay behind an object that has begun to burn up
 static const int BURN_TICKS = 40;
 
-// The mark each fire's particles carry, by which it finds them again when it
-// goes out. The high bit stays clear, which the diamond machine's sparks have
-// set, and 0 would be no mark at all.
-static ushort nextParticleId()
-{
-	static uint counter = 0;
-	return static_cast<ushort>(1 + counter++ % 0x7FFF);
-}
-
 Fire::Fire(Level& level,
 		   const Vec2i& position) : Object(level, 100)
 {
@@ -30,7 +21,7 @@ Fire::Fire(Level& level,
 	anim = position.x * 5 + position.y * 200;
 	emberFade = EMBER_FADE_TICKS;
 	burnTicks = 0;
-	particleId = nextParticleId();
+	particleId = ParticleSystem::nextId();
 }
 
 Fire::~Fire()
@@ -83,10 +74,12 @@ void Fire::onUpdate()
 	const std::vector<Object*> objectsOnMe = level.getObjectsAt(position);
 	ParticleSystem::Particle p;
 	p.id = particleId;
+	p.edge = static_cast<uchar>(8 * position.y);
 
 	// Something that stands in the fire hides behind the flames, so they go
 	// behind it instead, the ones that are up already included. They stay there
-	// until what burns up has done so, or they would hide that.
+	// until what burns up has done so, or they would hide that. Whoever stands
+	// above the fire is covered by them all the same (ParticleSystem::RP_RISEN).
 	bool occupied = false;
 	if(burnTicks)
 	{

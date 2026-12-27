@@ -45,7 +45,13 @@ public:
 		// For one with a film of pictures side by side: so many texels to the
 		// right with every tick.
 		uchar filmStep;				// 82
-									// 84 with the padding
+
+		// For one that rises from behind the objects (RP_BEHIND, RP_RISEN): the
+		// upper edge of the cell it comes from, in steps of 2 pixels, which a
+		// byte has room for. 0 is for all others and keeps it where it is. The
+		// top row gets that too, but nothing stands above it.
+		uchar edge;					// 83
+									// 84
 
 		// Everything to zero: the forty-nine callers of addParticle() declare
 		// a Particle on the stack and set only what they need, so a member none
@@ -56,7 +62,7 @@ public:
 			  positionOnTexture(0), sizeOnTexture(0), position(0.0f),
 			  id(0), lifetime(0), deltaSize(0.0f), velocity(0.0f),
 			  damping(0.0f), gravity(0.0f), deltaColor(0.0f), deltaRotation(0.0f),
-			  fadeOutTicks(0), filmStep(0)
+			  fadeOutTicks(0), filmStep(0), edge(0)
 		{
 		}
 
@@ -70,17 +76,32 @@ public:
 
 	typedef std::list<Particle> ParticleList;
 
+	// Which particles render() draws. A flame behind an object must not hide
+	// it, but as soon as it has risen above its cell it is nearer to the viewer
+	// than whoever stands up there and has to cover them. So the system behind
+	// the objects is drawn twice, once before them and once after them.
+	enum RenderPart
+	{
+		RP_ALL,
+		RP_BEHIND,	// all but those that have risen above their edge
+		RP_RISEN	// those alone; they fade in on the way out of it
+	};
+
 	ParticleSystem(Texture* p_sprites);
 	~ParticleSystem();
 
 	// fraction is how far past the last tick the frame stands
 	// (Engine::getTickFraction), 0 for the tick's own picture.
 	// strength scales every particle's alpha.
-	void render(float fraction, float strength = 1.0f);
+	void render(float fraction, float strength = 1.0f, RenderPart part = RP_ALL);
 	void update();
 	void addParticle(const Particle& particle);
 	Particle* getNewParticle();
 	void clear();
+
+	// A new mark for the particles of an object that has to find them again
+	// (Particle::id)
+	static ushort nextId();
 
 	// Hands every particle that carries this id over to another system.
 	void moveParticles(ushort id, ParticleSystem* p_target);

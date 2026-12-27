@@ -44,6 +44,9 @@ private:
 	int invisibility;
 	float blaze;	// how strongly a hunting devil burns, from 0 to 1
 	Vec2f flamesAt;	// where it was drawn when it last added flames, in pixels
+	int flamesEdge;	// the upper edge of the row that was in, of two the upper one, as in Particle::edge
+	int flamesHop;	// how high it hopped then, in the same steps
+	ushort particleId;	// what its flames carry in Particle::id
 };
 
 #endif

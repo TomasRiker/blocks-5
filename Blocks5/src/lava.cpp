@@ -578,6 +578,7 @@ void Lava::updateActivity()
 		{
 			// A little dark smoke, behind the drops
 			ParticleSystem::Particle p;
+			p.edge = static_cast<uchar>(8 * position.y);
 			p.lifetime = static_cast<ushort>(random(60, 110));
 			p.damping = 0.95f;
 			p.gravity = random(-0.03f, -0.015f);
