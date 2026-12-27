@@ -169,6 +169,23 @@ def c_encoding_legal(p):
     p.raw(p.original.replace(b'\xc3\xbc', b'\xfc', 1))
 
 
+# A German text an editor saved as Latin-1, or without the mark, and one with a
+# character the game has no letter for.
+@case('encoding', 'Blocks5/changelog-de.txt')
+def c_encoding_latin1(p):
+    p.raw(p.original[3:].decode('utf-8').encode('latin-1'))
+
+
+@case('encoding', 'Blocks5/readme-de.txt')
+def c_encoding_no_mark(p):
+    p.raw(p.original[3:])
+
+
+@case('encoding', 'Blocks5/data/languages.txt')
+def c_encoding_beyond_latin1(p):
+    p.raw(p.original.replace(b'"', b'\xe2\x80\x9e', 1))
+
+
 # A batch file saved with bare LF endings, which is what an editor under Linux
 # writes unless told otherwise.
 @case('encoding', 'Blocks5/zip_campaign.bat')
@@ -193,6 +210,12 @@ def c_version(p):
     p.replace('FILEVERSION 1,2,0,0', 'FILEVERSION 1,1,9,0')
 
 
+# A new version nobody has written up in one of the languages.
+@case('version', 'Blocks5/changelog-de.txt')
+def c_version_changelog(p):
+    p.replace('Version 1.2.0', 'Version 1.1.9')
+
+
 @case('gui_paths', 'Blocks5/src/gs_menu.cpp')
 def c_gui(p):
     p.replace('gui["Menu.Quit"]', 'gui["Menu.Qiut"]')
@@ -201,6 +224,33 @@ def c_gui(p):
 @case('strings', 'Blocks5/src/gs_menu.cpp')
 def c_strings(p):
     p.replace('"$TR_DELETED"', '"$TR_DELETED_TYPO"')
+
+
+# A point in one language alone, a line with the wrong indent, a word broken at
+# a hyphen, and markup.
+@case('changelog', 'Blocks5/changelog-en.txt')
+def c_changelog_point(p):
+    p.replace('- Toxic gas drifts', '- One more.\r\n    - Toxic gas drifts')
+
+
+@case('changelog', 'Blocks5/changelog-de.txt')
+def c_changelog_indent(p):
+    p.replace('\r\n  Bildschirm', '\r\nBildschirm')
+
+
+@case('changelog', 'Blocks5/changelog-de.txt')
+def c_changelog_hyphen(p):
+    p.replace(' von einer Bombe auf den\r\n', ' von einer Bomben-\r\n')
+
+
+@case('changelog', 'Blocks5/changelog-en.txt')
+def c_changelog_markup(p):
+    p.replace('Ctrl+Z', '<k>Ctrl</k>+Z')
+
+
+@case('changelog', 'Blocks5/changelog-en.txt')
+def c_changelog_rule(p):
+    p.replace('Version 1.1.2\r\n-------------\r\n', 'Version 1.1.2\r\n')
 
 
 @case('xml_attrs', 'Blocks5/src/level.cpp')

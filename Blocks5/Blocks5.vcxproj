@@ -613,6 +613,7 @@
     <ClCompile Include="src\gs_menu.cpp" />
     <ClCompile Include="src\gs_selectlevel.cpp" />
     <ClCompile Include="src\help.cpp" />
+    <ClCompile Include="src\whatsnew.cpp" />
     <ClCompile Include="src\level.cpp" />
     <ClCompile Include="src\lightning.cpp" />
     <ClCompile Include="src\main.cpp" />
@@ -716,6 +717,7 @@
     <ClCompile Include="src\gui_multilineeditbox.cpp" />
     <ClCompile Include="src\gui_radiobutton.cpp" />
     <ClCompile Include="src\gui_scrollbar.cpp" />
+    <ClCompile Include="src\gui_scrolltext.cpp" />
     <ClCompile Include="src\gui_staticimage.cpp" />
     <ClCompile Include="src\gui_statictext.cpp" />
     <ClCompile Include="src\gui_window.cpp" />
@@ -762,6 +764,7 @@
     <ClInclude Include="src\gs_menu.h" />
     <ClInclude Include="src\gs_selectlevel.h" />
     <ClInclude Include="src\help.h" />
+    <ClInclude Include="src\whatsnew.h" />
     <ClInclude Include="src\level.h" />
     <ClInclude Include="src\lightning.h" />
     <ClInclude Include="src\options.h" />
@@ -865,6 +868,7 @@
     <ClInclude Include="src\gui_multilineeditbox.h" />
     <ClInclude Include="src\gui_radiobutton.h" />
     <ClInclude Include="src\gui_scrollbar.h" />
+    <ClInclude Include="src\gui_scrolltext.h" />
     <ClInclude Include="src\gui_staticimage.h" />
     <ClInclude Include="src\gui_statictext.h" />
     <ClInclude Include="src\gui_window.h" />
@@ -894,6 +898,7 @@
     <ClInclude Include="src\u_sharpfit.h" />
     <ClInclude Include="src\u_smooth.h" />
     <ClInclude Include="src\updatecheck.h" />
+    <ClInclude Include="src\versionnumber.h" />
     <ClInclude Include="src\upscaler.h" />
     <ClInclude Include="src\util.h" />
     <ClInclude Include="src\vec.h" />

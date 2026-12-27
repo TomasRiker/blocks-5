@@ -7,6 +7,7 @@
 #include "texture.h"
 #include "options.h"
 #include "help.h"
+#include "whatsnew.h"
 #include "filesystem.h"
 #include "transfer.h"
 #include "progressdb.h"
@@ -68,7 +69,9 @@ GS_Menu::GS_Menu() : GameState("GS_Menu"), engine(Engine::inst()), titleLevelXML
 	p_titleLevel = 0;
 	p_options = 0;
 	p_help = 0;
+	p_whatsNew = 0;
 	levelSaved = false;
+	nextAnnouncement = ANNOUNCE_NOTHING;
 	updateCheckPossible = false;
 	updateCheckNotice = false;
 	pendingExportKind = 0;
@@ -139,8 +142,8 @@ void GS_Menu::onUpdate()
 #ifndef __EMSCRIPTEN__
 	UpdateCheck::poll();
 	updateVersionButton();
-	showUpdateCheckNotice();
 #endif
+	announce();
 
 	// Ctrl+Shift+F2 is the plain credits and Ctrl+Shift+F3 the ending, named
 	// outright so that what the author sees does not depend on the save file;
@@ -160,13 +163,6 @@ void GS_Menu::onUpdate()
 		engine.setGameState("GS_Credits", context);
 		engine.crossfade(new CF_Star, 0.85f);
 	}
-	// Ctrl+Shift+F4 turns the donation question off for good. Alt+F4, the one
-	// other reader of this key, wants Alt instead.
-	else if(ctrlShiftHeld && engine.wasKeyPressed(SDLK_F4))
-	{
-		FileSystem& fs = FileSystem::inst();
-		fs.writeStringToFile("disable", fs.getAppHomeDirectory() + ".donation_asked");
-	}
 
 	// Escape quits the game, or leaves the browser's fullscreen first. It must
 	// come before the demo playback, after which wasKeyPressed() reads the
@@ -175,9 +171,9 @@ void GS_Menu::onUpdate()
 	// onUpdate().
 	if(engine.wasKeyPressed(SDLK_ESCAPE))
 	{
-		// The donation and the CRT question want an answer, which Escape is
-		// not, so under them it has only the fullscreen to leave.
-		if(gui["Menu.DonatePane"]->isVisible() || gui["Menu.CrtPane"]->isVisible())
+		// The CRT question wants an answer, which Escape is not, so under it
+		// the key has only the fullscreen to leave.
+		if(gui["Menu.CrtPane"]->isVisible())
 		{
 			engine.takeEscapeForFullScreen();
 		}
@@ -253,8 +249,6 @@ void GS_Menu::onEnter(const ParameterBlock& context)
 	static_cast<GUI_Button*>(gui["Menu.Credits"])->connectClicked(this, &GS_Menu::handleClick);
 	static_cast<GUI_Button*>(gui["Menu.Legal"])->connectClicked(this, &GS_Menu::handleClick);
 	static_cast<GUI_Button*>(gui["Menu.Donate"])->connectClicked(this, &GS_Menu::handleClick);
-	static_cast<GUI_Button*>(gui["Menu.DonatePane.Donate.NoThanks"])->connectClicked(this, &GS_Menu::handleClick);
-	static_cast<GUI_Button*>(gui["Menu.DonatePane.Donate.Donate"])->connectClicked(this, &GS_Menu::handleClick);
 	static_cast<GUI_Button*>(gui["Menu.CrtPane.Crt.NoThanks"])->connectClicked(this, &GS_Menu::handleClick);
 	static_cast<GUI_Button*>(gui["Menu.CrtPane.Crt.TryIt"])->connectClicked(this, &GS_Menu::handleClick);
 	static_cast<GUI_Button*>(gui["Menu.Manager"])->connectClicked(this, &GS_Menu::handleClick);
@@ -287,38 +281,10 @@ void GS_Menu::onEnter(const ParameterBlock& context)
 	if(updateCheckPossible) gui["Menu.Version"]->hide();
 	else gui["Menu.VersionButton"]->hide();
 
-	FileSystem& fs = FileSystem::inst();
-
-	// Offer the CRT filter once: on the first start of a fresh installation,
-	// or of an update from before 1.2.0, which never wrote the marker. Not to
-	// somebody who has it on already, and not where the driver will not
-	// compile it.
-	const std::string crtOfferedPath(fs.getAppHomeDirectory() + ".crt_offered");
-	const bool offerCrt = engine.isCrtAvailable() &&
-						  engine.getUpscaler() != &engine.getCrt() &&
-						  !fs.fileExists(crtOfferedPath);
-	if(offerCrt) gui["Menu.CrtPane.Crt"]->focus();
-
-	// When did the donation question last come up?
-	const std::string lastAskedForDonationStr = fs.fileExists(fs.getAppHomeDirectory() + ".donation_asked") ? fs.readStringFromFile(fs.getAppHomeDirectory() + ".donation_asked") : "";
-	if(lastAskedForDonationStr != "disable")
-	{
-		const uint lastAskedForDonation = static_cast<uint>(atoi(lastAskedForDonationStr.c_str()));
-		const uint timePlayed = engine.getTimePlayed();
-
-		// Unsigned: a .donation_asked larger than the time played would wrap
-		// the difference and ask at every start. Never together with the CRT
-		// offer; the donation question then waits for the next start.
-		if(!offerCrt &&
-		   timePlayed >= lastAskedForDonation &&
-		   timePlayed - lastAskedForDonation >= 60 * (60 * 60 * 3))
-		{
-			gui["Menu.DonatePane.Donate"]->focus();
-		}
-	}
-
 	p_options = new Options(0);
 	p_help = new Help(0);
+	p_whatsNew = new WhatsNew(0);
+	nextAnnouncement = ANNOUNCE_WHATS_NEW;
 
 	// load the keyboard data for the demo
 	keyData.clear();
@@ -377,6 +343,8 @@ void GS_Menu::onLeave(const ParameterBlock& context)
 	p_options = 0;
 	delete p_help;
 	p_help = 0;
+	delete p_whatsNew;
+	p_whatsNew = 0;
 }
 
 void GS_Menu::onGetFocus()
@@ -417,6 +385,44 @@ void GS_Menu::onLoseFocus()
 		const SDLKey key = static_cast<SDLKey>(i);
 		engine.setKeyDown(key, engine.isKeyHeld(key));
 	}
+}
+
+void GS_Menu::announce()
+{
+	// Every tick and not on entering the menu: onGetFocus() comes after that
+	// and focuses the menu, and the later ones wait for an answer anyway.
+	if(nextAnnouncement == ANNOUNCE_NOTHING ||
+	   p_whatsNew->isVisible() || gui["Menu.CrtPane"]->isVisible()) return;
+
+	FileSystem& fs = FileSystem::inst();
+
+	if(nextAnnouncement == ANNOUNCE_WHATS_NEW)
+	{
+		nextAnnouncement = ANNOUNCE_CRT;
+		if(p_whatsNew->showAfterUpdate(gui["Menu"])) return;
+	}
+
+	if(nextAnnouncement == ANNOUNCE_CRT)
+	{
+		nextAnnouncement = ANNOUNCE_UPDATE_CHECK;
+
+		// Offer the CRT filter once: on the first start of a fresh
+		// installation, or of an update from before 1.2.0, which never wrote
+		// the marker. Not to somebody who has it on already, and not where the
+		// driver will not compile it.
+		if(engine.isCrtAvailable() &&
+		   engine.getUpscaler() != &engine.getCrt() &&
+		   !fs.fileExists(fs.getAppHomeDirectory() + ".crt_offered"))
+		{
+			gui["Menu.CrtPane.Crt"]->focus();
+			return;
+		}
+	}
+
+	nextAnnouncement = ANNOUNCE_NOTHING;
+#ifndef __EMSCRIPTEN__
+	if(updateCheckNotice) showUpdateCheckNotice();
+#endif
 }
 
 #ifndef __EMSCRIPTEN__
@@ -480,10 +486,6 @@ void GS_Menu::readOldUpdateCheckSwitch()
 
 void GS_Menu::showUpdateCheckNotice()
 {
-	// After the CRT offer, which comes up on the same start and takes the
-	// player's eyes, and after the donation question.
-	if(!updateCheckNotice || gui["Menu.CrtPane"]->isVisible() || gui["Menu.DonatePane"]->isVisible()) return;
-
 	// Eight seconds, for two sentences nobody expects. The old switch goes
 	// only now, so a game quit before this says it at the next start.
 	engine.showToast(Engine::TOAST_OK, "$MM_UPDATE_CHECK_NOW_OFF", 8.0f);
@@ -680,7 +682,22 @@ void GS_Menu::handleClick(GUI_Element* p_element)
 	}
 	else if(name == "Menu.Donate")
 	{
-		gui["Menu.DonatePane.Donate"]->focus();
+#ifdef _WIN32
+		const std::string urlPath(std::string("Donate (") + engine.getLanguage() + ").url");
+		ShellExecuteA(0, "open", urlPath.c_str(), 0, 0, SW_SHOWMAXIMIZED);
+#else
+		// No .url shortcut beside the application here; the address must
+		// match the one in "Donate (<language>).url".
+		const std::string url = engine.getLanguage() == "de"
+			? "https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=UUFVK97YL6ZHY"
+			: "https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=FMADXSNPDGRCW";
+#ifdef __EMSCRIPTEN__
+		// As for the website: _blank, and the click is only a frame back.
+		EM_ASM({ window.open(UTF8ToString($0), "_blank"); }, url.c_str());
+#else
+		openURL(url);
+#endif
+#endif
 	}
 	else if(name == "Menu.CrtPane.Crt.TryIt" ||
 			name == "Menu.CrtPane.Crt.NoThanks")
@@ -698,42 +715,6 @@ void GS_Menu::handleClick(GUI_Element* p_element)
 
 		gui["Menu.CrtPane"]->hide();
 		gui["Menu"]->focus();
-	}
-	else if(name == "Menu.DonatePane.Donate.NoThanks" ||
-			name == "Menu.DonatePane.Donate.Donate")
-	{
-		gui["Menu.DonatePane"]->hide();
-		gui["Menu"]->focus();
-
-		FileSystem& fs = FileSystem::inst();
-		if(fs.readStringFromFile(fs.getAppHomeDirectory() + ".donation_asked") != "disable")
-		{
-			// remember that a donation has been asked for
-			std::ostringstream temp;
-			temp << engine.getTimePlayed();
-			fs.writeStringToFile(temp.str(), fs.getAppHomeDirectory() + ".donation_asked");
-		}
-
-		if(name == "Menu.DonatePane.Donate.Donate")
-		{
-			gui["Menu.DonatePane"]->hide();
-#ifdef _WIN32
-			const std::string urlPath(std::string("Donate (") + engine.getLanguage() + ").url");
-			ShellExecuteA(0, "open", urlPath.c_str(), 0, 0, SW_SHOWMAXIMIZED);
-#else
-			// No .url shortcut beside the application here; the address must
-			// match the one in "Donate (<language>).url".
-			const std::string url = engine.getLanguage() == "de"
-				? "https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=UUFVK97YL6ZHY"
-				: "https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=FMADXSNPDGRCW";
-#ifdef __EMSCRIPTEN__
-			// As for the website: _blank, and the click is only a frame back.
-			EM_ASM({ window.open(UTF8ToString($0), "_blank"); }, url.c_str());
-#else
-			openURL(url);
-#endif
-#endif
-		}
 	}
 }
 
@@ -901,16 +882,34 @@ void GS_Menu::askConfirmation(const std::string& text,
 							  const std::string& noTitle,
 							  bool offerMerge)
 {
-	static_cast<GUI_StaticText*>(gui["Menu.ConfirmPane.Confirm.Text"])->setText(text);
-	static_cast<GUI_Button*>(gui["Menu.ConfirmPane.Confirm.Yes"])->setTitle(yesTitle);
-	static_cast<GUI_Button*>(gui["Menu.ConfirmPane.Confirm.No"])->setTitle(noTitle);
-
+	GUI_StaticText* p_text = static_cast<GUI_StaticText*>(gui["Menu.ConfirmPane.Confirm.Text"]);
+	GUI_Button* p_yes = static_cast<GUI_Button*>(gui["Menu.ConfirmPane.Confirm.Yes"]);
+	GUI_Button* p_no = static_cast<GUI_Button*>(gui["Menu.ConfirmPane.Confirm.No"]);
 	GUI_Element* p_merge = gui["Menu.ConfirmPane.Confirm.Merge"];
+
+	p_text->setText(text);
+	p_yes->setTitle(yesTitle);
+	p_no->setTitle(noTitle);
+
 	if(offerMerge) p_merge->show();
 	else           p_merge->hide();
 
+	// How many lines the question takes depends on the file's name, so the
+	// buttons and the window's lower edge follow it, an empty line below it
+	// and 15 below them as in every other question.
+	const int textHeight = p_text->measureDrawnText().y;
+	const int buttonY = p_text->getPosition().y + textHeight + 15;
+	p_text->setSize(Vec2i(p_text->getSize().x, textHeight));
+	p_yes->setPosition(Vec2i(p_yes->getPosition().x, buttonY));
+	p_merge->setPosition(Vec2i(p_merge->getPosition().x, buttonY));
+	p_no->setPosition(Vec2i(p_no->getPosition().x, buttonY));
+
+	GUI_Element* p_window = gui["Menu.ConfirmPane.Confirm"];
+	p_window->setSize(Vec2i(p_window->getSize().x, buttonY + p_yes->getSize().y + 15));
+	p_window->center();
+
 	gui["Menu.ConfirmPane"]->show();
-	gui["Menu.ConfirmPane.Confirm"]->focus();
+	p_window->focus();
 }
 
 void GS_Menu::closeConfirmation()

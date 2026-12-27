@@ -520,17 +520,13 @@ public:
 	// The same in a named language; the editor's preview asks for the one under its caret.
 	std::string localizeString(const std::string& text, const std::string& inLanguage);
 
-	// Sounds that are to play quieter than their file. The factor belongs in
-	// the mix, not in the ogg: the .wav stays the unaltered source. Anything
-	// not listed in data/sounds.xml gets 1.0.
+	// Sounds that are to play quieter than their file, whose .wav stays the
+	// unaltered source. What data/sounds.xml does not list gets 1.0.
 	void loadSoundVolumes(const std::string& filename);
 	float getSoundVolumeFactor(const std::string& filename) const;
 	std::string loadString(const std::string& id) const;
 
 	AudioCapture* getAudioCapture();
-
-	uint getTimePlayed() const { return timePlayed; }
-	void saveTimePlayed();
 
 	// A short message that slides in at the top of the picture. duration is
 	// the hold time in seconds without the slides; 0 takes the type's own. An
@@ -596,8 +592,7 @@ private:
 	void updateKeyGrab();
 	void syncActionDown(Action& action);
 
-	// Clear the "just pressed" and "just released" edges of every action. The
-	// held state stays.
+	// "Just pressed" and "just released" of every action, not what is held.
 	void clearActionEdges();
 
 	// Put the last rendered frame on the screen once more: out of the
@@ -853,7 +848,6 @@ private:
 
 	std::unordered_map<std::string, std::string> stringDB;
 	std::unordered_map<std::string, float> soundVolumes;
-	uint timePlayed;
 	bool doScreenshot;
 };
 

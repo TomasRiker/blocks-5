@@ -8,7 +8,8 @@ paths:
   - "Blocks5/src/stackwalker.*"
   - "Blocks5/src/main.cpp"
   - "Blocks5/libs/**"
-  - "Blocks5/readme.txt"
+  - "Blocks5/readme-*.txt"
+  - "Blocks5/changelog-*.txt"
   - "Blocks5/legal-*.html"
   - "PWEncrypt/**"
   - "ShowUserDir/**"
@@ -82,9 +83,9 @@ and any other argument is refused before a file is touched. Both need `Tools\7za
 are reached through `%~dp0..\Tools\` rather than relatively, because the scripts `PUSHD` into the
 folder they pack — and, for the XML half of `data.zip`, into `%TEMP%`.
 
-Installer: `setup\Blocks 5.iss` (Inno Setup). The version number lives in **four** places that must
+Installer: `setup\Blocks 5.iss` (Inno Setup). The version number lives in **five** places that must
 stay in sync — `p_localVersion` in `src/main.cpp`, `AppVersion`/`OutputBaseFilename` in the `.iss`, the
-banner and changelog in `readme.txt`, and `FILEVERSION`/`PRODUCTVERSION` plus the two string values in
+banner of `readme-en.txt` and `readme-de.txt`, the top of `changelog-en.txt` and `changelog-de.txt`, and `FILEVERSION`/`PRODUCTVERSION` plus the two string values in
 `src/resources.rc`, which is what Explorer shows and a crash log reports. The `.rc` had been missed
 before and sat at 1.1.1 through the whole of 1.1.2.
 
@@ -99,7 +100,8 @@ the check is now off to a player who had it on. The two `.bat` files that wrote 
 **An update removes what only 1.1.1 and 1.1.2 needed** (`[InstallDelete]`), since Inno Setup leaves a file that
 the new version no longer has. Some of those names are common ones, `config.xml` and `zlib1.dll` among them, and
 the folder is the player's choice, so they go only where the `blocks5.exe` that Setup is about to replace is
-older than 1.2.0 (`HoldsOldVersion`). A file dropped from `stage.bat` after a release belongs in that list, with a
+older than 1.2.0 (`HoldsOldVersion`), and so does the `readme.txt` that the readmes and changelogs in both
+languages took the place of, with the shortcuts to it. A file dropped from `stage.bat` after a release belongs in that list, with a
 check for the release that dropped it. `[UninstallDelete]` takes away the `stdout.txt` SDL writes beside the game
 and leaves where it is not empty, and the `stderr.txt` a crash leaves.
 

@@ -82,37 +82,37 @@
 
 	<Element name="MessageBoxPane" w="640" h="480">
 		<Hidden />
-		<Window name="MessageBox" w="450" h="120">
+		<Window name="MessageBox" w="450" h="130">
 			<Title>$CE_MSG_TITLE</Title>
 			<Center />
-			<StaticText name="Text1" x="10" y="30">
+			<StaticText name="Text1" x="10" y="40">
 				<Hidden />
 				<Text>$CE_MSG_TEXT1</Text>
 			</StaticText>
-			<StaticText name="Text2" x="10" y="30">
+			<StaticText name="Text2" x="10" y="40">
 				<Hidden />
 				<Text>$CE_MSG_TEXT2</Text>
 			</StaticText>
-			<Button name="Yes" x="10" y="80" w="135" h="30">
+			<Button name="Yes" x="10" y="85" w="135" h="30">
 				<Title>$YES</Title>
 			</Button>
-			<Button name="No" x="305" y="80" w="135" h="30">
+			<Button name="No" x="305" y="85" w="135" h="30">
 				<Title>$NO</Title>
 			</Button>
 		</Window>
 	</Element>
 	<Element name="SearchPane" w="640" h="480">
 		<Hidden />
-		<Window name="Search" w="300" h="300">
+		<Window name="Search" w="300" h="315">
 			<Title>$SEARCH</Title>
 			<Center />
-			<Button name="Select" x="10" y="260" w="135" h="30">
+			<Button name="Select" x="10" y="270" w="135" h="30">
 				<Title>$SELECT</Title>
 			</Button>
-			<Button name="Cancel" x="155" y="260" w="135" h="30">
+			<Button name="Cancel" x="155" y="270" w="135" h="30">
 				<Title>$CANCEL</Title>
 			</Button>
-			<ListBox name="Files" x="10" y="30" w="280" h="220">
+			<ListBox name="Files" x="10" y="40" w="280" h="220">
 				<SubmitButton>Select</SubmitButton>
 			</ListBox>
 		</Window>

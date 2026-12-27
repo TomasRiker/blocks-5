@@ -1,6 +1,6 @@
 ---
 paths:
-  - "Blocks5/src/{file,file_archived,file_real,filesystem,progressdb,transfer,campaign,gs_selectlevel,gs_menu,main}.{cpp,h}"
+  - "Blocks5/src/{file,file_archived,file_real,filesystem,progressdb,transfer,campaign,gs_selectlevel,gs_menu,whatsnew,main}.{cpp,h}"
   - "Blocks5/src/manager.h"
   - "Blocks5/src/util.cpp"
   - "WebBuild/web_transfer.{cpp,h}"
@@ -91,6 +91,14 @@ every file in the user directory whose name the game folder also has to `<name>.
 deleted, because there is no way to tell from outside whether somebody edited one. `.bak` is inert everywhere:
 every lister filters on the exact extension, and `convertPath` recognises an archive by `.zip/`, not `.zip`.
 
+**What is new shows after an update, until the player has closed it.** `.initialized` gets the new version in
+`runTheGame`, long before there is a menu, so `main.cpp` puts the version played before into `.updated_from`
+(`WhatsNew::rememberUpdate`) and the dialog deletes it when it is closed: a game that ends before that shows it
+at the next start, and a second update in between still shows everything since the version the player knows.
+`GS_Menu::announce` brings up one thing at a time and in this order: what is new, the CRT offer and the word
+that the update check is off. A player who has never played gets no news. `LinuxBuild/test/whatsnew.sh` has the
+table, and `-lastplayed 1.1.2` (`?lastplayed=1.1.2`) shows it without an update.
+
 **`ProgressDB` keys on the campaign's bare filename, not its path**: a full-path key would silently reset
 everyone's 42 levels the moment `blocks.zip` moved from the user directory into the game folder — no error,
 nothing in the log, just a progress bar back at zero. `keyFor` strips the directory on the way in and out,
@@ -127,7 +135,7 @@ crashing.
 (`fatalerror.h`), the window with a mail to the author, because the installation is broken; one of a player's or
 of somebody else's level is a toast and a fallback. Which archives are the game's own is a list,
 `FileSystem::isGameArchive` — `data.zip`, `blocks.zip` and the five skins — and not a look at the disk like
-`isShippedContent`, which cannot know a file that is not there: a new skin has to be added to it. Three places ask:
+`isShippedContent`, which cannot know a file that is not there: a new skin has to be added to it. Four places ask:
 
 - `openFile`, for whatever is read out of one of them and is not there, cannot be read or has a wrong checksum
   (`File::isDamaged`). What may be missing has to be looked for with `fileExists` first. The exception is a
@@ -136,6 +144,7 @@ of somebody else's level is a toast and a fallback. Which archives are the game'
   answers with no, and for a file that will not load.
 - `GS_SelectLevel::onEnter`, where `blocks.zip` has not made it into the list. That is also what a tree that was
   cloned and never packed looks like, and `LinuxBuild/build.sh` warns about it after every build.
+- `WhatsNew`, whose changelog lies beside the archives as a plain file: missing, or without a single version in it.
 
 **A level somebody sent you is played from the level select screen, not from the editor.**
 `Campaign::loadSingleLevels` builds a campaign that exists as no file: every loose `*.xml` in both

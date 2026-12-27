@@ -69,7 +69,7 @@ where it is missing both scripts say so and pack those files as they stand. A no
 build.
 
 `languages.txt` is the easy half: `Engine::loadStringDB` reads a line at a time and its comment branch
-does nothing, so a `//` line can go whole. The blank lines around one stay, because that parser counts
+does nothing, so a `//` line can go whole, and the byte order mark in front of the first stays. The blank lines around one stay, because that parser counts
 them and the next text line flushes the count into the string. Named explicitly rather than `*.txt`,
 for the same reason the packing scripts name `password.txt` rather than globbing: a pattern sweeping
 up every text file would one day take a line out of a password.

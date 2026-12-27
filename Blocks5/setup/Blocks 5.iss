@@ -27,6 +27,7 @@ Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 
 [CustomMessages]
 english.ShowReadme=Show readme file
+english.ReadmeFile=readme-en.txt
 english.ShowUserDirectory=Show user directory (screenshots, videos, levels)
 english.WindowedMode=Blocks 5 (windowed mode)
 english.VisitBlocks5Website=Visit Blocks 5 Website
@@ -34,7 +35,8 @@ english.VisitScherfgenWebsite=Visit Scherfgen-Software Website
 english.UninstallBlocks5=Uninstall Blocks 5
 english.LegalPage=Legal notice and privacy policy
 english.LegalPageURL=https://www.david-scherfgen.de/stuff/blocks-5/legal-en.html
-german.ShowReadme=Readme-Datei anzeigen (englisch)
+german.ShowReadme=Readme-Datei anzeigen
+german.ReadmeFile=readme-de.txt
 german.ShowUserDirectory=Benutzerverzeichnis anzeigen (Screenshots, Videos, Levels)
 german.WindowedMode=Blocks 5 (Fenstermodus)
 german.VisitBlocks5Website=Blocks 5-Webseite besuchen
@@ -45,7 +47,6 @@ german.LegalPageURL=https://www.david-scherfgen.de/stuff/blocks-5/legal-de.html
 
 [Tasks]
 Name: "CreateDesktopIcon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
-Name: "ShowReadme"; Description: "{cm:ShowReadme}"
 
 ; Left behind by versions before 1.2.0, which switched the update check with
 ; them. Each player switches it in the game's options now, and Setup does not
@@ -57,8 +58,13 @@ Type: files; Name: "{app}\update_checker_enable.bat"
 Type: files; Name: "{app}\.update_checker"
 ; Its name depends on the version and the language it was installed in.
 Type: files; Name: "{group}\Blocks 5 (HQ2X*.lnk"
-; What only 1.1.1 and 1.1.2 needed. Some of the names are common ones and the
+; These opened readme.txt, which goes further down. The Setup puts its own in
+; their place afterwards, in the language it runs in now.
+Type: files; Name: "{group}\Show readme file.lnk"
+Type: files; Name: "{group}\Readme-Datei anzeigen (englisch).lnk"
+; What only 1.1.1 and 1.1.2 had. Some of the names are common ones and the
 ; folder is the player's choice, so they go only where it holds an older game.
+Type: files; Name: "{app}\readme.txt"; Check: HoldsOldVersion
 Type: files; Name: "{app}\_config_de.xml"; Check: HoldsOldVersion
 Type: files; Name: "{app}\_config_en.xml"; Check: HoldsOldVersion
 Type: files; Name: "{app}\config.xml"; Check: HoldsOldVersion
@@ -92,7 +98,7 @@ Source: "..\stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs crea
 [Icons]
 Name: "{group}\Blocks 5"; Filename: "{app}\blocks5.exe"; WorkingDir: "{app}"
 
-Name: "{group}\{cm:ShowReadme}"; Filename: "{app}\readme.txt"
+Name: "{group}\{cm:ShowReadme}"; Filename: "{app}\{cm:ReadmeFile}"
 Name: "{group}\{cm:ShowUserDirectory}"; Filename: "{app}\showuserdir.exe"
 Name: "{group}\{cm:WindowedMode}"; Filename: "{app}\blocks5.exe"; Parameters: "-windowed"; WorkingDir: "{app}"
 Name: "{group}\{cm:VisitBlocks5Website}"; Filename: "{app}\Blocks 5 Website.url"; WorkingDir: "{app}"
@@ -101,7 +107,6 @@ Name: "{group}\{cm:UninstallBlocks5}"; Filename: "{uninstallexe}"
 Name: "{userdesktop}\Blocks 5"; Filename: "{app}\blocks5.exe"; WorkingDir: "{app}"; Tasks: CreateDesktopIcon
 
 [Run]
-Filename: "notepad.exe"; Parameters: "{app}\readme.txt"; Flags: nowait; Tasks: ShowReadme
 Filename: "{app}\blocks5.exe"; Description: "{cm:LaunchProgram,Blocks 5}"; Flags: nowait postinstall skipifsilent
 
 ; Written by the game, so the uninstaller does not know of them by itself: SDL

@@ -24,6 +24,7 @@
 #include "gui_listbox.h"
 #include "gui_multilineeditbox.h"
 #include "gui_scrollbar.h"
+#include "gui_scrolltext.h"
 #include "gui_statictext.h"
 #include "player.h"
 #include "electronics.h"
@@ -264,6 +265,15 @@ namespace
 			appendPoint(out, "selected", static_cast<int>(p_textBox->getSelectionStart()), static_cast<int>(p_textBox->getSelectionEnd()));
 			out += ",\"lineHeight\":";
 			appendInt(out, p_textBox->getFont()->getLineHeight());
+		}
+
+		// A text to scroll through. How far, its scroll bar says.
+		GUI_ScrollText* p_scrollText = dynamic_cast<GUI_ScrollText*>(p_element);
+		if(p_scrollText)
+		{
+			out += ",\"value\":\"";
+			appendEscaped(out, p_scrollText->getText());
+			out += "\"";
 		}
 
 		out += "}";
@@ -931,7 +941,7 @@ void pollRequests()
 	int x = 0, y = 0;
 	uint freezeMs = 0;
 	int x1 = 0, y1 = 0, step = 0;
-	char fontName[64] = "";
+	char fontName[256] = "";
 	int textAt = 0;
 	if(sscanf(line, "hit %d %d", &x, &y) == 2) answer = hitAt(x, y);
 	else if(sscanf(line, "touchsweep %d %d %d %d %d", &x, &y, &x1, &y1, &step) == 5 && step > 0)
@@ -968,7 +978,7 @@ void pollRequests()
 		GUI_Element* p_field = GUI::inst().textFieldTapped(Vec2i(x, y), Vec2i(x1, y1));
 		answer = (p_field ? p_field->getFullName() : std::string("-")) + "\n";
 	}
-	else if(sscanf(line, "wrap %63s %d %d %d %n", fontName, &x, &y, &x1, &textAt) == 4 && textAt > 0)
+	else if(sscanf(line, "wrap %255s %d %d %d %n", fontName, &x, &y, &x1, &textAt) == 4 && textAt > 0)
 	{
 		// The rest of the line wrapped by adjustText() at every width from y
 		// to x1, in a font with italic x: a line a width, holding the lines
@@ -989,9 +999,9 @@ void pollRequests()
 				const std::string wrapped = p_font->adjustText(text, width);
 				std::string lines, widths;
 
-				// A line that begins inside a heading is drawn slanted from its
-				// first letter, so it is measured behind one <h> for each
-				// heading open there.
+				// In a font in ink, a line that begins inside a heading is
+				// drawn slanted from its first letter, so it is measured
+				// behind one <h> for each heading open there.
 				std::string open;
 				for(size_t start = 0;;)
 				{

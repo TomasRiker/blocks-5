@@ -57,11 +57,11 @@ for the last level: the press goes to the list, which selects its own last entry
 campaign* at level 0, with nothing saying so. There is no list of levels to click instead, so take the
 focus off it by clicking any of the six buttons, or drive by element name.
 
-**Two windows open themselves over the menu, and `b5_start` writes both markers away.** The CRT offer
-appears on a first start and the donation window once enough time has been played — which a machine that
-has run the tests often enough reaches on its own. Both are one-shot, so no test touching the menu is
-repeatable while they may appear; `.crt_offered` and `.donation_asked` are written exactly as the game
-writes them.
+**Two windows open themselves over the menu, and `b5_start` writes their markers.** What is new appears after
+an update, the CRT offer on a first start. Both are one-shot, so no test touching the menu is repeatable while
+they may appear; `.crt_offered` is written exactly as the game writes it, and `.updated_from` with the version
+running, which nothing is newer than. `whatsnew.sh` is the test of the two and leaves them to appear
+(`B5_KEEP_WHATS_NEW`, `B5_KEEP_CRT_OFFER`).
 
 **A request reaches the hook by rename, never by redirection.** The hook polls `request` once a logic tick
 and `echo > request` creates the file empty before it writes, so a poll in that gap reads an empty line,
@@ -225,8 +225,8 @@ errors all the same, `log.txt` has one a frame and the script says so.
 
 **`LinuxBuild/test/fatal.sh` breaks the game's own files one at a time** (`filesystem.md`) and reads what the
 window it gives up with is handed, through a `zenity` of its own: `data.zip` missing, cut short, with one bit
-wrong or one file gone, the same for a skin and the campaign, `-simulateerror` in both languages, a real crash and
-a user folder that cannot be made. It runs in a copy of the game folder without the loose skins and levels of the
+wrong or one file gone, the same for a skin and the campaign, the changelog missing after an update,
+`-simulateerror` in both languages, a real crash and a user folder that cannot be made. It runs in a copy of the game folder without the loose skins and levels of the
 working tree, which would stand in for a missing archive. The other half is a level of somebody else's with a skin
 and a track that are missing or damaged, which has to be played with a toast and no window.
 `WebBuild/test/report.js` does the same for the page: the text, its buttons, both languages and a crash.
@@ -500,10 +500,10 @@ since German is the longer of the two everywhere else. It was proved against the
 <to> <text>` answers a line a width, each holding the lines `adjustText` broke the text into and how wide
 each is drawn - hundreds of layouts in one tick, where a request a width would cost a tick each. A line is
 measured behind one `<h>` for each heading open where it begins, since a heading broken across lines is
-slanted from the first letter of the second. `smoke.sh` lays out three texts full of keycaps whose names
-hold a space, glued to words and punctuation and paired by half spaces, in both fonts the GUI wraps with,
-upright and slanted, from 1 to 600 pixels. No line may stop inside `<k>…</k>`: against `adjustText` without
-its keycap guard, 1450 of the 7200 answers broke inside one. And none may be wider than its width unless
+slanted from the first letter of the second, in a font in ink. `smoke.sh` lays out three texts full of keycaps whose names
+hold a space, glued to words and punctuation and paired by half spaces, in both fonts the GUI wraps with and
+the notes', upright and slanted, from 1 to 600 pixels. No line may stop inside `<k>…</k>`: against `adjustText` without
+its keycap guard, 1450 of the GUI fonts' 7200 answers broke inside one. And none may be wider than its width unless
 all it holds is one keycap or one character, which no width makes narrower: against `adjustText` counting
 no slant, 624 answers held one. A row of the help table follows, tabs and all, from 160 pixels, where its
 two stops fit; 319 of its 1764 answers ran over against an `adjustText` that carried a tab moved down by its

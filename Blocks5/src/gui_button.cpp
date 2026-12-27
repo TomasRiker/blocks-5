@@ -36,6 +36,7 @@ IMPL_CTOR(GUI_Button)
 	imageInset = 0;
 	positionOnTexture = Vec2i(0, 0);
 	clickedPositionOnTexture = Vec2i(0, 0);
+	imageSize = Vec2i(0, 0);
 	p_image = 0;
 
 	stdColor = Vec4f(1.0f, 1.0f, 1.0f, 0.85f);
@@ -132,7 +133,8 @@ void GUI_Button::onRender()
 		if(p_image)
 		{
 			// render the image
-			Engine::inst().renderSprite(p_image, Vec2i(0, offset), positionOnTexture, size, Vec4f(1.0f));
+			const Vec2i shown = imageSize.x > 0 && imageSize.y > 0 ? imageSize : size;
+			Engine::inst().renderSprite(p_image, (size - shown) / 2 + Vec2i(0, offset), positionOnTexture, shown, Vec4f(1.0f));
 		}
 	}
 	else
@@ -260,6 +262,9 @@ void GUI_Button::readAttributes(TiXmlElement* p_element)
 
 		e->QueryIntAttribute("u2", &clickedPositionOnTexture.x);
 		e->QueryIntAttribute("v2", &clickedPositionOnTexture.y);
+
+		e->QueryIntAttribute("w", &imageSize.x);
+		e->QueryIntAttribute("h", &imageSize.y);
 	}
 
 	e = p_element->FirstChildElement("ExtendedStyle");

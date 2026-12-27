@@ -59,7 +59,7 @@ void GUI_StaticImage::setRawImageFilename(const std::string& rawImageFilename)
 	setImageFilename(localizeString(rawImageFilename));
 }
 
-// The donation window's background carries $MM_DONATE_BACKGROUND_FILENAME.
+// The menu's legal line carries $MM_LEGAL_FILENAME.
 // See GUI_Button::onUpdate - the same thing for the same reason.
 void GUI_StaticImage::onUpdate()
 {

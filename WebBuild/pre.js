@@ -1,6 +1,6 @@
 // pre.js - browser-side setup that must happen before main() runs.
 
-// Seven knobs on the query string, the one way to reach them on a phone. All
+// Eight knobs on the query string, the one way to reach them on a phone. All
 // become command-line arguments and nothing else:
 //
 //   ?perf=1         -perf, the frame timings on the screen.
@@ -13,6 +13,8 @@
 //   ?simulateerror=1, ?simulatecrash=1
 //                   the switches of the same names, to see what a player sees
 //                   when the game gives up or crashes.
+//   ?lastplayed=V   -lastplayed V, to see what a player of version V sees after
+//                   the update.
 //
 // A knob that set a Module property Emscripten reads would also have to be
 // named in -sINCOMING_MODULE_JS_API, or the start aborts under ASSERTIONS.
@@ -54,6 +56,11 @@
   var frameDelay = parseInt(query.get('framedelay'), 10);
   if (frameDelay > 0) {
     Module['arguments'] = (Module['arguments'] || []).concat(['-framedelay', String(frameDelay)]);
+  }
+
+  var lastPlayed = query.get('lastplayed');
+  if (/^[0-9.]+$/.test(lastPlayed)) {
+    Module['arguments'] = (Module['arguments'] || []).concat(['-lastplayed', lastPlayed]);
   }
 })();
 

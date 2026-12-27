@@ -62,11 +62,14 @@ void GUI_ListBox::onRender()
 		gui.renderSelection(Vec2f(2.0f, top), Vec2f(static_cast<float>(size.x - 2), top + static_cast<float>(h)), focused);
 	}
 
-	// render the list items
+	// Render the items whose row is in sight. The font's glyphs reach a
+	// little over their row, so one that is not would still show the tips of
+	// its letters at the edge.
 	int y = 2;
 	for(std::vector<ListItem>::const_iterator i = items.begin(); i != items.end(); ++i)
 	{
-		p_font->renderText(localizeString(i->text), Vec2i(4, y), active ? Vec4f(1.0f, 1.0f, 1.0f, 1.0f) : Vec4f(0.5f, 0.5f, 0.5f, 1.0f));
+		const bool visible = y + h - scroll > 2 && y - scroll < size.y - 2;
+		if(visible) p_font->renderText(localizeString(i->text), Vec2i(4, y), active ? Vec4f(1.0f, 1.0f, 1.0f, 1.0f) : Vec4f(0.5f, 0.5f, 0.5f, 1.0f));
 		y += h;
 	}
 
@@ -250,12 +253,11 @@ void GUI_ListBox::setSelection(int selection)
 	if(selection != -1)
 	{
 		// make sure the selection is visible
-		int h = p_font->getLineHeight();
-		int sy = 2 + selection * h;
-		int vsy = sy - scroll;
-		if(vsy < 0) scroll += vsy;
-		else if(vsy > size.y - h) scroll += vsy - (size.y - h);
-		if(scroll < 0) scroll = 0;
+		const int h = p_font->getLineHeight();
+		const int y = selection * h;
+		const int page = size.y - 4;
+		if(y < scroll) scroll = y;
+		else if(y + h > scroll + page) scroll = y + h - page;
 	}
 
 	updateScrollBar();

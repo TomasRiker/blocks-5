@@ -59,7 +59,7 @@ uncompressed, four bytes of overhead. 14.17 MiB, of which
 | `levels/campaigns/blocks.zip` | 8.93 MiB — the 42 levels and all eleven music tracks |
 | `data.zip` | 3.51 MiB — every sprite, dialog, font and sound effect |
 | `levels/skins/*.zip` | 1.72 MiB — the five skins |
-| the rest | 12 KiB — two example levels and five readmes |
+| the rest | 33 KiB — the two changelogs, two example levels and five readmes |
 
 Nothing here compresses further over the wire: it is Ogg Vorbis, PNG and
 deflated zip all the way down. The music is 32 minutes of stereo at an average

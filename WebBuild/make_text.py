@@ -56,13 +56,13 @@ def read_font(path):
 def load_string(languages, ident, lang):
     """Fetch a text out of data/languages.txt, the way loadString does at runtime.
 
-    The file is Latin-1, the language tag comes after the section sign (0xA7),
-    and the pilcrow (0xB6) would be a line break - for a single line that is an
-    error and not a silent truncation.
+    The file is UTF-8 with a byte order mark, the language tag comes after the
+    section sign (0xA7), and the pilcrow (0xB6) would be a line break - for a
+    single line that is an error and not a silent truncation.
     """
     body = None
     found = False
-    for line in open(languages, encoding='latin-1').read().split('\n'):
+    for line in open(languages, encoding='utf-8-sig').read().split('\n'):
         line = line.rstrip('\r')
         if line.startswith('$'):
             if found:

@@ -314,11 +314,6 @@ void Object::render(RenderLayer layer,
 	{
 		Font* p_font = GUI::inst().getFont();
 
-		Font::Options options = p_font->getOptions();
-		options.italic = 4;
-		p_font->pushOptions();
-		p_font->setOptions(options);
-
 		Vec2i dim;
 		std::string str = localizeString(sayText);
 		p_font->measureText(str, &dim, 0);
@@ -337,17 +332,16 @@ void Object::render(RenderLayer layer,
 
 		// The tail is a triangle: a quad with its last corner doubled draws
 		// it and a second triangle of no area.
-		const float top = 0.85f * sayAlpha;
-		const float bottom = 0.6f * sayAlpha;
-		const Vec4f fill(0.75f, 0.75f, 1.0f, top);
+		const Vec4f fill(0.05f, 0.55f, 0.78f, 0.9f * sayAlpha);
+		const Vec4f fillBelow(fill.r, fill.g, fill.b, 0.75f * sayAlpha);
 		const float right = static_cast<float>(15 + dim.x - 25);
 		const float low = static_cast<float>(15 + dim.y);
 		const Vec2f tail[4] = {Vec2f(2.0f, 2.0f), Vec2f(15.0f, 15.0f), Vec2f(5.0f, 15.0f), Vec2f(5.0f, 15.0f)};
-		const Vec2f flat[4] = {Vec2f(8.5f, 8.5f), Vec2f(8.5f, 8.5f), Vec2f(8.5f, 8.5f), Vec2f(8.5f, 8.5f)};
-		renderer.quad(renderer.state(), tail, flat, fill);
+		const Vec4f tailColors[4] = {fill, fill, fill, fill};
+		renderer.quad(tail, tailColors);
 		const Vec2f body[4] = {Vec2f(-10.0f, 15.0f), Vec2f(right, 15.0f), Vec2f(right, low), Vec2f(-10.0f, low)};
-		const Vec4f bodyColors[4] = {fill, fill, Vec4f(0.75f, 0.75f, 1.0f, bottom), Vec4f(0.75f, 0.75f, 1.0f, bottom)};
-		renderer.quad(renderer.state(), body, flat, bodyColors);
+		const Vec4f bodyColors[4] = {fill, fill, fillBelow, fillBelow};
+		renderer.quad(body, bodyColors);
 
 		std::vector<Vec2f> outline;
 		outline.push_back(Vec2f(2.0f, 2.0f));
@@ -365,8 +359,6 @@ void Object::render(RenderLayer layer,
 		if(mirrorX == -1) textPosition.x -= dim.x - 10;
 		if(mirrorY == -1) textPosition.y -= dim.y - 10;
 		p_font->renderText(str, Vec2i(8, 7) + textPosition, Vec4f(1.0f, 1.0f, 1.0f, sayAlpha));
-
-		p_font->popOptions();
 	}
 
 	renderer.pop();

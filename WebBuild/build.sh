@@ -157,6 +157,8 @@ echo "### compiled $total translation units OK ###"
 WEBROOT="$OUT/webroot"
 rm -rf "$WEBROOT"; mkdir -p "$WEBROOT/levels/campaigns" "$WEBROOT/levels/skins" "$WEBROOT/screenshots" "$WEBROOT/videos"
 cp "$GAME/data.zip"                    "$WEBROOT/"           2>/dev/null
+# What the game shows as new after an update. The readme it never opens.
+cp "$GAME"/changelog-*.txt             "$WEBROOT/"           2>/dev/null
 # Exactly the three files stage.bat puts into levels/. A levels/*.xml plus
 # levels/*.ogg glob would reach into the author's working directory: the 42
 # source levels and the 11 music tracks blocks.zip is built from, all 53 of them

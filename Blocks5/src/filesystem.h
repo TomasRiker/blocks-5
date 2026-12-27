@@ -72,6 +72,10 @@ public:
 	bool createDirectory(const std::string& directory);
 	bool deleteDirectory(const std::string& directory);
 	std::string readStringFromFile(const std::string& filename);
+	// A text written in UTF-8 as the game holds text, in Latin-1: what
+	// languages.txt and the changelog are read with. A byte order mark at the
+	// start goes, and a character Latin-1 has no byte for becomes a '?'.
+	std::string readTextFromFile(const std::string& filename);
 	bool writeStringToFile(const std::string& text, const std::string& filename);
 	void popCurrentDir();
 	void pushCurrentDir(const std::string& dir);

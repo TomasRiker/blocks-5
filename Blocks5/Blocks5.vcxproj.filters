@@ -70,6 +70,9 @@
     <ClCompile Include="src\help.cpp">
       <Filter>Game</Filter>
     </ClCompile>
+    <ClCompile Include="src\whatsnew.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
     <ClCompile Include="src\level.cpp">
       <Filter>Game</Filter>
     </ClCompile>
@@ -359,6 +362,9 @@
       <Filter>Engine</Filter>
     </ClCompile>
     <ClCompile Include="src\gui_scrollbar.cpp">
+      <Filter>Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gui_scrolltext.cpp">
       <Filter>Engine</Filter>
     </ClCompile>
     <ClCompile Include="src\gui_staticimage.cpp">
@@ -837,6 +843,9 @@
     <ClInclude Include="src\help.h">
       <Filter>Game</Filter>
     </ClInclude>
+    <ClInclude Include="src\whatsnew.h">
+      <Filter>Game</Filter>
+    </ClInclude>
     <ClInclude Include="src\level.h">
       <Filter>Game</Filter>
     </ClInclude>
@@ -1137,6 +1146,9 @@
     <ClInclude Include="src\gui_scrollbar.h">
       <Filter>Engine</Filter>
     </ClInclude>
+    <ClInclude Include="src\gui_scrolltext.h">
+      <Filter>Engine</Filter>
+    </ClInclude>
     <ClInclude Include="src\gui_staticimage.h">
       <Filter>Engine</Filter>
     </ClInclude>
@@ -1219,6 +1231,9 @@
       <Filter>Engine</Filter>
     </ClInclude>
     <ClInclude Include="src\updatecheck.h">
+      <Filter>Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="src\versionnumber.h">
       <Filter>Engine</Filter>
     </ClInclude>
     <ClInclude Include="src\upscaler.h">

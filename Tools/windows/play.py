@@ -138,15 +138,7 @@ def firstStart():
     d.check(d.waitFor(lambda: game.window.rect == screen, 5), 'it fills the screen', game.window.rect)
     d.check(d.colours(d.shoot('first-start')) > 1000, 'and shows something')
 
-    def frame(x, y):
-        """A click on a pixel of the game's 640x480. A release build cannot be
-        asked where its buttons are, so they stand here as numbers."""
-        game.window.activate()
-        left, top, w, h = game.window.client
-        scale = min(w / 640, h / 480)
-        d.clickAt(round(left + w / 2 + (x - 320) * scale), round(top + h / 2 + (y - 240) * scale))
-
-    frame(209, 324)         # No, thanks, to the CRT filter
+    d.clickPicture(game.window, *d.CRT_NO_THANKS)
     d.shoot('menu')
     game.press('F11')
     pictures = [f for f in os.listdir(os.path.join(d.HOME, 'screenshots')) if f != 'readme.txt']
@@ -167,7 +159,7 @@ def firstStart():
     d.check(game.window.rect == screen, 'and back', game.window.rect)
     d.shoot('fullscreen-again')
 
-    frame(572, 472)         # Legal Notice & Privacy
+    d.clickPicture(game.window, 572, 472)       # Legal Notice & Privacy
     d.browser('Blocks 5: Legal Notice and Privacy Policy')
     game.window.activate()
     time.sleep(2)
@@ -203,10 +195,12 @@ def updateCheck():
     d.home('1.1.2', [('.update_checker', '1')])
     game = d.Game(HOOKS, '-windowed', '-nosplash', hooks=True, folder=FOLDER,
                   environment={'B5_UPDATE_URL': 'http://127.0.0.1:%d/version.txt' % server.server_address[1]})
-    box = d.waitWindow(30, title='Read changelog?')
-    if d.check(box, 'a player of 1.1.2 is offered the changelog'): box.child('No').click()
     opened(game)
     if not game.waitState('GS_Menu'): raise d.GameStopped(game)
+    text = game.element('WhatsNewPane.WhatsNew.Text')
+    d.check(text['shown'] and text['value'].startswith('Version ' + d.VERSION), 'a player of 1.1.2 sees what is new', text)
+    d.shoot('whatsnew')
+    game.click('WhatsNewPane.WhatsNew.OK')
     toast = d.waitFor(lambda: [t for t in game.look()['toasts'] if 'UPDATE_CHECK_NOW_OFF' in t], 5)
     d.check(toast, 'and told that the check at every start is off now', game.tree['toasts'])
     d.check(d.inHome('.update_checker') is None, 'the old switch is gone')

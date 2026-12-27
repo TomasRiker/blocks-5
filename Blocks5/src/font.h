@@ -33,8 +33,8 @@ public:
 		int shadows;
 		// The slant: how far a glyph's top is drawn right of its foot, in
 		// pixels of a 25-row glyph cell, font.xml's. Every other font leans
-		// by the same angle (leanFor). <h> sets 4, and so does a speech
-		// balloon.
+		// by the same angle (leanFor). Only <h> in a font in ink has one:
+		// letters this small lose their shape in it.
 		int italic;
 	};
 
@@ -55,6 +55,9 @@ public:
 	std::string adjustText(const std::string& text, int maxWidth);
 
 	int getLineHeight() const;
+
+	// A heading's, <h>...</h>, multiplied by the colour its text is drawn in.
+	static const Vec4f HEADING_COLOR;
 
 	// The ink a font of handwriting names; false, color untouched, if none.
 	bool getInkColor(Vec4f& color) const;
@@ -106,6 +109,7 @@ private:
 		// entry is built. Set only on an entry that is kept.
 		Vec2i dimensions;
 		std::vector<QuadVertex> glyphs;
+		std::vector<QuadVertex> headingGlyphs;
 		std::vector<Vec2f> keyBoxes;
 	};
 
@@ -129,6 +133,8 @@ private:
 	// (Options::italic) in this font.
 	int leanFor(int italic) const;
 
+	int getHeadingItalic() const;
+
 	// The rows a keycap frame occupies inside a glyph cell, as (top, height).
 	Vec2i getKeyBoxRows() const;
 
@@ -142,8 +148,8 @@ private:
 
 	void rememberDimensions(const std::string& text, const Vec2i& dimensions);
 	void forgetDimensions(const std::string& key);
-	void buildText(const std::string& text, std::vector<QuadVertex>& glyphs, std::vector<Vec2f>& keyBoxes);
-	void drawText(const StringCacheEntry& entry, const Vec4f& color) const;
+	void buildText(const std::string& text, StringCacheEntry& entry);
+	void drawText(const StringCacheEntry& entry, const Vec4f& color, const Vec4f& headingColor) const;
 
 	// Both caches key on this, and it is a reference into cacheKeyBuffer.
 	const std::string& cacheKey(const std::string& text);

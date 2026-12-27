@@ -17,7 +17,7 @@ Exit code 1 as soon as anything is reported.
 
 | check | what it checks |
 | --- | --- |
-| `encoding` | Pure ASCII and LF in the sources, scripts and pages - LinuxBuild's and Tools' too - and in what the web build serves, UTF-8 and LF in the two legal pages, CRLF in the shipped files and in every `.bat`. |
+| `encoding` | Pure ASCII and LF in the sources, scripts and pages - LinuxBuild's and Tools' too - and in what the web build serves, UTF-8 and LF in the two legal pages, CRLF in the shipped texts and in every `.bat`, and in those texts ASCII, or UTF-8 with a byte order mark and no character beyond Latin-1. |
 | `project_files` | A new source file must be in the `.vcxproj` and in its `.filters`. |
 | `hooks_layout` | No `BLOCKS5_TEST_HOOKS` conditional in a header - the define reaches two translation units, so a member behind it gives its class two sizes. |
 | `render_layers` | A render layer is named, never a number. |
@@ -26,10 +26,11 @@ Exit code 1 as soon as anything is reported.
 | `direct_gl_scope` | In `texture.cpp` and `engine.cpp`, a raw call stands in a block that declared a `Renderer::DirectGL` before it. |
 | `shader_names` | No name in a shader is a word that some version of GLSL, HLSL or Cg reserves: a driver may know it and refuse it. |
 | `naming` | The filename is the class name in lower case. |
-| `version` | The version number lives in four places and must not drift. |
+| `version` | The version number lives in five places and must not drift. |
 | `gui_paths` | Every element path in the code must exist in a dialog XML. |
 | `strings` | Every `$ID` must be in `languages.txt`, in English and in German. |
 | `bindings` | Every `%BINDING{...}` must name an action that `main.cpp` registers. |
+| `changelog` | The changelogs have the form the game reads, and the same points in both languages. |
 | `xml_attrs` | An attribute written and read nowhere is dead weight or a typo. |
 | `config` | What `Engine::saveConfig` writes must be read back again. |
 | `ctor_init` | Scalar and pointer members that the constructor does not set. |
@@ -146,8 +147,9 @@ and the setup with Visual Studio 2022 and 2026 and tries both on Windows Server
     python play.py menu   STAGE --mesa MESA --hooks EXE
     python play.py levels STAGE --mesa MESA --hooks EXE
 
-`installer.py` installs the game for a new player and over 1.1.2, page by page,
-starts it from the last page and uninstalls it. `play.py start` needs no test
+`installer.py` installs the game for a new player and over a 1.1.2 that has been
+played, page by page, starts it from the last page, which shows what is new only
+in the second case and only until it is closed, and uninstalls it. `play.py start` needs no test
 hooks: the window without a graphics driver, the one after a crash, a first
 start in the fullscreen, F11, F12, Alt+Return and the legal page. `menu` tries
 the update check and file names with umlauts through Windows' dialogs, `levels`

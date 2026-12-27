@@ -84,6 +84,9 @@ private:
 	std::string rawImageFilename;
 	Vec2i positionOnTexture;
 	Vec2i clickedPositionOnTexture;
+	// An image smaller than its button, which stands in the middle of it.
+	// (0, 0), the default, is one as large as the button.
+	Vec2i imageSize;
 	Vec4f stdColor;
 	Vec4f hoverColor;
 	Vec4f currentColor;

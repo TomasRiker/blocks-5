@@ -439,6 +439,7 @@ bool GUI_Element::load(TiXmlElement* p_element)
 				else if(type == "MultiLineEditBox") p_child = new GUI_MultiLineEditBox(name, this, position, size);
 				else if(type == "RadioButton") p_child = new GUI_RadioButton(name, this, position, size);
 				else if(type == "ScrollBar") p_child = new GUI_ScrollBar(name, this, position, size);
+				else if(type == "ScrollText") p_child = new GUI_ScrollText(name, this, position, size);
 				else if(type == "StaticImage") p_child = new GUI_StaticImage(name, this, position, size);
 				else if(type == "StaticText") p_child = new GUI_StaticText(name, this, position, size);
 				else if(type == "Window") p_child = new GUI_Window(name, this, position, size);

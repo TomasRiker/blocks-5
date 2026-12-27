@@ -53,7 +53,9 @@ reads it a line at a time and ignores every line that begins with a slash, so
 dropping those lines whole cannot change a single string: the branch that
 matches them does nothing at all, and in particular does not touch the count of
 empty lines that the next text line flushes into the string. The blank lines
-around a comment therefore stay - they are data.
+around a comment therefore stay - they are data. The file is UTF-8 with a byte
+order mark, which FileSystem::readTextFromFile takes off before that: it stays
+in front, and what counts as the first line begins after it.
 
 It is that one file by name, not *.txt, and the reason is the same one the
 packing scripts have: a skin's password.txt is packed unencrypted and deliberately,
@@ -77,6 +79,7 @@ USAGE = ('python3 Tools/strip_comments.py --out DIRECTORY'
 
 # The one file that is line-commented rather than XML.
 TEXT_FILE = 'languages.txt'
+BOM = b'\xef\xbb\xbf'
 
 
 def collect(names):
@@ -152,9 +155,9 @@ def readTree(data):
 def stripTextComments(data):
     """Take the comment lines out of languages.txt. Returns the new bytes and
     how many lines went."""
-    out = bytearray()
+    i = len(BOM) if data.startswith(BOM) else 0
+    out = bytearray(data[:i])
     dropped = 0
-    i = 0
     n = len(data)
 
     while i < n:
@@ -187,7 +190,7 @@ def readStrings(data):
     numEmptyLines = 0
     dontCollapse = False
 
-    i = 0
+    i = len(BOM) if data.startswith(BOM) else 0
     n = len(data)
     while i < n:
         c = data[i:i + 1]
@@ -208,7 +211,7 @@ def readStrings(data):
                 numEmptyLines = 0
             elif not texts:
                 texts = line
-            elif line[0:1] == b'\xa7':
+            elif line.startswith('\xa7'.encode('utf-8')):
                 texts += (b'\n' if dontCollapse else b'') + line
                 numEmptyLines = 0
             else:

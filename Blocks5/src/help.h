@@ -3,6 +3,8 @@
 
 #include "gui_element.h"
 
+class WhatsNew;
+
 class Help : public GUI_Element, public sigslot::has_slots<>
 {
 public:
@@ -16,6 +18,8 @@ public:
 
 private:
 	void updatePage();
+
+	WhatsNew* p_whatsNew;
 
 	GUI_Element* p_focusWhenClosed;
 	int page;

@@ -32,7 +32,7 @@ The game must run with `Blocks5\` as working directory (VS's default `$(ProjectD
 `data.zip` relative to the cwd. `Build.bat /run` does that; it must come last, since every argument
 after it goes to `blocks5.exe` untouched (`Build.bat Debug /rebuild /run -windowed`).
 
-Command line / launcher scripts — the whole list, all seven documented in `readme.txt`: `-windowed`
+Command line / launcher scripts — the whole list, all seven documented in the readme: `-windowed`
 (`windowed.bat`), `-fullscreen`, `-nosplash`, `-perf`, `-flushall`, `-uncapped`, `-nosound`. `-flushall` makes the renderer put
 every quad up on its own instead of batching it, the arm to measure the batching against and the
 bisecting tool for an ordering bug; `?flushall=1` is the same switch in the browser, as `?perf=1` is for
@@ -50,7 +50,8 @@ A tenth, `-novsync`, native only and in no readme either, has `-perf` show what 
 wait for the screen (`perf.md`). Two more of that kind, `-vertexshader` and `-novertexshader`, force one of the
 two ways to work out the quads' corners, between which a test at the start decides otherwise (`rendering.md`).
 `-simulateerror` and `-simulatecrash` (`?simulateerror=1`, `?simulatecrash=1`) bring up the window the game
-gives up with, the second by a real crash five seconds after the start. `-crashreport` is no switch for a person:
+gives up with, the second by a real crash five seconds after the start. `-lastplayed <x.y.z>` (`?lastplayed=<x.y.z>`) shows what the game shows after an update from that version
+(`filesystem.md`). `-crashreport` is no switch for a person:
 the crashed game starts itself again with it, to show that window.
 
 **Framebuffer objects, GL 2.0 shaders and vertex buffer objects are requirements; the game says so and
@@ -78,7 +79,7 @@ Four things run here, none needing Windows. Run at least the first two after any
 minute together.
 
 ```
-python3 Tools/verify.py      twenty-three static checks over the whole tree
+python3 Tools/verify.py      twenty-four static checks over the whole tree
 sh Tools/syntax.sh           compile every source with mingw; an ambiguous call, or an integer or a double to a float, fails it
 LinuxBuild/build.sh          the native build compiles and links with GCC
 cd WebBuild && ./build.sh    the browser port actually builds and links
@@ -243,7 +244,8 @@ browser they are core and the header `#define`s them through. The three of the f
   carry what spans files — an ordering between two of them, a check and what it guards, a platform
   difference — and the orientation.
 - **Comments are in English, and so is everything the build and test tools print.** German survives in
-  exactly four places, all data rather than prose: `data/languages.txt`, the inline `"\xA7" "de:…"`
+  exactly five places, all data rather than prose: `data/languages.txt`, `readme-de.txt` and
+  `changelog-de.txt`, the inline `"\xA7" "de:…"`
   strings, the second text of every `fatalError()`, which has to do without that file, and the two word lists
   in `verify.py`'s `comments` check together with the two faults `selftest.py` injects into it. Vocabulary where the obvious word is wrong: `massiv` is *solid*
   (`OF_MASSIVE` means impassable), `Ebene` is *layer* (*level* would collide with the class), and `Bild`
@@ -252,17 +254,17 @@ browser they are core and the header `#define`s them through. The three of the f
   `ShowUserDir`, `LinuxBuild` and `Tools`, all of it, and the files the web build serves beside them. Umlauts
   are written `ae oe ue ss` (`AE OE UE SS` inside an all-caps word), so the encoding of these files no longer
   matters to anything: ASCII is a subset of UTF-8, of Latin-1 and of every codepage, and none needs a BOM or
-  a `/utf-8` switch. The one exception is the two legal pages, `Blocks5/legal-*.html`: UTF-8, declared in
-  their head.
+  a `/utf-8` switch. The exceptions are texts to be read: the two legal pages, `Blocks5/legal-*.html`, UTF-8 declared
+  in their head, and `data/languages.txt`, `readme-de.txt` and `changelog-de.txt`, UTF-8 with a byte order mark.
   Keep it that way — one umlaut typed into a comment puts the tree back to being encoding-dependent.
-- **The three bytes that carry meaning are written as escapes.** `data/languages.txt` is Latin-1 and
-  shipped that way; the game parses it with `'\xA7'` (the section sign, §) in `engine.cpp`, `'\xB6'` (the
+- **The three bytes that carry meaning are written as escapes.** The game's text is Latin-1, which
+  `FileSystem::readTextFromFile` turns `data/languages.txt` and the changelog into; the game parses it with `'\xA7'` (the section sign, §) in `engine.cpp`, `'\xB6'` (the
   pilcrow, ¶, a line break) in `font.cpp` and `'\xB7'` (the middle dot, ·, a half space) in `font.h`; a
   few inline localized strings use the same syntax — `"\xA7" "de:…"`, split because a C++ hex escape is
   greedy and `"\xA7de:"` would parse as `\xA7d`. Those are a wire format shared with a data file, not
   text: they have to stay byte-exact whatever the source encoding is.
 - Source files use LF — except vendored third-party ones, which keep whatever they shipped with
-  (`src/stackwalker.*` is CRLF). Shipped text files (`readme.txt`, `levels/readme.txt`,
+  (`src/stackwalker.*` is CRLF). Shipped text files (the readmes, the changelogs,
   `data/languages.txt`) are deliberately CRLF, and so is every `.bat`: cmd can miss a label when it
   jumps in a file with bare LF endings, and one of them ships. `verify.py`'s `encoding` check holds
   both.
@@ -291,7 +293,7 @@ and do not repeat it.
 | `audio-video.md` | `audiocapture`, `videorecorder`, `sound*`, `streamedsound`, `as_*`, `sounds.xml`, `encode_sounds.py` | recording, loopback capture, the mix headroom, the sound sources and `sounds.xml` |
 | `input.md` | `engine.*`, `options.*`, `main.cpp`, `gs_game.*`, `touchkeyboard.*`, `inputtime.*`, `touch_controls.js` | each tick's input by when it happened, virtual keys and actions, the pause, the key grab, bindings by name, Windows' touch keyboard |
 | `objects.md` | `level`, `object`, every object source, `gs_*`, `cf_*`, `e_*`, `cat*.xml`, `levels/*.xml` | game states, the tick order, randoms in the render path, flash, the diamond machine, the hint note, presets, electronics, the level format |
-| `filesystem.md` | `file*`, `filesystem*`, `progressdb`, `transfer`, `campaign`, `gs_selectlevel`, `gs_menu`, `main.cpp`, `menu.xml` | archives and passwords, the two content roots, `ProgressDB`, single levels, the Manager |
+| `filesystem.md` | `file*`, `filesystem*`, `progressdb`, `transfer`, `campaign`, `gs_selectlevel`, `gs_menu`, `whatsnew`, `main.cpp`, `menu.xml` | archives and passwords, the two content roots, `ProgressDB`, single levels, the Manager, what the menu shows after an update |
 | `images.md` | `img_*`, `make_ico.py`, `make_icon.py`, `make_text.py`, `manifest.json`, `libs/stb` | decoding, the PNG writer, screenshots, every icon |
 | `web.md` | `WebBuild/` | the page, function keys, the boot screen, stamps and the service worker, memory, focus, the lifetime, Quit |
 | `gui-text.md` | `gui*`, `font.*`, `help.*`, `data/*.xml`, `languages.txt` | the font caches, the GUI tree and widgets, text fitting and keycaps, toasts, localization |

@@ -63,6 +63,7 @@ that the Visual Studio project compiles.
     test/nosound.sh     a machine without a sound output, and -nosound
     test/lostsound.sh   an output that goes away or changes while playing
     test/fatal.sh       missing and damaged files, a crash, and the window for them
+    test/whatsnew.sh    what the menu shows after an update, and in which order
     test/quit.sh        Quit in the editor and in a level played from it
     test/logic.sh       whether levels still run like 1.1.2, to the tick
     test/logic/         the levels for that, and what 1.1.2 did in them
@@ -213,6 +214,16 @@ that it has no output to open. The game has to start all the same, say why it is
 silent in `log.txt`, run every level of the campaign for ten seconds of game
 time, play a level with everything in it that makes a lasting sound, and quit
 as ever.
+
+### After an update
+
+    LinuxBuild/build.sh hooks && LinuxBuild/test/whatsnew.sh
+
+Three players start the game at the same time, each with a home folder of their
+own. One updates from 1.1.2 and has to see what is new until the window has been
+closed, then the CRT offer, and nothing at the next start.
+One has never played and gets the CRT offer alone. One goes through the button
+in the help, in German. To look at it: `blocks5 -lastplayed 1.1.2`.
 
 ### The window the game gives up with
 

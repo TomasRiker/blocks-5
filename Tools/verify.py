@@ -286,9 +286,10 @@ def check_encoding():
     """Pure ASCII and LF in the sources, scripts and pages - LinuxBuild's and
     Tools' too - CRLF in the shipped files and the .bat.
 
-    data/languages.txt and the two readme.txt are Latin-1 with CRLF and are
-    shipped that way, the legal pages UTF-8 with LF. One single umlaut in a
-    comment makes the encoding of the tree a question again."""
+    data/languages.txt and the German readme and changelog are UTF-8 with a
+    byte order mark, which every Notepad takes the hint of, and the legal pages
+    UTF-8 without one. One single umlaut in a comment makes the encoding of the
+    tree a question again."""
     bad = []
     # The pages, scripts and configs as well as the C++, the resource script
     # included: what CLAUDE.md holds to ASCII, and JavaScript takes a
@@ -309,7 +310,12 @@ def check_encoding():
         if b'\r' in data:
             bad.append('%s: CRLF, expected LF' % rel)
 
-    for rel in ('Blocks5/readme.txt', 'Blocks5/levels/readme.txt', 'Blocks5/data/languages.txt'):
+    for rel, encoding in (('Blocks5/readme-en.txt', 'ASCII'),
+                          ('Blocks5/readme-de.txt', 'UTF-8'),
+                          ('Blocks5/changelog-en.txt', 'ASCII'),
+                          ('Blocks5/changelog-de.txt', 'UTF-8'),
+                          ('Blocks5/levels/readme.txt', 'ASCII'),
+                          ('Blocks5/data/languages.txt', 'UTF-8')):
         p = os.path.join(ROOT, rel)
         if not os.path.exists(p):
             bad.append('%s: missing' % rel)
@@ -319,6 +325,17 @@ def check_encoding():
             bad.append('%s: no CRLF - this file is shipped that way' % rel)
         if data.count(b'\n') != data.count(b'\r\n'):
             bad.append('%s: mixed line endings' % rel)
+        try:
+            text = data.decode(encoding)
+        except UnicodeDecodeError as e:
+            bad.append('%s: not %s (%s)' % (rel, encoding, e))
+            continue
+        if encoding == 'UTF-8':
+            if not text.startswith('\ufeff'):
+                bad.append('%s: no byte order mark' % rel)
+            # The game's text is Latin-1, and what that lacks it shows as '?'.
+            for c in sorted(set(c for c in text[1:] if ord(c) > 0xFF)):
+                bad.append('%s: U+%04X is not in Latin-1, the game cannot show it' % (rel, ord(c)))
 
     # Every batch file is CRLF: cmd can miss a label, or land in the wrong
     # place, when it jumps in a file with bare LF endings - a GOTO that works
@@ -827,7 +844,7 @@ def check_naming():
 
 @check('version')
 def check_version():
-    """The version number lives in four places and must not drift.
+    """The version number lives in five places and must not drift.
 
     The .rc has been overlooked once already and stayed wrong for a whole
     version - that is the number Explorer shows and the one that stands in a
@@ -859,11 +876,11 @@ def check_version():
         if m:
             found['resources.rc ' + key] = m.group(1)
 
-    readme = os.path.join(ROOT, 'Blocks5', 'readme.txt')
-    if os.path.exists(readme):
-        m = re.search(r'==\s+v([\d.]+)', read(readme))
-        if m:
-            found['readme.txt Banner'] = m.group(1)
+    for name, pattern in (('readme-%s.txt', r'==\s+v([\d.]+)'),
+                          ('changelog-%s.txt', r'(?m)^Version ([\d.]+)')):
+        for lang in ('en', 'de'):
+            m = re.search(pattern, read(os.path.join(ROOT, 'Blocks5', name % lang)))
+            found[name % lang] = m.group(1) if m else 'none'
 
     if not found:
         return ['no version number found - the patterns no longer match']
@@ -920,7 +937,7 @@ def check_strings():
     if not os.path.exists(langs):
         return ['data/languages.txt missing']
 
-    text = read(langs)
+    text = read(langs, 'utf-8-sig')
     ids, bodies, current = set(), {}, None
     for line in text.split('\r\n' if '\r\n' in text else '\n'):
         if line.startswith('$'):
@@ -972,7 +989,7 @@ def check_bindings():
         return ['no registerAction() calls found in main.cpp']
 
     bad = []
-    text = read(langs)
+    text = read(langs, 'utf-8-sig')
     for n, line in enumerate(text.split('\r\n' if '\r\n' in text else '\n'), 1):
         # Only the bodies. A comment may well name the marker to explain it,
         # and the braces there hold no action.
@@ -982,6 +999,64 @@ def check_bindings():
             if m.group(1) not in registered:
                 bad.append('languages.txt:%d: %%BINDING names %s, which no action is'
                            % (n, m.group(1)))
+    return bad
+
+
+@check('changelog')
+def check_changelog():
+    """The changelogs have the form the game reads, and say the same in both languages.
+
+    WhatsNew::readChangelog (whatsnew.cpp) takes the file apart by its lines and
+    has nobody to complain to: a point it does not recognize becomes the end of
+    the one before it. The two files are compared by the number of points and
+    where they stand, which is what a point added to one of them alone changes."""
+    bad, shape = [], {}
+    for lang in ('en', 'de'):
+        name = 'changelog-%s.txt' % lang
+        lines = read(os.path.join(ROOT, 'Blocks5', name), 'utf-8-sig').split('\r\n')
+        versions = shape[lang] = []
+        rule = level = None
+        for n, line in enumerate(lines, 1):
+            def note(what):
+                bad.append('%s:%d: %s' % (name, n, what))
+            if len(line) > 80:
+                note('%d characters, 80 are the limit' % len(line))
+            # Markup and the three characters languages.txt gives a meaning.
+            for c in '<\xa7\xb6\xb7':
+                if c in line:
+                    note('"%s" means something to the game' % c)
+            if rule is not None:
+                if line != '-' * rule:
+                    note('no rule as long as the version above it')
+                rule = None
+                continue
+            m = re.match(r'Version ([\d.]+)$', line)
+            if m:
+                version = tuple(int(part) for part in m.group(1).split('.'))
+                if versions and version >= versions[-1][0]:
+                    note('the newest version comes first')
+                versions.append((version, []))
+                rule, level = len(line), None
+                continue
+            if not versions or not line:
+                continue
+            m = re.match(r'(    )?- \S', line)
+            if m:
+                level = 2 if m.group(1) else 1
+                versions[-1][1].append(level)
+            elif level is None or not re.match(' ' * (4 * level - 2) + r'\S', line):
+                note('neither a point nor the rest of one')
+            # The game puts a point's lines together with spaces.
+            if re.search(r'\S-$', line):
+                note('ends in a hyphen, which the game puts a space behind')
+
+    if [v for v, _ in shape['en']] != [v for v, _ in shape['de']]:
+        bad.append('the two changelogs do not have the same versions')
+    else:
+        for (version, en), (_, de) in zip(shape['en'], shape['de']):
+            if en != de:
+                bad.append('version %s: %d points in English and %d in German, or not at the same levels'
+                           % ('.'.join(map(str, version)), len(en), len(de)))
     return bad
 
 

@@ -24,8 +24,10 @@ const int KEY_BOX_SIDE = KEY_BOX_GAP + KEY_BOX_PAD;
 // credits' 32-row ones.
 const int SLANT_CELL = 25;
 
-// The slant <h> sets.
+// A heading stands out by its colour. A font in ink writes everything in the
+// one it has, so there a heading is slanted by this instead.
 const int HEADING_ITALIC = 4;
+const Vec4f Font::HEADING_COLOR(1.0f, 0.85f, 0.4f, 1.0f);
 
 // The geometry cache's budget, in quads and shared by every font. A quad is
 // four 16-byte QuadVertex, so this is 512 KB, against a measured worst case of
@@ -46,8 +48,8 @@ uint Font::lruClock = 0;
 
 size_t Font::entryQuads(const StringCacheEntry& entry)
 {
-	// Four vertices to a quad in both arrays.
-	return (entry.glyphs.size() + entry.keyBoxes.size()) / 4;
+	// Four vertices to a quad in all three arrays.
+	return (entry.glyphs.size() + entry.headingGlyphs.size() + entry.keyBoxes.size()) / 4;
 }
 
 void Font::resetCacheStats()
@@ -412,13 +414,13 @@ void Font::renderText(const std::string& text,
 		{
 			renderer.push();
 			renderer.translate(static_cast<float>(samples[i].x), static_cast<float>(samples[i].y));
-			drawText(entry, shadowColor);
+			drawText(entry, shadowColor, shadowColor);
 			renderer.pop();
 		}
 	}
 
 	// draw the string
-	drawText(entry, color);
+	drawText(entry, color, color * HEADING_COLOR);
 
 	renderer.pop();
 }
@@ -460,7 +462,7 @@ const Font::StringCacheEntry& Font::lookUpText(const std::string& text, bool cac
 
 		// Laid out into the scratch entry to learn what it costs, and swapped
 		// into the cache if the budget can be made to hold it.
-		buildText(text, scratchEntry.glyphs, scratchEntry.keyBoxes);
+		buildText(text, scratchEntry);
 
 		if(makeRoom(entryQuads(scratchEntry)))
 		{
@@ -483,6 +485,7 @@ const Font::StringCacheEntry& Font::lookUpText(const std::string& text, bool cac
 			created.lastUsed = ++lruClock;
 			created.dimensions = dimensions;
 			created.glyphs.swap(scratchEntry.glyphs);
+			created.headingGlyphs.swap(scratchEntry.headingGlyphs);
 			created.keyBoxes.swap(scratchEntry.keyBoxes);
 			cacheStats.entries++;
 			cacheStats.quads += entryQuads(created);
@@ -495,11 +498,11 @@ const Font::StringCacheEntry& Font::lookUpText(const std::string& text, bool cac
 	}
 
 	cacheStats.misses++;
-	buildText(text, scratchEntry.glyphs, scratchEntry.keyBoxes);
+	buildText(text, scratchEntry);
 	return scratchEntry;
 }
 
-void Font::drawText(const StringCacheEntry& entry, const Vec4f& color) const
+void Font::drawText(const StringCacheEntry& entry, const Vec4f& color, const Vec4f& headingColor) const
 {
 	Renderer& renderer = Renderer::inst();
 
@@ -520,26 +523,31 @@ void Font::drawText(const StringCacheEntry& entry, const Vec4f& color) const
 	{
 		renderer.quads(renderer.state(), &entry.glyphs[0], static_cast<uint>(entry.glyphs.size()), color);
 	}
+	if(!entry.headingGlyphs.empty())
+	{
+		renderer.quads(renderer.state(), &entry.headingGlyphs[0], static_cast<uint>(entry.headingGlyphs.size()), headingColor);
+	}
 }
 
 void Font::buildText(const std::string& text,
-					 std::vector<QuadVertex>& glyphs,
-					 std::vector<Vec2f>& keyBoxes)
+					 StringCacheEntry& entry)
 {
-	glyphs.clear();
+	std::vector<Vec2f>& keyBoxes = entry.keyBoxes;
+	entry.glyphs.clear();
+	entry.headingGlyphs.clear();
 	keyBoxes.clear();
 
 	// One quad per byte at most: only a line break, a tab, a half space and
 	// the markup emit none. The scratch vectors are fresh whenever the last
 	// entry was kept, and a long string would otherwise grow through a dozen
 	// reallocations.
-	glyphs.reserve(text.length() * 4);
+	entry.glyphs.reserve(text.length() * 4);
 
 	Vec2i cursor(0, offset);
 
 	// <h> holds only within this string, but it pushes onto the font's own
 	// options stack. The counter keeps the two apart: without it a missing
-	// </h> would leave every later text italic, and an extra one would pop the
+	// </h> would leave every later text a heading, and an extra one would pop the
 	// caller's saved options or top() an empty stack.
 	size_t openTags = 0;
 
@@ -575,7 +583,7 @@ void Font::buildText(const std::string& text,
 		else if(r >= 2 && text[i] == '<' && text[i + 1] == 'h' && text[i + 2] == '>')
 		{
 			optionsStack.push(options);
-			options.italic = HEADING_ITALIC;
+			options.italic = getHeadingItalic();
 			openTags++;
 			i += 2;
 		}
@@ -619,6 +627,7 @@ void Font::buildText(const std::string& text,
 			const float u0 = static_cast<float>(t.x), v0 = static_cast<float>(t.y);
 			const float u1 = static_cast<float>(t.x + ts.x), v1 = static_cast<float>(t.y + ts.y);
 
+			std::vector<QuadVertex>& glyphs = openTags > 0 && !hasInk ? entry.headingGlyphs : entry.glyphs;
 			glyphs.push_back(QuadVertex(x + lean,     y,     u0, v0));
 			glyphs.push_back(QuadVertex(x + w + lean, y,     u1, v0));
 			glyphs.push_back(QuadVertex(x + w,        y + h, u1, v1));
@@ -824,7 +833,7 @@ void Font::measureText(const std::string& text,
 		else if(r >= 2 && text[i] == '<' && text[i + 1] == 'h' && text[i + 2] == '>')
 		{
 			optionsStack.push(options);
-			options.italic = HEADING_ITALIC;
+			options.italic = getHeadingItalic();
 			openTags++;
 			i += 2;
 		}
@@ -958,7 +967,7 @@ std::string Font::adjustText(const std::string& text,
 			}
 
 			item.assign(1, static_cast<char>(c));
-			extent = getCharacterWidth(c) + leanFor(headings > 0 ? HEADING_ITALIC : options.italic);
+			extent = getCharacterWidth(c) + leanFor(headings > 0 ? getHeadingItalic() : options.italic);
 			advance = getCharacterWidth(c) + options.charSpacing;
 			space = isBreakSpace(c);
 		}
@@ -1042,6 +1051,12 @@ int Font::leanFor(int italic) const
 	return (italic * cellHeight + SLANT_CELL / 2) / SLANT_CELL;
 }
 
+int Font::getHeadingItalic() const
+{
+	// Without ink a heading has its colour, and stands as the text around it.
+	return hasInk ? HEADING_ITALIC : options.italic;
+}
+
 int Font::getLineHeight() const
 {
 	return lineHeight;
@@ -1061,9 +1076,8 @@ const Font::Options& Font::getOptions() const
 void Font::setOptions(const Font::Options& options)
 {
 	// Nothing to invalidate: every option the layout depends on is part of the
-	// cache key. Callers change options every frame - a speech balloon sets
-	// italic and puts it back, the credits' ending animates charScaling - and
-	// a cache emptied on each change would keep none of the GUI's strings.
+	// cache key. The credits' ending animates charScaling, and a cache emptied
+	// on each change would keep none of the GUI's strings.
 	this->options = options;
 }
 

@@ -52,7 +52,9 @@ for library, name, result, arguments in (
         (user32, 'GetAncestor', ctypes.c_size_t, [HANDLE, wintypes.UINT]),
         (user32, 'GetClipboardData', HANDLE, [wintypes.UINT]),
         (kernel32, 'GlobalLock', HANDLE, [HANDLE]),
-        (kernel32, 'GlobalUnlock', wintypes.BOOL, [HANDLE])):
+        (kernel32, 'GlobalUnlock', wintypes.BOOL, [HANDLE]),
+        (kernel32, 'CreateFileW', HANDLE, [wintypes.LPCWSTR] + [wintypes.DWORD] * 2 + [HANDLE] + [wintypes.DWORD] * 2 + [HANDLE]),
+        (kernel32, 'CloseHandle', wintypes.BOOL, [HANDLE])):
     function = getattr(library, name)
     function.restype, function.argtypes = result, arguments
 WINDOW_PROC = ctypes.WINFUNCTYPE(wintypes.BOOL, HANDLE, HANDLE)
@@ -394,6 +396,20 @@ def clickAt(x, y, rest=0.8):
     time.sleep(rest)
 
 
+# Where the main menu's windows have these buttons, in the game's 640x480.
+CRT_NO_THANKS = 452, 312
+WHATS_NEW_OK = 97, 445
+
+
+def clickPicture(window, x, y):
+    """A click on a pixel of the game's 640x480. A release build cannot be
+    asked where its buttons are, so they stand in the tests as numbers."""
+    window.activate()
+    left, top, w, h = window.client
+    scale = min(w / 640, h / 480)
+    clickAt(round(left + w / 2 + (x - 320) * scale), round(top + h / 2 + (y - 240) * scale))
+
+
 def clipboard():
     if not user32.OpenClipboard(None): return None
     try:
@@ -411,6 +427,15 @@ def clipboard():
 SOFTWARE = ('opengl32.dll', 'libgallium_wgl.dll')
 # For every program started from here on: Mesa would rather try Direct3D 12.
 os.environ['GALLIUM_DRIVER'] = 'llvmpipe'
+
+
+def held(path):
+    """Whether a program has a file open in a way that keeps it from being
+    deleted."""
+    handle = kernel32.CreateFileW(path, 0x10000, 7, None, 3, 0, None)      # DELETE, shared, OPEN_EXISTING
+    if handle == HANDLE(-1).value: return ctypes.get_last_error() == 32     # ERROR_SHARING_VIOLATION
+    kernel32.CloseHandle(handle)
+    return False
 
 
 def removed(path):
@@ -439,7 +464,7 @@ def home(version=None, files=()):
     shutil.rmtree(HOME, ignore_errors=True)
     if not version: return
     for name in ('levels/campaigns', 'levels/skins', 'screenshots', 'videos'): os.makedirs(os.path.join(HOME, name))
-    for name, content in (('.initialized', version), ('.crt_offered', '1'), ('.donation_asked', 'disable')) + tuple(files):
+    for name, content in (('.initialized', version), ('.crt_offered', '1')) + tuple(files):
         with open(os.path.join(HOME, name), 'w', encoding='latin-1') as f: f.write(content)
 
 

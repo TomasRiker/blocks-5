@@ -213,9 +213,10 @@ b5_click OptionsPane.Options.OK
 # one - "Num Enter", "Page Up" - which must not be it: the frame would be cut in
 # two, one half at the end of a line and the other at the start of the next
 # (ROADMAP 48). The hook wraps a text at every width from 1 to 600 in one tick
-# ("wrap"), in both fonts the GUI wraps with, upright and in the slant of <h> and
-# the speech balloons, and no line of any answer may stand inside <k>...</k>.
-# Against adjustText without its keycap guard, 1450 of these 7200 answers did.
+# ("wrap"), in both fonts the GUI wraps with and in the one of the notes, whose
+# ink slants an <h>, upright and in that slant, and no line of any answer may
+# stand inside <k>...</k>. Against adjustText without its keycap guard, 1450 of
+# the GUI fonts' 7200 answers did.
 # Nor may a line be wider than the width it was wrapped to, measured the way it
 # is drawn, slant included - unless all it holds is one keycap or one character,
 # which no width makes narrower. Against adjustText counting no slant, 624
@@ -226,7 +227,7 @@ H=$'\xb7'
 wrapTexts=(
 	"Press <k>Num Enter</k> to save in the hotel, <k>Page Up</k> and <k>Page Down</k> to scroll, and <k>Num Enter</k> once more."
 	"x<k>Num Enter</k>,y<k>Page Down</k>.<k>Num Enter</k>${H}/${H}<k>Page Up</k>${H}+${H}<k>Num Enter</k>"
-	"Hotel: <h>in italics</h> <k>Num Enter</k>${H}/${H}<k>Right Ctrl</k>, then <k>Page Up</k>, or <k>Num Enter</k>."
+	"Hotel: <h>a heading</h> <k>Num Enter</k>${H}/${H}<k>Right Ctrl</k>, then <k>Page Up</k>, or <k>Num Enter</k>."
 )
 # One sweep: the hook's answers for a font, a slant and a range of widths,
 # counted into answers, split and over. Not called in a subshell, so that a
@@ -251,7 +252,7 @@ PY
 )"
 }
 wrapAnswers=0; wrapSplit=0; wrapOver=0
-for font in font.xml tooltip_font.xml; do
+for font in font.xml tooltip_font.xml "$B5_GAME/levels/skins/blocks_01/hintfont.xml"; do
 	for italic in 0 4; do
 		for text in "${wrapTexts[@]}"; do
 			b5_wrapSweep "$font" "$italic" 1 600 "$text"
@@ -261,12 +262,12 @@ for font in font.xml tooltip_font.xml; do
 		done
 	done
 done
-[ "$wrapAnswers" -eq 7200 ] && [ "$wrapSplit" -eq 0 ] \
+[ "$wrapAnswers" -eq 10800 ] && [ "$wrapSplit" -eq 0 ] \
 	&& b5_ok "wrapped at every width from 1 to 600, no line stops inside a keycap ($wrapAnswers answers)" \
-	|| b5_note "of $wrapAnswers wrapped answers (7200 asked), $wrapSplit break inside a keycap"
-[ "$wrapAnswers" -eq 7200 ] && [ "$wrapOver" -eq 0 ] \
+	|| b5_note "of $wrapAnswers wrapped answers (10800 asked), $wrapSplit break inside a keycap"
+[ "$wrapAnswers" -eq 10800 ] && [ "$wrapOver" -eq 0 ] \
 	&& b5_ok "and no line is wider than its width, slant included, but a keycap or a character on its own" \
-	|| b5_note "of $wrapAnswers wrapped answers (7200 asked), $wrapOver hold a line wider than the width"
+	|| b5_note "of $wrapAnswers wrapped answers (10800 asked), $wrapOver hold a line wider than the width"
 
 # A tab runs to the next stop of the line it stands on, so what follows the
 # last space moves down by another amount where it holds one, and is measured

@@ -73,9 +73,8 @@ Three things about it are not that file's business and live here:
   shader: it is how long the restart transition below takes.
 - **Nobody finds a filter buried in an options dialog**, so `Menu.CrtPane` offers it once on a first
   start with a button that switches it on there and then. The marker is `.crt_offered` in the user
-  directory, the same idiom as `.donation_asked` — absent on a clean install *and* after an upgrade,
-  exactly the set of people who have not seen the filter. Skipped where the CRT filter is already in
-  use, and it suppresses the donation window for that one start so the two never stack.
+  directory — absent on a clean install *and* after an upgrade, exactly the set of people who have not
+  seen the filter. Skipped where the CRT filter is already in use (`GS_Menu::announce`, `filesystem.md`).
 - **The barrel distortion goes through the mouse**, so it reaches `Engine`: `Engine::warpToSource` and
   `warpToOutput` forward to the filter, and the base class returns what it was given, so no caller asks
   what kind of filter is on. `CURVE_X`/`CURVE_Y` are one pair of constants, handed to the

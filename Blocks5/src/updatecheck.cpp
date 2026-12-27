@@ -4,6 +4,7 @@
 // Nothing at all in the browser; updatecheck.h says why.
 #ifndef __EMSCRIPTEN__
 
+#include "versionnumber.h"
 #ifdef _WIN32
 #include <wininet.h>
 #else
@@ -66,37 +67,6 @@ namespace
 		return text.substr(first, last - first);
 	}
 
-	// "1.2.0" to 1002000, and anything that is not a version number to -1.
-	// Up to three groups, a missing one counts as 0, whitespace before and
-	// after is allowed, and so is a byte order mark.
-	long parseVersion(const std::string& untrimmed)
-	{
-		const std::string text(trimmed(untrimmed));
-		size_t i = 0;
-
-		long part[3] = { 0, 0, 0 };
-		int n = 0;
-		bool anyDigit = false;
-		while(n < 3)
-		{
-			if(i >= text.length() || !isdigit(static_cast<unsigned char>(text[i]))) break;
-			long value = 0;
-			while(i < text.length() && isdigit(static_cast<unsigned char>(text[i])))
-			{
-				value = value * 10 + (text[i++] - '0');
-				if(value > 999) return -1;
-			}
-			part[n++] = value;
-			anyDigit = true;
-			if(i < text.length() && text[i] == '.') ++i;
-			else break;
-		}
-
-		if(!anyDigit || i != text.length()) return -1;
-
-		return part[0] * 1000000 + part[1] * 1000 + part[2];
-	}
-
 	void fail(const char* p_why)
 	{
 		printfLog("Update check failed: %s\n", p_why);
@@ -110,14 +80,14 @@ namespace
 	// than passing for the newest.
 	void conclude(const std::string& answer)
 	{
-		const long latest = parseVersion(answer);
+		const long latest = parseVersion(trimmed(answer));
 		if(latest < 0)
 		{
 			fail("the answer is no version number");
 		}
 		else if(latest > parseVersion(UpdateCheck::getVersion()))
 		{
-			// For the tooltip, without what the parser skipped around it.
+			// For the tooltip, without what may stand around it.
 			newVersion = trimmed(answer);
 			printfLog("Update check: version %s is available.\n", newVersion.c_str());
 			state = UpdateCheck::STATE_AVAILABLE;
@@ -474,7 +444,7 @@ const std::string& UpdateCheck::getNewVersion()
 
 void UpdateCheck::setVersion(const std::string& version)
 {
-	const long parsed = parseVersion(version);
+	const long parsed = parseVersion(trimmed(version));
 	if(parsed < 0)
 	{
 		printfLog("Update check: \"%s\" is no version number, so the game's own stands.\n", version.c_str());
