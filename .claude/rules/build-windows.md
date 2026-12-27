@@ -94,8 +94,13 @@ rest: the privacy policy is a button at the end of the box's line, the setup doe
 for every player on the computer, and what a version before 1.2.0 left behind is deleted rather than taken
 over - that switch was on unless turned off. It is `.update_checker`, `1` or `0`, beside the game
 (`[InstallDelete]`) and in the user directory, where the main menu deletes it and says once, in a toast, that
-the check is now off to a player who had it on. The two `.bat` files that wrote it go too (`main.cpp`). `[UninstallDelete]` takes away the `stdout.txt` SDL writes beside the game
-and leaves where it is not empty, and the `stderr.txt` a crash leaves.
+the check is now off to a player who had it on. The two `.bat` files that wrote it go too (`main.cpp`).
+
+**An update removes what only 1.1.1 and 1.1.2 needed** (`[InstallDelete]`), since Inno Setup leaves a file that
+the new version no longer has. Some of those names are common ones, `config.xml` and `zlib1.dll` among them, and
+the folder is the player's choice, so they go only where `hq2x.bat` says that such a version lies there. A file
+dropped from `stage.bat` after a release belongs in that list. `[UninstallDelete]` takes away the `stdout.txt`
+SDL writes beside the game and leaves where it is not empty, and the `stderr.txt` a crash leaves.
 
 **The legal notice and privacy policy are `Blocks5/legal-de.html` and `legal-en.html`**, shipped beside the
 game (`stage.bat`) and beside the browser build (`WebBuild/build.sh`), which is served at

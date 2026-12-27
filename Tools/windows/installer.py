@@ -1,7 +1,8 @@
 """installer.py - the setup on a real Windows: a new player goes through its
 pages in English and a player of 1.1.2 in German and in the dark look, each
 starts the game from the last page, and uninstalling leaves nothing but their
-saved games.
+saved games. The update removes what 1.1.2 alone needed, and in a folder with
+files of something else the setup touches none of them.
 
     python installer.py SETUP STAGE MESA
 
@@ -15,6 +16,7 @@ import hashlib
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 import winreg
@@ -69,13 +71,14 @@ def matchesStage(folder):
     return [f for f in files(folder) if f.lower() not in own and not f.lower().startswith('uninst')]
 
 
-def uninstall():
+def uninstall(others=()):
+    """With the files of something else that lie in the folder, if any."""
     for i in installations():
         d.software(i['folder'], None)
         run(i['uninstall'], '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
         # The uninstaller goes on from a copy of itself.
-        d.check(d.waitFor(lambda: not os.path.exists(i['folder']), 30), 'the installation folder is gone',
-                files(i['folder']) if os.path.isdir(i['folder']) else '')
+        d.check(d.waitFor(lambda: files(i['folder']) == list(others) and os.path.exists(i['folder']) == bool(others), 30),
+                'only the other files are left' if others else 'the installation folder is gone', files(i['folder']))
     d.check(not installations(), 'nothing is listed as installed', installations())
     d.check(d.waitFor(lambda: not shortcuts(), 5), 'the start menu holds nothing of it', shortcuts())
     d.check(d.inHome('.initialized') == d.VERSION, 'the saved games stay')
@@ -190,8 +193,14 @@ def started(name, changelog):
 def shortcutNames(): return sorted(os.path.basename(s)[:-4] for s in shortcuts())
 
 
-SHORTCUTS = ['Blocks 5', 'Blocks 5 (windowed mode)', 'Show readme file', 'Show user directory (screenshots, videos, levels)',
-             'Uninstall Blocks 5', 'Visit Blocks 5 Website', 'Visit Scherfgen-Software Website']
+SHORTCUTS = {
+    'english': ['Blocks 5', 'Blocks 5 (windowed mode)', 'Show readme file', 'Show user directory (screenshots, videos, levels)',
+                'Uninstall Blocks 5', 'Visit Blocks 5 Website', 'Visit Scherfgen-Software Website'],
+    'german': ['Benutzerverzeichnis anzeigen (Screenshots, Videos, Levels)', 'Blocks 5', 'Blocks 5 (Fenstermodus)',
+               'Blocks 5 deinstallieren', 'Blocks 5-Webseite besuchen', 'Readme-Datei anzeigen (englisch)',
+               'Scherfgen-Software-Webseite besuchen']}
+# What the test and SDL put beside the game.
+WRITTEN = set(d.SOFTWARE) | {'stdout.txt'}
 
 
 def newPlayer():
@@ -201,13 +210,25 @@ def newPlayer():
     started('new-player', False)
     found = installations()
     if not d.check([(i['for'], i['version']) for i in found] == [('user', d.VERSION)], 'it is installed for this user', found): return
-    besides = matchesStage(found[0]['folder'])
-    d.check(set(besides) <= set(d.SOFTWARE) | {'stdout.txt'}, 'and nothing else is', besides)
-    d.check(shortcutNames() == SHORTCUTS, 'the start menu has it', shortcutNames())
+    besides = set(matchesStage(found[0]['folder'])) - WRITTEN
+    d.check(not besides, 'and nothing else is', sorted(besides))
+    d.check(shortcutNames() == SHORTCUTS['english'], 'the start menu has it', shortcutNames())
     # What SDL leaves there now and then, and a crash.
     for name in ('stdout.txt', 'stderr.txt'):
         with open(os.path.join(found[0]['folder'], name), 'w') as f: f.write('something')
     uninstall()
+
+
+def sharedFolder():
+    d.section('A folder with files of something else in it')
+    others = ['config.xml', 'zlib1.dll']        # names that 1.1.2 had as well
+    folder = tempfile.mkdtemp()
+    for name in others:
+        with open(os.path.join(folder, name), 'w') as f: f.write('something else')
+    run(SETUP, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/DIR=' + folder, '/TASKS=')
+    found = matchesStage(folder)
+    d.check(found == others, 'the other files are still there', found)
+    uninstall(others)
 
 
 def oldPlayer():
@@ -235,10 +256,9 @@ def oldPlayer():
     now = installations()
     d.check([(i['for'], i['folder'], i['version']) for i in now] == [(before[0]['for'], folder, d.VERSION)],
             'it is installed where 1.1.2 was, and only there', now)
-    besides = matchesStage(folder)
-    print('    1.1.2 leaves:', besides, shortcutNames())
-    left = [f for f in besides if 'update_checker' in f]
-    d.check(not left, 'the old switches of the update check are gone', left)
+    left = set(matchesStage(folder)) - WRITTEN
+    d.check(not left, 'no other file of 1.1.2 is left', sorted(left))
+    d.check(shortcutNames() == SHORTCUTS['german'], 'nor a shortcut of it', shortcutNames())
     print('    the user directory has:', files(d.HOME))
     d.check(d.inHome('.initialized') == d.VERSION, 'the user directory is updated')
     left = [f for f in files(d.HOME) if 'update_checker_' in f or f.endswith('blocks.zip')]
@@ -249,5 +269,6 @@ def oldPlayer():
 if __name__ == '__main__':
     d.prepare()
     newPlayer()
+    sharedFolder()
     oldPlayer()
     d.finish()
