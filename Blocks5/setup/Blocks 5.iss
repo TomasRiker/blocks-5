@@ -58,11 +58,11 @@ Type: files; Name: "{app}\.update_checker"
 ; Its name depends on the version and the language it was installed in.
 Type: files; Name: "{group}\Blocks 5 (HQ2X*.lnk"
 ; What only 1.1.1 and 1.1.2 needed. Some of the names are common ones and the
-; folder is the player's choice, so they go only where hq2x.bat says that it
-; holds such a version. That makes hq2x.bat the last.
+; folder is the player's choice, so they go only where it holds an older game.
 Type: files; Name: "{app}\_config_de.xml"; Check: HoldsOldVersion
 Type: files; Name: "{app}\_config_en.xml"; Check: HoldsOldVersion
 Type: files; Name: "{app}\config.xml"; Check: HoldsOldVersion
+Type: files; Name: "{app}\hq2x.bat"; Check: HoldsOldVersion
 Type: files; Name: "{app}\makeconfig.bat"; Check: HoldsOldVersion
 Type: files; Name: "{app}\oalinst.exe"; Check: HoldsOldVersion
 Type: files; Name: "{app}\vcredist_x86.exe"; Check: HoldsOldVersion
@@ -85,7 +85,6 @@ Type: files; Name: "{app}\avutil-50.dll"; Check: HoldsOldVersion
 Type: files; Name: "{app}\avutil-51.dll"; Check: HoldsOldVersion
 Type: files; Name: "{app}\swscale-0.dll"; Check: HoldsOldVersion
 Type: files; Name: "{app}\swscale-2.dll"; Check: HoldsOldVersion
-Type: files; Name: "{app}\hq2x.bat"; Check: HoldsOldVersion
 
 [Files]
 Source: "..\stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -113,9 +112,14 @@ Type: files; Name: "{app}\stdout.txt"
 Type: files; Name: "{app}\stderr.txt"
 
 [Code]
+// Whether the game in the folder is older than 1.2.0. [InstallDelete] asks
+// before Setup replaces it. The exe of 1.1.2 says 1.1.1.
 function HoldsOldVersion: Boolean;
+var
+  Version: Int64;
 begin
-  Result := FileExists(ExpandConstant('{app}\hq2x.bat'));
+  Result := GetPackedVersion(ExpandConstant('{app}\blocks5.exe'), Version) and
+            (ComparePackedVersion(Version, PackVersionComponents(1, 2, 0, 0)) < 0);
 end;
 
 procedure LegalPageOnLinkClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
