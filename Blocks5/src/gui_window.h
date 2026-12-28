@@ -18,6 +18,7 @@ public:
 	void onMouseLeave(int buttons);
 	void onMouseMove(const Vec2i& position, const Vec2i& movement, int buttons);
 	INLINE_GETTYPE("GUI_Window");
+	bool containsPoint(const Vec2i& position);
 	bool isClickTarget(const Vec2i& position);
 
 	void readAttributes(TiXmlElement* p_element);
@@ -26,6 +27,8 @@ public:
 	INLINE_SETTER(std::string, setTitle, title);
 
 private:
+	int getTitleBarTop() const; // in the window's own coordinates
+
 	std::string title;
 	bool moving;
 	Vec2i grabPoint; // where the title bar was pressed, in the window's own coordinates
