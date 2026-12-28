@@ -8,6 +8,9 @@
 static const int MIN_GRAB_WIDTH = 20;
 static const int TITLE_BAR_HEIGHT = 20;
 
+// The skin's title bar is higher than that and begins above the window.
+static const int SKIN_TITLE_BAR_OVERHANG = 4;
+
 IMPL_CTOR(GUI_Window)
 {
 	title = "Window";
@@ -28,12 +31,12 @@ void GUI_Window::onRender()
 	if(useSkin())
 	{
 		// draw the title bar
-		gui.renderFrame(Vec2i(0, -4), Vec2i(size.x, 24), front ? Vec2i(48, 0) : Vec2i(0, 0));
+		gui.renderFrame(Vec2i(0, getTitleBarTop()), Vec2i(size.x, TITLE_BAR_HEIGHT - getTitleBarTop()), front ? Vec2i(48, 0) : Vec2i(0, 0));
 
 		// draw the background
 		gui.renderFrame(Vec2i(0, 20), Vec2i(size.x, size.y - 20), front ? Vec2i(48, 48) : Vec2i(0, 48));
 
-		// the middle of the bar, which begins 4 above the window
+		// the middle of the bar, which begins above the window
 		offset = -2;
 	}
 	else
@@ -73,12 +76,24 @@ bool GUI_Window::getClipRect(Vec2i* p_position,
 	return true;
 }
 
+int GUI_Window::getTitleBarTop() const
+{
+	return useSkin() ? -SKIN_TITLE_BAR_OVERHANG : 0;
+}
+
+// The part of the title bar above the window belongs to it as well, so that a
+// press there is the window's and not that of whatever lies behind.
+bool GUI_Window::containsPoint(const Vec2i& position)
+{
+	return position.x >= 0 && position.y >= getTitleBarTop() && position.x < size.x && position.y < size.y;
+}
+
 // Where a press starts a move, as below: the title bar. The rest of a window
 // is the ground its controls stand on, and a finger that misses one of them
 // there is moved onto it.
 bool GUI_Window::isClickTarget(const Vec2i& position)
 {
-	return position.y <= 20;
+	return position.y >= getTitleBarTop() && position.y < TITLE_BAR_HEIGHT;
 }
 
 void GUI_Window::onMouseDown(const Vec2i& position,
@@ -86,7 +101,7 @@ void GUI_Window::onMouseDown(const Vec2i& position,
 {
 	if(buttons & 1)
 	{
-		moving = position.y <= 20;
+		moving = isClickTarget(position);
 		if(moving)
 		{
 			grabPoint = position;
@@ -146,10 +161,8 @@ void GUI_Window::onMouseMove(const Vec2i& position,
 		const Vec2i& screen = Engine::inst().getScreenSize();
 		const int grabWidth = min(MIN_GRAB_WIDTH, size.x);
 
-		// The skin draws the title bar from 4 pixels above the window.
-		const int top = useSkin() ? 4 : 0;
 		setAbsPosition(Vec2i(clamp(target.x, grabWidth - size.x, screen.x - grabWidth),
-							 clamp(target.y, top, screen.y - TITLE_BAR_HEIGHT)));
+							 clamp(target.y, -getTitleBarTop(), screen.y - TITLE_BAR_HEIGHT)));
 	}
 }
 

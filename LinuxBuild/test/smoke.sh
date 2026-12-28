@@ -114,6 +114,25 @@ dragToCorners() # offset in the bar, then "cursor x, y, window x, y" each
 dragToCorners 10 "639 0 620 4" "639 479 620 460"
 dragToCorners $((w - 10)) "0 0 $((20 - w)) 4" "0 479 $((20 - w)) 460"
 
+# The bar takes hold on every row it is drawn on, from 4 above the window to 19
+# below its top, and the window's body on none.
+dragFrom() # row, whether the window follows
+{
+	local want=$before
+	[ "$2" = true ] && want="$((x + 30)) $((y + 20)) $w $h"
+	b5_mouseAt $((x + 30)) $((y + $1))
+	xdotool mousedown 1; sleep 0.4
+	b5_mouseAt $((x + 60)) $((y + $1 + 20))
+	[ "$(rect)" = "$want" ] && b5_ok "pressed on row $1 and dragged, the window is at $want" \
+		|| b5_note "pressed on row $1 and dragged, the window is at $(rect), expected $want"
+	b5_mouseAt $((x + 30)) $((y + $1))
+	xdotool mouseup 1; sleep 0.4
+}
+dragFrom -5 false
+dragFrom -4 true
+dragFrom 19 true
+dragFrom 20 false
+
 # Escape belongs to the dialog, not to the menu under it - otherwise it quits
 # the game instead of closing the dialog.
 b5_key Escape
