@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <Dialog>
-	<Window name="Options" y="4" w="340" h="476">
+	<Window name="Options" y="17" w="340" h="449">
 		<Title>$OPTIONS</Title>
 		<HCenter />
 		<Hidden />
 		<StaticText name="Static1" x="10" y="40">
 			<Text>$O_LANGUAGE</Text>
 		</StaticText>
-		<StaticImage name="Static3" x="10" y="64" w="64" h="48" for="English">
+		<StaticImage name="Static3" x="10" y="60" w="64" h="48" for="English">
 			<Image u="80" v="0">languages.png</Image>
 		</StaticImage>
-		<RadioButton name="English" x="10" y="120" w="16" h="16">
+		<RadioButton name="English" x="10" y="114" w="16" h="16">
 			<Title>$O_LANGUAGE_ENGLISH</Title>
 			<Group>0</Group>
 		</RadioButton>
-		<StaticImage name="Static2" x="110" y="64" w="64" h="48" for="German">
+		<StaticImage name="Static2" x="110" y="60" w="64" h="48" for="German">
 			<Image u="0" v="0">languages.png</Image>
 		</StaticImage>
-		<RadioButton name="German" x="110" y="120" w="16" h="16">
+		<RadioButton name="German" x="110" y="114" w="16" h="16">
 			<Title>$O_LANGUAGE_GERMAN</Title>
 			<Group>0</Group>
 		</RadioButton>
@@ -30,27 +30,27 @@
 			<Group>2</Group>
 			<Font>tooltip_font.xml</Font>
 		</RadioButton>
-		<RadioButton name="Sharp" x="210" y="80" w="16" h="16">
+		<RadioButton name="Sharp" x="210" y="78" w="16" h="16">
 			<Title>$O_UPSCALER_NEAREST</Title>
 			<Group>2</Group>
 			<Font>tooltip_font.xml</Font>
 		</RadioButton>
-		<RadioButton name="Smooth" x="210" y="100" w="16" h="16">
+		<RadioButton name="Smooth" x="210" y="96" w="16" h="16">
 			<Title>$O_UPSCALER_BILINEAR</Title>
 			<Group>2</Group>
 			<Font>tooltip_font.xml</Font>
 		</RadioButton>
-		<RadioButton name="Crt" x="210" y="120" w="16" h="16">
+		<RadioButton name="Crt" x="210" y="114" w="16" h="16">
 			<Title>$O_UPSCALER_CRT</Title>
 			<Group>2</Group>
 			<Font>tooltip_font.xml</Font>
 		</RadioButton>
-		<Button name="CrtSettings" x="210" y="140" w="120" h="18">
+		<Button name="CrtSettings" x="210" y="132" w="120" h="18">
 			<Title>$O_CRT_SETTINGS</Title>
 			<Font>tooltip_font.xml</Font>
 		</Button>
 
-		<StaticText name="Static4" x="10" y="149">
+		<StaticText name="Static4" x="10" y="140">
 			<Text>$O_VOLUME</Text>
 		</StaticText>
 		<!-- The effects, the levels' music and the menu's, which the level
@@ -61,39 +61,39 @@
 		     it. At 100 a value ends
 		     at 330, where the key buttons below end: "100" is 24 pixels wide
 		     in its font. Each slider keeps its distance to its value. -->
-		<StaticText name="Static5" x="10" y="172" w="-1" h="-1"><Text>$O_VOLUME_EFFECTS</Text><Font>tooltip_font.xml</Font></StaticText>
-		<StaticText name="SoundVolumeValue" x="306" y="169"><Text></Text></StaticText>
-		<ScrollBar name="SoundVolume" x="82" y="169" w="214" h="16"><Receiver>SoundVolumeValue</Receiver><AreaSize>120</AreaSize><PageSize>20</PageSize></ScrollBar>
-		<StaticText name="Static6" x="10" y="192" w="-1" h="-1"><Text>$O_VOLUME_MUSIC</Text><Font>tooltip_font.xml</Font><ToolTip>$O_VOLUME_MUSIC_TIP</ToolTip></StaticText>
-		<StaticText name="MusicVolumeValue" x="306" y="189"><Text></Text></StaticText>
-		<ScrollBar name="MusicVolume" x="82" y="189" w="214" h="16"><Receiver>MusicVolumeValue</Receiver><AreaSize>120</AreaSize><PageSize>20</PageSize></ScrollBar>
-		<StaticText name="Static12" x="10" y="212" w="-1" h="-1"><Text>$O_VOLUME_MENU_MUSIC</Text><Font>tooltip_font.xml</Font><ToolTip>$O_VOLUME_MENU_MUSIC_TIP</ToolTip></StaticText>
-		<StaticText name="MenuMusicVolumeValue" x="306" y="209"><Text></Text></StaticText>
-		<ScrollBar name="MenuMusicVolume" x="82" y="209" w="214" h="16"><Receiver>MenuMusicVolumeValue</Receiver><AreaSize>120</AreaSize><PageSize>20</PageSize></ScrollBar>
+		<StaticText name="Static5" x="10" y="163" w="-1" h="-1"><Text>$O_VOLUME_EFFECTS</Text><Font>tooltip_font.xml</Font></StaticText>
+		<StaticText name="SoundVolumeValue" x="306" y="160"><Text></Text></StaticText>
+		<ScrollBar name="SoundVolume" x="82" y="160" w="214" h="16"><Receiver>SoundVolumeValue</Receiver><AreaSize>120</AreaSize><PageSize>20</PageSize></ScrollBar>
+		<StaticText name="Static6" x="10" y="181" w="-1" h="-1"><Text>$O_VOLUME_MUSIC</Text><Font>tooltip_font.xml</Font><ToolTip>$O_VOLUME_MUSIC_TIP</ToolTip></StaticText>
+		<StaticText name="MusicVolumeValue" x="306" y="178"><Text></Text></StaticText>
+		<ScrollBar name="MusicVolume" x="82" y="178" w="214" h="16"><Receiver>MusicVolumeValue</Receiver><AreaSize>120</AreaSize><PageSize>20</PageSize></ScrollBar>
+		<StaticText name="Static12" x="10" y="199" w="-1" h="-1"><Text>$O_VOLUME_MENU_MUSIC</Text><Font>tooltip_font.xml</Font><ToolTip>$O_VOLUME_MENU_MUSIC_TIP</ToolTip></StaticText>
+		<StaticText name="MenuMusicVolumeValue" x="306" y="196"><Text></Text></StaticText>
+		<ScrollBar name="MenuMusicVolume" x="82" y="196" w="214" h="16"><Receiver>MenuMusicVolumeValue</Receiver><AreaSize>120</AreaSize><PageSize>20</PageSize></ScrollBar>
 
 		<!-- On the buttons' row rather than over it: that row is the room the
-		     third slider takes, and the window has the whole height. The buttons
-		     stand in the sliders' column, 94 apart. -->
-		<StaticText name="Static7" x="10" y="238">
+		     third slider takes. The buttons stand in the sliders' column,
+		     94 apart. -->
+		<StaticText name="Static7" x="10" y="222">
 			<Text>$O_DETAILS</Text>
 		</StaticText>
-		<RadioButton name="LowDetails" x="82" y="238" w="16" h="16">
+		<RadioButton name="LowDetails" x="82" y="222" w="16" h="16">
 			<Title>$O_DETAILS_LOW</Title>
 			<Group>1</Group>
 		</RadioButton>
-		<RadioButton name="MediumDetails" x="176" y="238" w="16" h="16">
+		<RadioButton name="MediumDetails" x="176" y="222" w="16" h="16">
 			<Title>$O_DETAILS_MEDIUM</Title>
 			<Group>1</Group>
 		</RadioButton>
-		<RadioButton name="HighDetails" x="270" y="238" w="16" h="16">
+		<RadioButton name="HighDetails" x="270" y="222" w="16" h="16">
 			<Title>$O_DETAILS_HIGH</Title>
 			<Group>1</Group>
 		</RadioButton>
 
-    <StaticText name="Static8" x="10" y="267">
+    <StaticText name="Static8" x="10" y="248">
       <Text>$O_CONTROLS</Text>
     </StaticText>
-    <ListBox name="Actions" x="10" y="287" w="155" h="74">
+    <ListBox name="Actions" x="10" y="268" w="155" h="74">
       <Font>tooltip_font.xml</Font>
     </ListBox>
     <!-- Resetting, in two strengths: two buttons side by side, in the
@@ -101,27 +101,27 @@
          leaves the actions' names 135 pixels in the list. Whole sentences
          on the two, because a label in front and two short words after it
          would work out in only one of the two languages. -->
-    <Button name="ResetSelected" x="10" y="365" w="155" h="20">
+    <Button name="ResetSelected" x="10" y="344" w="155" h="20">
       <Title>$O_RESET_SELECTED</Title>
       <Font>tooltip_font.xml</Font>
     </Button>
-    <Button name="ResetAll" x="175" y="365" w="155" h="20">
+    <Button name="ResetAll" x="175" y="344" w="155" h="20">
       <Title>$O_RESET_ALL</Title>
       <Font>tooltip_font.xml</Font>
     </Button>
-    <StaticText name="Static9" x="175" y="287">
+    <StaticText name="Static9" x="175" y="268">
       <Text>$O_PRIMARY_KEY</Text>
       <Font>tooltip_font.xml</Font>
     </StaticText>
-    <Button name="PrimaryKey" x="175" y="299" w="155" h="20">
+    <Button name="PrimaryKey" x="175" y="280" w="155" h="20">
       <Title/>
       <Font>tooltip_font.xml</Font>
     </Button>
-    <StaticText name="Static10" x="175" y="326">
+    <StaticText name="Static10" x="175" y="306">
       <Text>$O_SECONDARY_KEY</Text>
       <Font>tooltip_font.xml</Font>
     </StaticText>
-    <Button name="SecondaryKey" x="175" y="338" w="155" h="20">
+    <Button name="SecondaryKey" x="175" y="318" w="155" h="20">
       <Title/>
       <Font>tooltip_font.xml</Font>
     </Button>
@@ -132,24 +132,24 @@
          neither curl nor wget is installed. The label is placed as a box
          places its own caption, 6 columns after the box (CAPTION_GAP in
          gui_element.cpp) and centred on it. -->
-    <CheckBox name="UpdateCheck" x="10" y="400" w="16" h="16">
+    <CheckBox name="UpdateCheck" x="10" y="376" w="16" h="16">
       <Title></Title>
       <ToolTip>$O_UPDATE_CHECK_TIP</ToolTip>
     </CheckBox>
-    <StaticText name="UpdateCheckLabel" x="32" y="403" w="210" h="13" for="UpdateCheck">
+    <StaticText name="UpdateCheckLabel" x="32" y="379" w="210" h="13" for="UpdateCheck">
       <Text>$O_UPDATE_CHECK</Text>
       <Font>tooltip_font.xml</Font>
       <ToolTip>$O_UPDATE_CHECK_TIP</ToolTip>
     </StaticText>
-    <Button name="Privacy" x="246" y="398" w="84" h="20">
+    <Button name="Privacy" x="246" y="374" w="84" h="20">
       <Title>$O_PRIVACY</Title>
       <Font>tooltip_font.xml</Font>
     </Button>
 
-    <Button name="OK" x="10" y="431" w="155" h="30">
+    <Button name="OK" x="10" y="404" w="155" h="30">
 			<Title>$OK</Title>
 		</Button>
-		<Button name="Cancel" x="175" y="431" w="155" h="30">
+		<Button name="Cancel" x="175" y="404" w="155" h="30">
 			<Title>$CANCEL</Title>
 		</Button>
 	</Window>
