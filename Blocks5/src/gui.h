@@ -26,6 +26,9 @@ public:
 	// A soft black patch, alpha in its middle and fading out over softness
 	// pixels to its edge, for what has to read against a busy picture.
 	void renderBackdrop(const Vec2i& targetPosition, const Vec2i& size, int softness, float alpha);
+	// The ground of a selected list item or of selected text, its corners in the
+	// element's coordinates. It goes under the text, which it would tint on top.
+	void renderSelection(const Vec2f& from, const Vec2f& to, bool focused = true);
 	// A text field's caret, down from this point. It blinks, so it is not part of
 	// the GUI's picture, which would have to be drawn anew in every tick: display()
 	// draws it on top.

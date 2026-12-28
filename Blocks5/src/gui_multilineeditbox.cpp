@@ -58,27 +58,23 @@ void GUI_MultiLineEditBox::onRender()
 	renderer.push();
 	renderer.translate(static_cast<float>(-scroll.x), static_cast<float>(-scroll.y));
 
+	// draw the selection
+	if(focused)
+	{
+		const int h = p_font->getLineHeight();
+		for(uint i = selStart; i < selEnd; i++)
+		{
+			const Vec2i p = textCharPositions[i];
+			const int w = max(0, textCharPositions[i + 1].x - p.x);
+			gui.renderSelection(static_cast<Vec2f>(p + Vec2i(0, 1)), static_cast<Vec2f>(p + Vec2i(w, 1 + h)));
+		}
+	}
+
 	// write the text
 	p_font->renderText(text, Vec2i(4, 2), active ? Vec4f(1.0f, 1.0f, 1.0f, 1.0f) : Vec4f(0.5f, 0.5f, 0.5f, 1.0f));
 
 	if(focused)
 	{
-		if(selStart != selEnd)
-		{
-			// draw the selection
-			const Vec4f top(0.25f, 0.25f, 1.0f, 0.5f), bottom(0.2f, 0.2f, 0.8f, 0.5f);
-			const Vec4f colors[4] = {top, top, bottom, bottom};
-			int h = p_font->getLineHeight();
-			for(uint i = selStart; i < selEnd; i++)
-			{
-				const Vec2i p = textCharPositions[i];
-				int w = max(0, textCharPositions[i + 1].x - p.x);
-				const Vec2f lo = static_cast<Vec2f>(p + Vec2i(0, 1)), hi = static_cast<Vec2f>(p + Vec2i(w, 1 + h));
-				const Vec2f corners[4] = {lo, Vec2f(hi.x, lo.y), hi, Vec2f(lo.x, hi.y)};
-				renderer.quad(corners, colors);
-			}
-		}
-
 		gui.renderCaret(c + Vec2i(0, 1), p_font->getLineHeight(), active ? Vec4f(1.0f) : Vec4f(0.5f, 0.5f, 0.5f, 1.0f));
 	}
 

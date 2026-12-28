@@ -53,25 +53,21 @@ void GUI_ListBox::onRender()
 	renderer.push();
 	renderer.translate(0.0f, static_cast<float>(-scroll));
 
-	// render the list items
-	int y = 2;
-	int h = p_font->getLineHeight();
-	for(std::vector<ListItem>::const_iterator i = items.begin(); i != items.end(); ++i)
-	{
-		p_font->renderText(localizeString(i->text), Vec2i(4, y), active ? Vec4f(1.0f, 1.0f, 1.0f, 1.0f) : Vec4f(0.5f, 0.5f, 0.5f, 1.0f));
-		y += h;
-	}
+	const int h = p_font->getLineHeight();
 
 	// draw the selection
 	if(selection != -1)
 	{
-		const Vec4f top = focused ? Vec4f(0.25f, 0.25f, 1.0f, 0.5f) : Vec4f(0.25f, 0.25f, 0.7f, 0.5f);
-		const Vec4f bottom = focused ? Vec4f(0.2f, 0.2f, 0.8f, 0.5f) : Vec4f(0.15f, 0.15f, 0.5f, 0.5f);
-		int y = selection * h + 2;
-		const float y0 = static_cast<float>(y), y1 = static_cast<float>(y + h), right = static_cast<float>(size.x - 2);
-		const Vec2f corners[4] = {Vec2f(2.0f, y0), Vec2f(right, y0), Vec2f(right, y1), Vec2f(2.0f, y1)};
-		const Vec4f colors[4] = {top, top, bottom, bottom};
-		renderer.quad(corners, colors);
+		const float top = static_cast<float>(selection * h + 2);
+		gui.renderSelection(Vec2f(2.0f, top), Vec2f(static_cast<float>(size.x - 2), top + static_cast<float>(h)), focused);
+	}
+
+	// render the list items
+	int y = 2;
+	for(std::vector<ListItem>::const_iterator i = items.begin(); i != items.end(); ++i)
+	{
+		p_font->renderText(localizeString(i->text), Vec2i(4, y), active ? Vec4f(1.0f, 1.0f, 1.0f, 1.0f) : Vec4f(0.5f, 0.5f, 0.5f, 1.0f));
+		y += h;
 	}
 
 	renderer.pop();
