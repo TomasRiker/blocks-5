@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <Dialog>
 	<Fill r="0" g="0" b="0" a="0.5" />
-	<Window name="WhatsNew" w="600" h="470">
+	<Window name="WhatsNew" w="600" h="455">
 		<Title>$WHATS_NEW</Title>
 		<Center />
-		<ScrollText name="Text" x="10" y="40" w="580" h="375" />
-		<Button name="OK" x="10" y="425" w="135" h="30">
+		<ScrollText name="Text" x="10" y="30" w="580" h="375" />
+		<Button name="OK" x="10" y="415" w="135" h="30">
 			<Title>$OK</Title>
 		</Button>
 	</Window>

@@ -33,7 +33,8 @@ void GUI_Window::onRender()
 		// draw the background
 		gui.renderFrame(Vec2i(0, 20), Vec2i(size.x, size.y - 20), front ? Vec2i(48, 48) : Vec2i(0, 48));
 
-		offset = -4;
+		// the middle of the bar, which begins 4 above the window
+		offset = -2;
 	}
 	else
 	{

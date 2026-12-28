@@ -125,33 +125,33 @@
 		<Element name="ManagerPane" w="640" h="480">
 			<Hidden />
 			<Fill r="0" g="0" b="0" a="0.5" />
-			<Window name="Manager" w="496" h="335">
+			<Window name="Manager" w="496" h="320">
 				<Title>$TR_MANAGER_TITLE</Title>
 				<Center />
-				<StaticText name="What" x="10" y="40">
+				<StaticText name="What" x="10" y="30">
 					<Text>$TR_MANAGER_WHAT</Text>
 				</StaticText>
-				<RadioButton name="KindLevel" x="10" y="60" w="92" h="24">
+				<RadioButton name="KindLevel" x="10" y="50" w="92" h="24">
 					<Title>$TR_KIND_LEVEL</Title>
 					<Group>1</Group>
 					<ButtonLook />
 				</RadioButton>
-				<RadioButton name="KindCampaign" x="106" y="60" w="92" h="24">
+				<RadioButton name="KindCampaign" x="106" y="50" w="92" h="24">
 					<Title>$TR_KIND_CAMPAIGN</Title>
 					<Group>1</Group>
 					<ButtonLook />
 				</RadioButton>
-				<RadioButton name="KindMusic" x="202" y="60" w="92" h="24">
+				<RadioButton name="KindMusic" x="202" y="50" w="92" h="24">
 					<Title>$TR_KIND_MUSIC</Title>
 					<Group>1</Group>
 					<ButtonLook />
 				</RadioButton>
-				<RadioButton name="KindSkin" x="298" y="60" w="92" h="24">
+				<RadioButton name="KindSkin" x="298" y="50" w="92" h="24">
 					<Title>$TR_KIND_SKIN</Title>
 					<Group>1</Group>
 					<ButtonLook />
 				</RadioButton>
-				<RadioButton name="KindProgress" x="394" y="60" w="92" h="24">
+				<RadioButton name="KindProgress" x="394" y="50" w="92" h="24">
 					<Title>$TR_KIND_PROGRESS</Title>
 					<Group>1</Group>
 					<ButtonLook />
@@ -160,23 +160,23 @@
 				     name while it loads, and a button named further down does not
 				     exist yet - Return and a double-click in the list would then do
 				     nothing. -->
-				<Button name="Export" x="130" y="290" w="116" h="30">
+				<Button name="Export" x="130" y="280" w="116" h="30">
 					<Title>$TR_EXPORT_DO</Title>
 				</Button>
-				<ListBox name="Items" x="10" y="95" w="380" h="184">
+				<ListBox name="Items" x="10" y="85" w="380" h="184">
 					<SubmitButton>Export</SubmitButton>
 				</ListBox>
-				<Button name="Refresh" x="394" y="95" w="92" h="24">
+				<Button name="Refresh" x="394" y="85" w="92" h="24">
 					<Title>$TR_REFRESH</Title>
 					<Font>tooltip_font.xml</Font>
 				</Button>
-				<Button name="Import" x="10" y="290" w="116" h="30">
+				<Button name="Import" x="10" y="280" w="116" h="30">
 					<Title>$TR_IMPORT_DO</Title>
 				</Button>
-				<Button name="Delete" x="250" y="290" w="116" h="30">
+				<Button name="Delete" x="250" y="280" w="116" h="30">
 					<Title>$TR_DELETE_DO</Title>
 				</Button>
-				<Button name="Close" x="370" y="290" w="116" h="30">
+				<Button name="Close" x="370" y="280" w="116" h="30">
 					<Title>$CLOSE</Title>
 				</Button>
 			</Window>
@@ -195,21 +195,21 @@
 		     places for two lines. -->
 		<Element name="ConfirmPane" w="640" h="480">
 			<Hidden />
-			<Window name="Confirm" w="445" h="130">
+			<Window name="Confirm" w="445" h="115">
 				<Title>$TR_CONFIRM_TITLE</Title>
 				<Center />
-				<StaticText name="Text" x="10" y="40" w="425" h="35">
+				<StaticText name="Text" x="10" y="30" w="425" h="35">
 					<Text>$TR_CONFIRM_DELETE</Text>
 					<WordWrap />
 				</StaticText>
-				<Button name="Yes" x="10" y="85" w="135" h="30">
+				<Button name="Yes" x="10" y="75" w="135" h="30">
 					<Title>$YES</Title>
 				</Button>
-				<Button name="Merge" x="155" y="85" w="135" h="30">
+				<Button name="Merge" x="155" y="75" w="135" h="30">
 					<Title>$TR_MERGE_DO</Title>
 					<Hidden />
 				</Button>
-				<Button name="No" x="300" y="85" w="135" h="30">
+				<Button name="No" x="300" y="75" w="135" h="30">
 					<Title>$NO</Title>
 				</Button>
 			</Window>
@@ -220,17 +220,17 @@
 		<Element name="CrtPane" w="640" h="480">
 			<Hidden />
 			<Fill r="0" g="0" b="0" a="0.5" />
-			<Window name="Crt" w="420" h="205">
+			<Window name="Crt" w="420" h="190">
 				<Title>$MM_CRT_TITLE</Title>
 				<Center />
-				<StaticText name="Text" x="10" y="40" w="400" h="110">
+				<StaticText name="Text" x="10" y="30" w="400" h="110">
 					<WordWrap />
 					<Text>$MM_CRT_TEXT</Text>
 				</StaticText>
-				<Button name="TryIt" x="10" y="160" w="135" h="30">
+				<Button name="TryIt" x="10" y="150" w="135" h="30">
 					<Title>$MM_CRT_TRY</Title>
 				</Button>
-				<Button name="NoThanks" x="275" y="160" w="135" h="30">
+				<Button name="NoThanks" x="275" y="150" w="135" h="30">
 					<Title>$MM_CRT_NO_THANKS</Title>
 				</Button>
 			</Window>
