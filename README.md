@@ -103,7 +103,7 @@ describes what works, what is left out, and the shims it needs.
 
 Downloads from GitHub
 ---------------------
-Every merge to `master` builds all four things a player can download, and tries each of them
+Every merge to `master` builds all four things a player can download, and runs all tests on them
 (`.github/workflows/downloads.yml`):
 
     blocks-5-<version>-setup.exe    the setup for Windows
@@ -126,7 +126,8 @@ It is a draft with the changelog as its text. Only you see it until you publish 
 
 Checks
 ------
-There is no unit test suite, but two things do run on every change.
+There is no unit test suite, but there are static checks, and scripts that play the real game.
+GitHub runs all of them for a pull request, on Windows, on Linux and in a browser.
 
 `python3 Tools/verify.py` is a set of static checks over the tree: element paths that no
 dialog XML knows, `$IDs` missing from `languages.txt`, XML attributes written and never

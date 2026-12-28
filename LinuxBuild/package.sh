@@ -6,6 +6,8 @@
 # leaves blocks-5-<version>-linux.zip in DIRECTORY, by default
 # LinuxBuild/build-package. It needs Docker, and the archives of pack.sh.
 # $B5_DOCKER_ARGS go to docker run, for a network with a proxy for example.
+# With B5_HOOKS=1 a build-test/ lies beside the Zip: the same game with the test
+# hooks, and its libraries, for the tests in LinuxBuild/test.
 #
 # A program runs on every Linux whose C library is as new as the one it was
 # linked with, and on no older one. So this does not build on the machine it is
@@ -35,7 +37,7 @@ if [ "${1:-}" != --in-container ]; then
     # The tree read-only, so that a container running as root leaves nothing of
     # its own in it.
     # shellcheck disable=SC2086
-    exec docker run --rm ${B5_DOCKER_ARGS:-} -e OWNER="$(id -u):$(id -g)" \
+    exec docker run --rm ${B5_DOCKER_ARGS:-} -e OWNER="$(id -u):$(id -g)" -e B5_HOOKS="${B5_HOOKS:-}" \
         -v "$ROOT:/blocks-5:ro" -v "$out:/out" "$IMAGE" /blocks-5/LinuxBuild/package.sh --in-container
 fi
 
@@ -118,4 +120,14 @@ unexpected="$(echo "$needed" | grep -vxE 'lib(SDL-1\.2|openal|GL|X11|stdc\+\+|gc
 rm -f "/out/$name.zip"
 ( cd /tmp/stage && zip -q -9 -r -X "/out/$name.zip" "$name" )
 chown "$OWNER" "/out/$name.zip"
+
+if [ -n "$B5_HOOKS" ]; then
+    cd /tmp/tree
+    LDFLAGS='-Wl,-rpath,$ORIGIN/lib' LinuxBuild/build.sh hooks
+    rm -rf /out/build-test
+    mkdir /out/build-test
+    cp LinuxBuild/build-test/blocks5 /out/build-test
+    cp -r "$stage/lib" /out/build-test
+    chown -R "$OWNER" /out/build-test
+fi
 echo "### OK -> $name.zip ($(du -h "/out/$name.zip" | cut -f1)) ###"

@@ -47,7 +47,7 @@ b5_start()
 		"Run 'LinuxBuild/build.sh hooks' first." || exit 2
 	# LinuxBuild's own sources and build.sh, beside the folders built into.
 	b5_stale "$B5_EXE" "$B5_HERE/.." \
-		"Run 'LinuxBuild/build.sh hooks' first." -maxdepth 1 ! -name README.md || exit 2
+		"Run 'LinuxBuild/build.sh hooks' first." -maxdepth 1 ! -name README.md ! -name package.sh || exit 2
 	b5_stale "$B5_GAME/data.zip" "$B5_GAME/data" \
 		"Run 'Blocks5/pack.sh data' first." || exit 2
 

@@ -1,0 +1,135 @@
+# Builds the Zip for Linux, starts it on several distributions, and runs every
+# test in LinuxBuild/test, each as a job of its own.
+#
+# The tests need a build with the test hooks. It comes out of the same container
+# as the Zip, with the same compiler, and plays with the Zip's libraries and
+# archives, so that what is tested is as close as can be to what players get.
+# There is no graphics card and no sound output here: Mesa draws, and the tests
+# of the sound bring a server of their own.
+#
+# For master and a version's tag downloads.yml runs all of this as a part of its
+# own.
+name: Linux
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+    paths:
+      - .github/actions/**
+      - .github/workflows/linux.yml
+      - Blocks5/**
+      - LICENSE.txt
+      - LinuxBuild/**
+      - PWEncrypt/**
+      - Tools/strip_comments.py
+permissions:
+  contents: read
+concurrency:
+  # Of a pull request the newest push alone, but of master every merge.
+  group: linux-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      tests: ${{ steps.tests.outputs.names }}
+    steps:
+      - uses: actions/checkout@v7
+      # Every script but the parts of others, and the one below that runs on
+      # other distributions. So a new test is in here by itself.
+      - id: tests
+        run: |
+          cd LinuxBuild/test
+          names=$(printf '%s\n' *.sh | sed 's/\.sh$//' | grep -vxE 'harness|frames|package' | jq -Rnc '[inputs]')
+          echo "names=$names" | tee -a "$GITHUB_OUTPUT"
+      - run: Blocks5/pack.sh
+      - run: LinuxBuild/package.sh out
+        env:
+          B5_HOOKS: 1
+      - name: Offer the Zip
+        id: zip
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/*.zip
+          archive: false
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 30 }}
+      - run: echo "- [Linux Zip](${{ steps.zip.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build-linux
+          path: out
+          retention-days: 7
+
+  start:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest C library the Zip is made for, and what is new today.
+        image: ['almalinux:8', 'ubuntu:latest', 'fedora:latest', 'archlinux:latest']
+    name: start (${{ matrix.image }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      B5_SHOTS: ${{ github.workspace }}/shots
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: build-linux
+          path: build
+      - run: LinuxBuild/test/package.sh build/*.zip ${{ matrix.image }}
+      # A colon can't be in an artifact's name.
+      - if: always()
+        run: |
+          image='${{ matrix.image }}'
+          echo "NAME=linux-start-${image/:/-}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ env.NAME }}
+          path: shots
+          retention-days: 7
+
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        test: ${{ fromJSON(needs.build.outputs.tests) }}
+    name: ${{ matrix.test }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      B5_SHOTS: ${{ github.workspace }}/shots
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: build-linux
+          path: build
+      # An X server, a sound server, and what drives and films the game.
+      - uses: ./.github/actions/packages
+        with:
+          names: >-
+            xvfb openbox xdotool x11-utils ffmpeg p7zip-full pulseaudio pulseaudio-utils
+            libgl1 libgl1-mesa-dri
+      # Touched, because the tests refuse a build older than the sources, and the
+      # checkout has just written those.
+      - name: Put the build where the tests look for it
+        run: |
+          unzip -q build/*.zip -d zip
+          for file in data.zip levels/campaigns/blocks.zip $(cd zip/*/ && echo levels/skins/*.zip); do
+            cp zip/*/"$file" "Blocks5/$file"
+          done
+          mv build/build-test LinuxBuild/
+          chmod +x LinuxBuild/build-test/blocks5
+          touch LinuxBuild/build-test/blocks5 Blocks5/data.zip
+      - run: LinuxBuild/test/${{ matrix.test }}.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: linux-${{ matrix.test }}
+          path: shots
+          retention-days: 7

@@ -92,10 +92,11 @@ clone-and-install line puts it when run in `/home/user`.
 Three ways to *run* it: `LinuxBuild/test/smoke.sh` natively, `WebBuild/test/smoke.js` in a desktop
 browser, `WebBuild/test/mobile.js` in an emulated phone. `checks.md` says what `verify.py` looks for,
 `testing.md` how the harnesses drive the game and where they lie, `perf.md` what a frame timing means.
-A pull request that touches the game is also built with Visual C++ on GitHub, and the exe, its setup and an
-update over 1.1.2 are tried on a real Windows there (`.github/workflows/windows.yml`, `Tools/windows/`).
-Every merge to `master` builds and tries all that players download, and a version's tag puts it into a draft
-release (`.github/workflows/downloads.yml`, `README.md`).
+**GitHub runs all of it for a pull request**: the checks (`.github/workflows/checks.yml`) and, where it touches
+the game, every test in `LinuxBuild/test` (`linux.yml`) and `WebBuild/test` (`web.yml`), and a build with Visual
+C++ whose exe, setup and update over 1.1.2 are tried on a real Windows (`windows.yml`, `Tools/windows/`). A new
+script in one of the two test folders is a job there by itself. Every merge to `master` runs them again and offers what players download,
+and a version's tag puts that into a draft release (`downloads.yml`, `README.md`).
 
 **A change whose whole question is what it looks like goes to the author to try, unbuilt.** Tuning a
 glow, colour, width or timing: the build takes minutes, the screenshot oracle longer, and neither can

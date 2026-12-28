@@ -1,0 +1,127 @@
+# Builds the browser version, tries the Zip that gets uploaded, and runs every
+# test in WebBuild/test against a build with the test hooks, each as a job of
+# its own. There is no graphics card here, so Chromium draws in software.
+#
+# For master and a version's tag downloads.yml runs all of this as a part of its
+# own.
+name: Browser
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+    paths:
+      - .github/workflows/web.yml
+      - Blocks5/**
+      - LinuxBuild/test/logic/**
+      - Tools/strip_comments.py
+      - WebBuild/**
+permissions:
+  contents: read
+concurrency:
+  # Of a pull request the newest push alone, but of master every merge.
+  group: web-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+env:
+  # Written down, so that a new compiler or browser comes with a commit of its
+  # own. Playwright brings the Chromium that belongs to it.
+  EMSDK_VERSION: 7.0.5
+  PLAYWRIGHT_VERSION: 1.63.0
+  B5_SHOTS: ${{ github.workspace }}/shots
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      tests: ${{ steps.tests.outputs.names }}
+    steps:
+      - uses: actions/checkout@v7
+      # Every script but the part of others, the two that measure and judge
+      # nothing, and the one for the Zip below. So a new test is in here by
+      # itself.
+      - id: tests
+        run: |
+          cd WebBuild/test
+          names=$(printf '%s\n' *.js | sed 's/\.js$//' | grep -vxE 'harness|perf|burst|shipped' | jq -Rnc '[inputs]')
+          echo "names=$names" | tee -a "$GITHUB_OUTPUT"
+      - name: Get Emscripten
+        run: |
+          git clone -q --depth 1 https://github.com/emscripten-core/emsdk ~/emsdk
+          ~/emsdk/emsdk install "$EMSDK_VERSION"
+          ~/emsdk/emsdk activate "$EMSDK_VERSION"
+      - run: Blocks5/pack.sh
+      - run: WebBuild/build.sh
+      - name: Pack the Zip
+        run: |
+          version=$(sed -n 's/.*p_localVersion = "\([^"]*\)".*/\1/p' Blocks5/src/main.cpp)
+          mkdir out
+          # Everything but what the build needed on the way.
+          cd WebBuild/build
+          zip -q -9 -r -X "../../out/blocks-5-$version-web.zip" . -x 'gen/*' 'obj/*' 'webroot/*'
+      - name: Offer the Zip
+        id: zip
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/*.zip
+          archive: false
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 30 }}
+      - run: echo "- [Browser version](${{ steps.zip.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
+      - name: Try the Zip in a browser
+        run: |
+          mkdir shots
+          unzip -q out/*.zip -d unpacked
+          cd WebBuild/test
+          npm install --no-save --silent "playwright@$PLAYWRIGHT_VERSION"
+          npx playwright install --no-shell chromium
+          PLAYWRIGHT_CHROMIUM=$(node -p 'require("playwright").chromium.executablePath()') node shipped.js ../../unpacked
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: web-shipped
+          path: shots
+          retention-days: 7
+      - run: WebBuild/build.sh hooks
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build-web
+          path: |
+            WebBuild/build-test
+            !WebBuild/build-test/gen
+            !WebBuild/build-test/obj
+            !WebBuild/build-test/webroot
+          retention-days: 7
+
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        test: ${{ fromJSON(needs.build.outputs.tests) }}
+    name: ${{ matrix.test }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: build-web
+          path: WebBuild/build-test
+      - name: Get the browser
+        run: |
+          cd WebBuild/test
+          npm install --no-save --silent "playwright@$PLAYWRIGHT_VERSION"
+          npx playwright install --no-shell chromium
+          echo "PLAYWRIGHT_CHROMIUM=$(node -p 'require("playwright").chromium.executablePath()')" >> "$GITHUB_ENV"
+      - name: Run the test
+        run: |
+          mkdir shots
+          # The tests refuse a build older than the sources, and the checkout
+          # has just written those.
+          find WebBuild/build-test -type f -exec touch {} +
+          cd WebBuild/test
+          node ${{ matrix.test }}.js
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: web-${{ matrix.test }}
+          path: shots
+          retention-days: 7

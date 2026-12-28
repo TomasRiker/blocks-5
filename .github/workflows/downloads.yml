@@ -1,8 +1,9 @@
 # Everything a player can download, for every merge to master and for a
 # version's tag: the setup and the Zip for Windows, the Zip for Linux, and the
-# browser version. Each has been tried before it counts as done. They lie at the
-# foot of the run's page (Actions, Downloads) for 30 days, for whoever is logged
-# in to GitHub.
+# browser version. Each system has a workflow of its own that builds and tests
+# it, and a pull request runs those by themselves. The files lie at the foot of
+# the run's page (Actions, Downloads) for 30 days, for whoever is logged in to
+# GitHub.
 #
 # A tag such as v1.2.0 also puts them into the draft of a release, once every
 # test has passed. Only the author sees a draft, and publishes it.
@@ -14,134 +15,22 @@ on:
   push:
     branches: [master]
     tags: ['v*']
-  # So that a change that breaks one of them shows before the merge. Windows is
-  # left out here, since windows.yml builds it for a pull request.
-  pull_request:
-    paths:
-      - .github/workflows/downloads.yml
-      - Blocks5/**
-      - LICENSE.txt
-      - LinuxBuild/**
-      - PWEncrypt/**
-      - Tools/strip_comments.py
-      - WebBuild/**
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  # Of a pull request the newest push alone, but of master every merge.
-  group: downloads-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: true
-env:
-  RETENTION_DAYS: ${{ github.event_name == 'pull_request' && 7 || 30 }}
 jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
   windows:
-    if: github.event_name != 'pull_request'
     uses: ./.github/workflows/windows.yml
-
-  web:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      # Written down, so that a new compiler comes with a commit of its own.
-      EMSDK_VERSION: 7.0.5
-    steps:
-      - uses: actions/checkout@v7
-      - name: Get Emscripten and 7za
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q p7zip-full
-          git clone -q --depth 1 https://github.com/emscripten-core/emsdk ~/emsdk
-          ~/emsdk/emsdk install "$EMSDK_VERSION"
-          ~/emsdk/emsdk activate "$EMSDK_VERSION"
-      - run: Blocks5/pack.sh
-      - run: WebBuild/build.sh
-      - name: Pack the Zip
-        run: |
-          version=$(sed -n 's/.*p_localVersion = "\([^"]*\)".*/\1/p' Blocks5/src/main.cpp)
-          mkdir out
-          # Everything but what the build needed on the way.
-          cd WebBuild/build
-          zip -q -9 -r -X "../../out/blocks-5-$version-web.zip" . -x 'gen/*' 'obj/*' 'webroot/*'
-      - name: Try the Zip in a browser
-        env:
-          B5_SHOTS: ${{ github.workspace }}/shots
-          PLAYWRIGHT_CHROMIUM: /usr/bin/google-chrome
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
-        run: |
-          mkdir shots
-          unzip -q out/*.zip -d unpacked
-          cd WebBuild/test
-          npm install --no-save --silent playwright
-          node shipped.js ../../unpacked
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: tried-web
-          path: shots
-          retention-days: 7
-      - name: Offer the Zip
-        id: zip
-        uses: actions/upload-artifact@v7
-        with:
-          path: out/*.zip
-          archive: false
-          retention-days: ${{ env.RETENTION_DAYS }}
-      - run: echo "- [Browser version](${{ steps.zip.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
-
   linux:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - run: sudo apt-get update -q && sudo apt-get install -y -q p7zip-full
-      - run: Blocks5/pack.sh
-      - run: LinuxBuild/package.sh out
-      - name: Offer the Zip
-        id: zip
-        uses: actions/upload-artifact@v7
-        with:
-          path: out/*.zip
-          archive: false
-          retention-days: ${{ env.RETENTION_DAYS }}
-      - run: echo "- [Linux Zip](${{ steps.zip.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
-
-  linux-test:
-    needs: linux
-    strategy:
-      fail-fast: false
-      matrix:
-        # The oldest C library the Zip is made for, and what is new today.
-        image: ['almalinux:8', 'ubuntu:latest', 'fedora:latest', 'archlinux:latest']
-    name: linux-test (${{ matrix.image }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env:
-      B5_SHOTS: ${{ github.workspace }}/shots
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: blocks-5-*-linux.zip
-          path: zip
-          merge-multiple: true
-          skip-decompress: true
-      - run: LinuxBuild/test/package.sh zip/*.zip ${{ matrix.image }}
-      # A colon can't be in an artifact's name.
-      - if: always()
-        run: |
-          image='${{ matrix.image }}'
-          echo "NAME=tried-${image/:/-}" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: ${{ env.NAME }}
-          path: shots
-          retention-days: 7
+    uses: ./.github/workflows/linux.yml
+  web:
+    uses: ./.github/workflows/web.yml
 
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [windows, web, linux, linux-test]
+    needs: [checks, windows, linux, web]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
