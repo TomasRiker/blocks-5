@@ -53,6 +53,10 @@ committed archive, which held the first 53: the same members, every one byte-ide
 every member by its name and fails where one is missing - a wildcard over the tracks would succeed with one
 gone, and take a stray `music*.ogg` along.
 
+**`stage.bat` and `LinuxBuild/package.sh` put together the same folder**, one for the setup and the Zip of
+Windows, the other for the Zip of Linux. A file that players need goes into both, its license too, unless it is
+for Windows alone. Neither notices what the other has.
+
 **The music is Ogg Vorbis at quality −1, 45 kbit/s nominal**, the setting the first ten were exported
 with from Adobe Audition. A track that arrives as a WAV keeps it beside its OGG as the source
 (`music3.wav`, `music11.wav`). `music11.ogg` is `oggenc -q -1` over its WAV lowered by 0.50 dB: that

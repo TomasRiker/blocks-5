@@ -138,9 +138,10 @@ of the word, the address by four rows of its own glow.
 
 The game and its setup on a real Windows. GitHub runs them for every pull
 request that changes something they look at, and by hand under *Actions*,
-*Windows*, *Run workflow* (`.github/workflows/windows.yml`): it builds the game
-and the setup with Visual Studio 2022 and 2026 and tries both on Windows Server
-2022, Windows Server 2025 and Windows 11.
+*Windows*, *Run workflow* (`.github/workflows/windows.yml`): it builds the game,
+the setup and the Zip with Visual Studio 2022, which is what players get, and
+tries these same files on Windows Server 2022, Windows Server 2025 and Windows 11. What
+Visual Studio 2026 builds is tried on Windows Server 2025.
 
     python installer.py SETUP STAGE MESA             the setup
     python play.py start  STAGE --mesa MESA          the game as it ships
@@ -156,13 +157,24 @@ the update check and file names with umlauts through Windows' dialogs, `levels`
 the recordings of 1.1.2 and every level of the campaign. Each says at its head
 what the arguments are.
 
-A run leaves its pictures, logs and builds at the foot of its page for a week,
-the setup among them (`build-windows-2022`).
+STAGE is the game's folder as `stage.bat` makes it, on GitHub the unpacked Zip.
+
+A run leaves the setup, the Zip, its pictures and its logs at the foot of its
+page for a week. `build-v143` and `build-v145` hold all that was built, the exes
+with the test hooks and `blocks5.pdb` included.
 
 They need nothing but Python, and a machine to themselves: they send real keys
 and clicks, delete `Documents\Blocks 5` and uninstall the game. So they refuse
 to start anywhere but on GitHub, unless `B5_THROWAWAY=1` says that the machine
 is one to throw away.
+
+## draft_release.sh
+
+What `.github/workflows/downloads.yml` runs for a version's tag, once everything
+is built and tried: it makes the draft of a GitHub release, with the English
+changelog as its text and the files players download. A second run for the same
+tag replaces the files as long as the release is a draft, and leaves a published
+one alone.
 
 ## What else runs
 

@@ -38,8 +38,7 @@ Version 1.2.0
 - Blocks 5 läuft jetzt auch im Browser, ganz ohne Installation, auf Handys und
   Tablets ebenfalls, mit einem Steuerkreuz auf dem Bildschirm und als App auf
   dem Startbildschirm. Deinen Fortschritt und deine eigenen Dateien bewahrt
-  der Browser auf. Eine native Linux-Version lässt sich aus dem Quellcode
-  bauen.
+  der Browser auf. Auch eine native Version für Linux gibt es.
 
 - "Dateien verwalten" im Hauptmenü importiert, exportiert und löscht Levels,
   Kampagnen, Musik, Skins und deinen Fortschritt. Der Import erkennt selbst,

@@ -165,7 +165,8 @@ echo "### compiled $total translation units OK ###"
 # -lX11 for the fullscreen switch in linux_window.cpp. SDL brings it along
 # itself, but that cannot be relied on: under sdl12-compat there is SDL 2
 # underneath, and that loads its video drivers only at runtime.
-g++ $OBJS $WRAP -o "$OUT/blocks5" $(sdl-config --libs) -lopenal -lGL -lX11 -lm -lpthread || {
+# -ldl for audiocapture.cpp's dlopen(), which older C libraries keep apart.
+g++ $OBJS $WRAP ${LDFLAGS:-} -o "$OUT/blocks5" $(sdl-config --libs) -lopenal -lGL -lX11 -ldl -lm -lpthread || {
     echo "### LINK FAILED ###"; exit 1; }
 echo "### LINK OK -> $OUT/blocks5 ($(du -h "$OUT/blocks5" | cut -f1)) ###"
 

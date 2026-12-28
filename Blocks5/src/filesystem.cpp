@@ -14,10 +14,31 @@
 #include <cerrno>
 #endif
 
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+namespace
+{
+	// Windows starts a double-clicked program in the program's own folder, a
+	// Linux desktop in the player's home folder.
+	bool enterProgramFolder()
+	{
+		char path[1024] = "";
+		if(::readlink("/proc/self/exe", path, sizeof(path) - 1) <= 0) return false;
+		const std::string folder(path, strrchr(path, '/') + 1);
+		return ::access((folder + "data.zip").c_str(), F_OK) == 0 && ::chdir(folder.c_str()) == 0;
+	}
+}
+#endif
+
 FileSystem::FileSystem()
 {
 	// compute the first 256 prime numbers for decrypting passwords
 	generatePrimes(primes, 256);
+
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+	// A working tree has the program outside the game folder and starts it
+	// inside. Where this finds no data.zip either, main() reports it missing.
+	if(::access("data.zip", F_OK) != 0) enterProgramFolder();
+#endif
 
 	// The working directory at startup is the game folder, since the game
 	// opens data.zip relative to it; captured while that is still true.

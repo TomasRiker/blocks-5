@@ -1,0 +1,50 @@
+name: Try
+on:
+  push:
+    branches: [claude/project-thread-hfpqjg]
+    paths: [.github/workflows/try.yml]
+permissions: {contents: write, actions: read}
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: blocks-5-*
+          path: downloads
+          merge-multiple: true
+          skip-decompress: true
+          run-id: 52343641479
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: build-v143
+          path: build
+          run-id: 52343641479
+          github-token: ${{ github.token }}
+      - run: zip -q -9 -j "downloads/blocks-5-1.2.0-pdb.zip" build/blocks5.pdb
+      - name: Nothing there yet
+        run: |
+          [ -z "$(git ls-remote --tags origin)" ]
+          [ "$(gh api repos/$GITHUB_REPOSITORY/releases --jq length)" = 0 ]
+      - name: Tag, draft, and the draft a second time
+        id: draft
+        run: |
+          gh api repos/$GITHUB_REPOSITORY/git/refs -f ref=refs/tags/v1.2.0 -f sha=aa3cbc179f0fee551db6a19797a98a9aa13450be --jq .ref
+          Tools/draft_release.sh v1.2.0 downloads/*
+          gh release view v1.2.0 --json name,tagName,isDraft,isPrerelease,url,assets --jq '[.name,.tagName,.isDraft,.isPrerelease,.url],(.assets[]|[.name,.size])|@tsv'
+          echo "--- the text"; gh release view v1.2.0 --json body --jq .body
+          echo "--- again"
+          Tools/draft_release.sh v1.2.0 downloads/*
+          gh release view v1.2.0 --json isDraft,assets --jq '[.isDraft,(.assets|length)]|@tsv'
+          echo "--- what a visitor sees"; curl -sS "https://api.github.com/repos/$GITHUB_REPOSITORY/releases"
+      - name: Delete both
+        if: always() && steps.draft.conclusion != 'skipped'
+        run: |
+          gh release delete v1.2.0 --yes || true
+          gh api -X DELETE repos/$GITHUB_REPOSITORY/git/refs/tags/v1.2.0 || true
+          echo "--- left"; git ls-remote --tags origin; gh api repos/$GITHUB_REPOSITORY/releases --jq length

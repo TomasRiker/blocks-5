@@ -1,11 +1,15 @@
-# Builds the game with Visual C++, makes the setup, and tries both on machines
-# with a real Windows (Tools/README.md). They are virtual and have neither a
-# graphics card nor a sound device, so the picture comes from Mesa's software
-# OpenGL, and nothing here says how fast the game is or how it gets along with
-# a graphics driver.
+# Builds the game with Visual C++, makes the setup and the Zip that players get,
+# and tries both on machines with a real Windows (Tools/README.md). They are
+# virtual and have neither a graphics card nor a sound device, so the picture
+# comes from Mesa's software OpenGL, and nothing here says how fast the game is
+# or how it gets along with a graphics driver.
+#
+# There is one build of what players get, and every test takes that one. For
+# master and a version's tag downloads.yml runs all of this as a part of its own.
 name: Windows
 on:
   workflow_dispatch:
+  workflow_call:
   pull_request:
     paths:
       - .github/workflows/windows.yml
@@ -19,16 +23,21 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: windows-${{ github.ref }}
+  # Of a pull request the newest push alone, but of master every merge.
+  group: windows-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        # Visual Studio 2022 and 2026, toolsets v143 and v145
-        os: [windows-2022, windows-2025]
-    name: build (${{ matrix.os }})
+        include:
+          # Visual Studio 2022. Players get this one: the readme promises
+          # Windows 7, and v145 is made for Windows 10 and later.
+          - {toolset: v143, os: windows-2022, ships: true}
+          # Visual Studio 2026
+          - {toolset: v145, os: windows-2025, ships: false}
+    name: build (${{ matrix.toolset }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -37,33 +46,59 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build what ships
         shell: cmd
-        run: Build.bat /rebuild /stage
-      - name: Compile the setup
+        run: Build.bat /rebuild /stage /toolset:${{ matrix.toolset }}
+      - name: Compile the setup and pack the Zip
         shell: pwsh
         run: |
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "Blocks5\setup\Blocks 5.iss"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          New-Item -ItemType Directory out | Out-Null
+          New-Item -ItemType Directory out, zip | Out-Null
           Copy-Item Blocks5\setup\Output\*-setup.exe, Release\blocks5.pdb out
-          Copy-Item -Recurse Blocks5\stage out\stage
+          $name = (Get-Item out\*-setup.exe).BaseName -replace '-setup$'
+          Copy-Item -Recurse Blocks5\stage zip\$name
+          7z a -tzip -mx=9 out\$name.zip .\zip\$name
+          exit $LASTEXITCODE
+      # Neither in a Zip of GitHub's own, as an artifact otherwise is.
+      - name: Offer the setup
+        if: matrix.ships
+        id: setup
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/*-setup.exe
+          archive: false
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 30 }}
+      - name: Offer the Zip
+        if: matrix.ships
+        id: zip
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/*.zip
+          archive: false
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 30 }}
+      - name: Link both
+        if: matrix.ships
+        shell: bash
+        run: |
+          echo "- [Windows setup](${{ steps.setup.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "- [Windows Zip](${{ steps.zip.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
       # The compiler takes further options from the variable CL.
       - name: Build with the test hooks
         shell: cmd
         env:
           CL: /DBLOCKS5_TEST_HOOKS
         run: |
-          call Build.bat /rebuild /nodata || exit /b 1
+          call Build.bat /rebuild /nodata /toolset:${{ matrix.toolset }} || exit /b 1
           copy Release\blocks5.exe out\hooks.exe
       - name: Debug build with the test hooks
         shell: cmd
         env:
           CL: /DBLOCKS5_TEST_HOOKS
         run: |
-          call Build.bat Debug /rebuild /nodata || exit /b 1
+          call Build.bat Debug /rebuild /nodata /toolset:${{ matrix.toolset }} || exit /b 1
           copy Debug\blocks5.exe out\debug.exe
       - uses: actions/upload-artifact@v7
         with:
-          name: build-${{ matrix.os }}
+          name: build-${{ matrix.toolset }}
           path: out
           retention-days: 7
   test:
@@ -73,10 +108,13 @@ jobs:
       matrix:
         os: [windows-2022, windows-2025, windows-11-arm]
         part: [setup, start, menu, levels]
-        hooks: [hooks]
+        build: [v143]
+        exe: [hooks]
         include:
-          - {os: windows-2025, part: levels, hooks: debug}
-    name: ${{ matrix.part }}${{ matrix.hooks == 'debug' && ', Debug' || '' }} (${{ matrix.os }})
+          - {os: windows-2025, part: start, build: v145, exe: hooks}
+          - {os: windows-2025, part: levels, build: v145, exe: hooks}
+          - {os: windows-2025, part: levels, build: v145, exe: debug}
+    name: ${{ matrix.part }} (${{ matrix.os }}, ${{ matrix.build }}${{ matrix.exe == 'debug' && ' Debug' || '' }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -87,25 +125,28 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: build-${{ matrix.os == 'windows-2022' && 'windows-2022' || 'windows-2025' }}
+          name: build-${{ matrix.build }}
           path: build
-      - name: Get Mesa's software OpenGL
+      - name: Unpack the Zip and get Mesa's software OpenGL
         shell: pwsh
         run: |
+          7z x (Get-Item build\blocks-5-*.zip).FullName -ogame
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          echo "GAME=$((Get-Item game\*).FullName)" >> $env:GITHUB_ENV
           curl.exe -sSfL --retry 3 -o mesa.7z https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z
           if ((Get-FileHash mesa.7z).Hash -ne '13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c') { throw 'This is not the Mesa it should be.' }
           7z e mesa.7z -omesa x86\opengl32.dll x86\libgallium_wgl.dll
       - name: Try the setup
         if: matrix.part == 'setup'
         shell: pwsh
-        run: python Tools\windows\installer.py (Get-Item build\*-setup.exe).FullName build\stage mesa
+        run: python Tools\windows\installer.py (Get-Item build\*-setup.exe).FullName $env:GAME mesa
       - name: Try the game
         if: matrix.part != 'setup'
         shell: pwsh
-        run: python Tools\windows\play.py ${{ matrix.part }} build\stage --mesa mesa --hooks build\${{ matrix.hooks }}.exe
+        run: python Tools\windows\play.py ${{ matrix.part }} $env:GAME --mesa mesa --hooks build\${{ matrix.exe }}.exe
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ${{ matrix.part }}-${{ matrix.hooks }}-${{ matrix.os }}
+          name: ${{ matrix.part }}-${{ matrix.os }}-${{ matrix.build }}-${{ matrix.exe }}
           path: out
           retention-days: 7

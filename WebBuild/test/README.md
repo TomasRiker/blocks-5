@@ -105,6 +105,15 @@ asked of a browser that keeps Escape to itself and of one that refuses the
 fullscreen when asked for the key, both made by an init script. And that the
 game names the way back once the fullscreen is gone, by whatever way it went.
 
+## The files that get uploaded
+
+    node shipped.js DIRECTORY
+
+Whether a folder that holds nothing but the unpacked Zip is a game: it is served
+as it is, and `index.html` has to draw the menu without an error on the page or a
+file missing. `.github/workflows/downloads.yml` asks this of every Zip it makes.
+There are no test hooks in it, so the picture comes from F11.
+
 ## The blue screen
 
     node bluescreen.js

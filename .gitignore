@@ -16,6 +16,7 @@ WebBuild/build-asan
 WebBuild/build-test
 __pycache__
 LinuxBuild/build-test
+LinuxBuild/build-package
 WebBuild/test/node_modules
 
 # Build product: what Tools/compile_db.sh writes for the clang refactoring tools.

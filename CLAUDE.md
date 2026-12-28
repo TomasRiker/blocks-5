@@ -94,6 +94,8 @@ browser, `WebBuild/test/mobile.js` in an emulated phone. `checks.md` says what `
 `testing.md` how the harnesses drive the game and where they lie, `perf.md` what a frame timing means.
 A pull request that touches the game is also built with Visual C++ on GitHub, and the exe, its setup and an
 update over 1.1.2 are tried on a real Windows there (`.github/workflows/windows.yml`, `Tools/windows/`).
+Every merge to `master` builds and tries all that players download, and a version's tag puts it into a draft
+release (`.github/workflows/downloads.yml`, `README.md`).
 
 **A change whose whole question is what it looks like goes to the author to try, unbuilt.** Tuning a
 glow, colour, width or timing: the build takes minutes, the screenshot oracle longer, and neither can

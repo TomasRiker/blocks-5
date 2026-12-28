@@ -21,6 +21,9 @@ the working directory. `build.sh run` does that; by hand:
 
     cd Blocks5 && ../LinuxBuild/build/blocks5 -windowed
 
+Where there is no `data.zip` it looks in the program's own folder, since a
+desktop starts a double-clicked program in the player's home folder.
+
 `data.zip`, `levels/skins/*.zip` and `levels/campaigns/blocks.zip` are build
 products and are not in Git; without the first two the game does not start, and
 without the third it starts with no campaign to play. `Blocks5/pack.sh` builds
@@ -44,9 +47,27 @@ That is exactly what a player gets, and that is what this is tested against.
 The real SDL 1.2.15 does lie in `Blocks5/libs`, but only with the Win32 part
 that the Visual Studio project compiles.
 
+## The Zip for players
+
+    LinuxBuild/package.sh            needs Docker and the archives of pack.sh
+
+leaves `blocks-5-<version>-linux.zip` in `LinuxBuild/build-package`. A game that
+`build.sh` builds on one distribution need not start on another: an older one's C
+library is too old for it, and SDL and OpenAL are missing on most desktops. So
+`package.sh` builds in a container of an older system and puts those libraries
+into `lib/` beside the game; its head says which, and why those. GitHub makes the
+Zip for every merge to `master` (`.github/workflows/downloads.yml`) and starts it
+on four distributions:
+
+    LinuxBuild/test/package.sh LinuxBuild/build-package/*.zip almalinux:8 archlinux:latest
+
+A file that `Blocks5/stage.bat` gains for the Windows Zip has to be added to
+`package.sh` as well, unless it is of use on Windows alone.
+
 ## What is in here
 
     build.sh            the build
+    package.sh          the Zip for players, built in a container
     linux_window.cpp    the fullscreen switch and the fixed window size
     linux_window.h      their interface, with no Xlib in it
     test/harness.sh     start the game and drive it by element names
@@ -69,6 +90,7 @@ that the Visual Studio project compiles.
     test/logic/         the levels for that, and what 1.1.2 did in them
     test/frames.sh      twenty named scenes as byte-reproducible 640x480 PNGs
     test/particles.sh   how many particles are alive at once, level by level
+    test/package.sh     the players' Zip in containers of other distributions
     test/particle_stress.xml  nine bombs standing in fire, for the worst case
 
 `linux_window.cpp` is a file of its own for one reason: `<X11/Xlib.h>` makes
