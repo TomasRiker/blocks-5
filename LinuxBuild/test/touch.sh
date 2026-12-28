@@ -66,7 +66,11 @@ heldClock()
 	until [ "$(b5_dump; b5_json "d['frozen']")" = True ]; do sleep 0.1; done
 	xdotool "$@"
 	sleep 0.3
-	b5_ask "freeze 4294967295" > /dev/null
+	# Not through b5_ask, which looks for its answer every 200 ms: a double tap
+	# has to be over within 300 ms of the lift this lets through.
+	echo "#0 freeze 4294967295" > "$B5_TEST_DIR/request.tmp"
+	mv "$B5_TEST_DIR/request.tmp" "$B5_TEST_DIR/request"
+	while [ -f "$B5_TEST_DIR/request" ] && b5_alive; do sleep 0.01; done
 }
 
 # --- starting and stopping ---------------------------------------------------
