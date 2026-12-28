@@ -600,6 +600,26 @@ std::string FileSystem::readStringFromFile(const std::string& filename)
 	return text;
 }
 
+std::string FileSystem::readTextFromFile(const std::string& filename)
+{
+	std::string text(readStringFromFile(filename));
+	if(text.compare(0, 3, "\xEF\xBB\xBF") == 0) text.erase(0, 3);
+
+	// Bytes that are no UTF-8 are taken for the Latin-1 an editor may have
+	// saved the file in.
+	std::vector<uint> codes;
+	if(!decodeUtf8(text, codes))
+	{
+		printfLog("+ WARNING: \"%s\" is not UTF-8.\n", filename.c_str());
+		return text;
+	}
+
+	text.clear();
+	text.reserve(codes.size());
+	for(size_t i = 0; i < codes.size(); i++) text += codes[i] <= 0xFF ? static_cast<char>(codes[i]) : '?';
+	return text;
+}
+
 bool FileSystem::writeStringToFile(const std::string& text,
 								   const std::string& filename)
 {

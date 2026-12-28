@@ -1,8 +1,8 @@
 #!/bin/bash
 # fatal.sh - the window the game gives up with (fatalerror.h): for -simulateerror,
 # a crash, a data.zip that is missing, cut short, damaged or without one of its
-# files, a shipped skin or campaign that is missing or damaged, and a user
-# folder that cannot be made. Each has to end the game, with the whole mail in
+# files, a shipped skin or campaign that is missing or damaged, a changelog that
+# is missing after an update, and a user folder that cannot be made. Each has to end the game, with the whole mail in
 # the window, log included.
 #
 #   LinuxBuild/build.sh hooks && LinuxBuild/test/fatal.sh
@@ -54,7 +54,7 @@ run()   # $1 name, $2 locale, $3 what to do to the folder, $4 what the text must
 {
 	local name="$1" locale="$2" fault="$3" wanted="$4" dir="$WORK/$1" rc title mail i
 	mkdir -p "$dir/game" "$dir/home/blocks5"
-	cp -r "$GAME/levels" "$GAME/data.zip" "$GAME/readme.txt" "$dir/game"
+	cp -r "$GAME/levels" "$GAME/data.zip" "$GAME"/changelog-*.txt "$dir/game"
 	printf 1.2.0 > "$dir/home/blocks5/.initialized"
 	( cd "$dir" && eval "$fault" )
 	( cd "$dir/game" && FATAL_OUT="$dir" PATH="$WORK:$PATH" LC_ALL="$locale" ALSOFT_DRIVERS=null XDG_DATA_HOME="$dir/home" \
@@ -85,6 +85,7 @@ run()   # $1 name, $2 locale, $3 what to do to the folder, $4 what the text must
 	run missing-file C '7za d game/data.zip menu.xml >/dev/null' "data.zip/menu.xml" &
 	wait
 	run no-skin C 'rm -r game/levels/skins/blocks_01 game/levels/skins/blocks_01.zip' "levels/skins/blocks_01.zip" &
+	run no-changelog C 'rm game/changelog-en.txt; printf 1.1.2 > home/blocks5/.initialized' "changelog-en.txt" &
 	run folder C 'rm -r home; touch home' "could not create the folder" &
 	wait
 } | tee "$WORK/result"
@@ -95,7 +96,7 @@ problems=$(grep -c "^  !" "$WORK/result")
 # of the test's own as well.
 export XDG_DATA_HOME="$WORK/home"
 mkdir -p "$WORK/game" "$XDG_DATA_HOME/blocks5/levels/skins"
-cp -r "$GAME/levels" "$GAME/data.zip" "$GAME/readme.txt" "$WORK/game"
+cp -r "$GAME/levels" "$GAME/data.zip" "$GAME"/changelog-*.txt "$WORK/game"
 # The working tree has the skins' and the campaign's sources beside the
 # archives, and those would stand in for them.
 rm -r "$WORK"/game/levels/skins/*/ "$WORK"/game/levels/*.xml

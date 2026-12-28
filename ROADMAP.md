@@ -180,11 +180,10 @@ system and so never appear in the options dialog:
 | Alt+Return, Alt+Enter | window / full screen (`isReturnKey` takes both keys) | `engine.cpp` |
 | Ctrl+Shift+F2 | the plain credits | `gs_menu.cpp` |
 | Ctrl+Shift+F3 | the ending's credits | `gs_menu.cpp` |
-| Ctrl+Shift+F4 | turns the donation prompt off for good | `gs_menu.cpp` |
 | Ctrl+Shift+F7 | unlocks every level of the campaign | `gs_selectlevel.cpp` |
 | Ctrl+Shift+F9 | writes the atlas pages out (`-perf` only) | `engine.cpp` |
 
-**The five that are the author's own are `Ctrl+Shift+F<n>`, and the function key
+**The four that are the author's own are `Ctrl+Shift+F<n>`, and the function key
 is the point.** `pre.js` swallows F1 to F24 in the capture phase and hands them
 to the game, so the chord reaches the page in a browser; every
 `Ctrl+Shift+<letter>` is somebody's shortcut instead, and the letters free in
@@ -2051,7 +2050,6 @@ coordinates.
 | `campaigneditor.png` | 1024x512 | 640x480 | backdrop over the screen |
 | `credits_font.png` | 512x512 | 503x392 | `credits_font.xml` |
 | `donate_button_de/en.png` | 128x64 | 100x43 | `menu.xml` button w/h |
-| `donate_de/en.png` | 512x512 | 398x270 | `menu.xml` StaticImage |
 | `font.png` | 512x256 | 509x186 | `font.xml` |
 | `gui.png` | 256x256 | 192x240 | nine-slice frames, widget glyphs |
 | `icons.png` | 256x128 | 220x100 | `help.xml`, `leveleditor.xml` |

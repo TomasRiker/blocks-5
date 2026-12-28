@@ -8,6 +8,7 @@
 #include "gui_multilineeditbox.h"
 #include "gui_radiobutton.h"
 #include "gui_scrollbar.h"
+#include "gui_scrolltext.h"
 #include "gui_staticimage.h"
 #include "gui_statictext.h"
 #include "gui_window.h"

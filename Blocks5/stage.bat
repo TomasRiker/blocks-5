@@ -8,7 +8,10 @@ COPY "Donate (de).url" stage
 COPY "Donate (en).url" stage
 COPY OpenAL32.dll stage
 COPY ..\Release\pwencrypt.exe stage
-COPY readme.txt stage
+COPY readme-de.txt stage
+COPY readme-en.txt stage
+COPY changelog-de.txt stage
+COPY changelog-en.txt stage
 COPY ..\LICENSE.txt stage
 COPY legal-de.html stage
 COPY legal-en.html stage

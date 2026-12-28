@@ -16,7 +16,7 @@ never read, a source file missing from `Blocks5.vcxproj` or its `.filters`, a `g
 does not own raw GL (a display list added back, say), a raw call in `texture.cpp` or `engine.cpp`
 outside a `Renderer::DirectGL` bracket, a class whose header is not named after it, a render layer
 written as a number, the version number
-drifting across its four places, a member the constructor never sets, an asset filename not on disk or
+drifting across its five places, the two changelogs telling different stories, a member the constructor never sets, an asset filename not on disk or
 spelled with different case (only Linux minds), a sound `playSound()` names that `gs_loading.cpp` does
 not preload, a non-ASCII byte or CRLF in a source, script or page, a bare LF in a `.bat`, `if (` where the tree
 writes `if(`, a German comment among the English. Exit 1 on any finding; `--list` names them,

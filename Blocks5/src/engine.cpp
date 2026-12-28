@@ -196,7 +196,6 @@ Engine::Engine()
 	savedWindowStyle = 0;
 	muted = false;
 	checkForUpdates = false;
-	timePlayed = 0;
 	doScreenshot = false;
 }
 
@@ -769,10 +768,6 @@ bool Engine::init(const std::string& windowCaption,
 	currentMusicFilename = "";
 	volumeChanged = false;
 
-	FileSystem& fs = FileSystem::inst();
-	const std::string timePlayedStr = fs.fileExists(fs.getAppHomeDirectory() + ".time_played") ? fs.readStringFromFile(fs.getAppHomeDirectory() + ".time_played") : "";
-	if(!timePlayedStr.empty()) timePlayed = static_cast<uint>(atoi(timePlayedStr.c_str()));
-
 	initialized = true;
 
 	return true;
@@ -858,8 +853,6 @@ void Engine::exit()
 	for(size_t i = 0; i < actionsVector.size(); i++) delete actionsVector[i];
 	actionsVector.clear();
 	actions.clear();
-
-	saveTimePlayed();
 
 	initialized = false;
 }
@@ -1941,25 +1934,9 @@ void Engine::update()
 
 	updateSounds();
 
-	++timePlayed;
-
-	// Written down every 30 seconds. In the browser it is the only chance,
-	// because emscripten_set_main_loop_arg never returns and exit() never runs.
-	if(!(timePlayed % 1500)) saveTimePlayed();
-
 #ifdef PROFILE_ENGINE_UPDATE
 	END_PROFILE(engineUpdate)
 #endif
-}
-
-// Separate, because the browser has to write it as it goes rather than on
-// quit - exit() never gets there.
-void Engine::saveTimePlayed()
-{
-	std::ostringstream timePlayedStr;
-	timePlayedStr << timePlayed;
-	FileSystem::inst().writeStringToFile(timePlayedStr.str(),
-										 FileSystem::inst().getAppHomeDirectory() + ".time_played");
 }
 
 void Engine::updateSounds()
@@ -6044,7 +6021,7 @@ float Engine::getSoundVolumeFactor(const std::string& filename) const
 
 void Engine::loadStringDB(const std::string& filename)
 {
-	std::string file = FileSystem::inst().readStringFromFile(filename);
+	std::string file = FileSystem::inst().readTextFromFile(filename);
 
 	std::string line;
 	std::string id;

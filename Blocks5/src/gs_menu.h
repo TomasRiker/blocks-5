@@ -11,6 +11,7 @@ class GUI_Element;
 class Texture;
 class Options;
 class Help;
+class WhatsNew;
 
 class GS_Menu : public GameState
 {
@@ -28,6 +29,9 @@ public:
 	void handleClick(GUI_Element* p_element);
 
 private:
+	// Brings up the next of the announcements below.
+	void announce();
+
 #ifndef __EMSCRIPTEN__
 	// The version at the top left, and under it what the update check is
 	// doing, written every tick from UpdateCheck's state. Also a button: a
@@ -73,7 +77,19 @@ private:
 	bool levelSaved;
 	Options* p_options;
 	Help* p_help;
+	WhatsNew* p_whatsNew;
 	uint time;
+
+	// What the menu brings up by itself, in this order, each once the one
+	// before has been closed.
+	enum Announcement
+	{
+		ANNOUNCE_WHATS_NEW = 0,
+		ANNOUNCE_CRT,
+		ANNOUNCE_UPDATE_CHECK,
+		ANNOUNCE_NOTHING
+	};
+	int nextAnnouncement;
 
 	// Whether this machine can check at all - under Linux only with curl or
 	// wget installed, in the browser never. Asked on entering the menu, since

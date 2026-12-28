@@ -104,7 +104,7 @@ There is no unit test suite, but two things do run on every change.
 `python3 Tools/verify.py` is a set of static checks over the tree: element paths that no
 dialog XML knows, `$IDs` missing from `languages.txt`, XML attributes written and never
 read, a source file missing from the Visual Studio project, the version number drifting
-apart across the four places it lives, encoding and indentation, and more.
+apart across the places it lives, encoding and indentation, and more.
 `python3 Tools/selftest.py` proves those checks still bite by injecting each fault in turn.
 `sh Tools/syntax.sh` compiles every source with mingw's `-fsyntax-only`, which is the only
 way to put a compiler over the Windows code from a Linux machine. `Tools/README.md` lists
@@ -154,7 +154,8 @@ would need a redistributable. Every vendored library under `Blocks5/libs` has a
 files are compiled, what was changed locally and why, and how to update it.
 
 The Inno Setup installer script is `Blocks5/setup/Blocks 5.iss`. Its version number has to
-stay in sync with `p_localVersion` in `Blocks5/src/main.cpp`, with `Blocks5/readme.txt`, and
+stay in sync with `p_localVersion` in `Blocks5/src/main.cpp`, with the readme and the
+changelog in both languages (`Blocks5/readme-en.txt`, `changelog-en.txt` and the German two), and
 with `FILEVERSION`/`PRODUCTVERSION` in `Blocks5/src/resources.rc`.
 
 Saves, progress, custom levels and screenshots live under `My Documents\Blocks 5\` — on Linux

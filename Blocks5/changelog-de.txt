@@ -1,0 +1,260 @@
+﻿Blocks 5 - Änderungen
+=====================
+
+Version 1.2.0
+-------------
+- Das Spiel hat ein neues Logo, das beim Start von einer Bombe auf den
+  Bildschirm gesprengt wird. Menüs und Dialoge haben neu gezeichnete
+  Buchstaben, und Hinweiszettel sind mit Tinte geschrieben. Felswände
+  verlieren an Innenecken nicht mehr ihren Rand, zerstörbare Wände haben
+  Risse, die sie von massiven unterscheiden, und Tiles, deren Farben nicht zu
+  ihrem Skin passten, haben neue, zum Beispiel Frost statt Moos in den
+  Eislevels.
+
+- Viele Effekte sehen besser aus:
+    - Feuer brennt mit züngelnden Flammen unter flimmernder Luft, und was
+      Feuer oder Lava zerstört, geht in Flammen auf. Eis verdampft
+      stattdessen.
+    - Explosionen sind feuriger und schicken eine Welle durchs Bild, und
+      brennende Zündschnüre sprühen Funken.
+    - Kanonen feuern mit Flammen und Funken aus der Mündung.
+    - Teufel auf der Jagd sind in Flammen gehüllt, die sie hinter sich
+      herziehen.
+    - Lava hat weiche Ränder, fließt gleichmäßig um Kurven, dampft, bricht ab
+      und zu aus und lässt die Luft über sich flimmern.
+    - Giftgas zieht in wirbelnden Schwaden umher.
+    - Teleporter wickeln alles, was sie verschicken, um einen Lichtstrahl.
+    - Der Ausgang öffnet sich in einem Lichtblitz.
+    - Mit der Nachtsicht sind rote und blaue Dinge gut zu erkennen, die darin
+      bisher fast schwarz waren. Giftgas und Teleporter leuchten im Dunkeln.
+    - Eingesammelte Gegenstände fliegen zu der Figur, die sie genommen hat,
+      und Schalter leuchten beim Umlegen auf.
+
+- Die Levels 14, 22, 23 und 27 sind jetzt Labore, deren Figuren Schutzbrillen
+  tragen, und spielen sich wie bisher. Auch deine eigenen Levels können den
+  neuen Skin benutzen: Gib in den Einstellungen des Levels blocks_04 als Skin
+  ein.
+
+- Blocks 5 läuft jetzt auch im Browser, ganz ohne Installation, auf Handys und
+  Tablets ebenfalls, mit einem Steuerkreuz auf dem Bildschirm und als App auf
+  dem Startbildschirm. Deinen Fortschritt und deine eigenen Dateien bewahrt
+  der Browser auf. Eine native Linux-Version lässt sich aus dem Quellcode
+  bauen.
+
+- "Dateien verwalten" im Hauptmenü importiert, exportiert und löscht Levels,
+  Kampagnen, Musik, Skins und deinen Fortschritt. Der Import erkennt selbst,
+  was für eine Datei er bekommt, und einzelne Levels lassen sich jetzt direkt
+  in der Levelauswahl spielen.
+
+- Die Größe des Fensters lässt sich frei ändern, und das Bild behält seine
+  Form. Alt+Enter schaltet ins Vollbild, ohne die Auflösung des Bildschirms zu
+  ändern, und das Spiel merkt sich, was du zuletzt benutzt hast. Die neue
+  Option "Skalierung" ersetzt HQ2X: scharfe oder weiche Pixel oder ein
+  Röhrenmonitor mit gewölbter Scheibe, Bildzeilen und Leuchten, alles nach
+  deinem Geschmack. Auf dem Röhrenmonitor spult ein Neustart den Level wie
+  eine Videokassette zurück, und beim Beenden schrumpft das Bild zu einem
+  verblassenden Punkt, wie beim Ausschalten eines alten Monitors.
+
+- Die Grafik-Engine wurde modernisiert, und das Zeichnen geht viel schneller.
+  Das Spiel verschwendet keine Zeit mehr mit Teilen des Bildes, die ohnehin
+  verdeckt sind. Selbst ein Laptop von etwa 2010 zeigt die meisten Levels mit
+  konstant 60 Bildern pro Sekunde, auch mit dem Röhrenmonitor. Das Spiel
+  braucht jetzt eine Grafikkarte, die Shader ausführen kann, also praktisch
+  jede seit etwa 2005, und sagt beim Start Bescheid, wenn es keine gibt. Unter
+  Windows fehlt dann meistens ein Grafiktreiber.
+
+- Das Spiel ist nicht mehr auf 50 Bilder pro Sekunde begrenzt. Es zeichnet im
+  Takt des Monitors, sodass sich auf jedem Bildschirm alles flüssig bewegt.
+  Das Spiel selbst läuft genauso schnell wie vorher, und Tastendrücke wirken
+  nicht später als bisher.
+
+- Spielfiguren, Gegner und Plattformen gleiten gleichmäßig dahin. Bisher wurden
+  sie auf jedem einzelnen Tile ihres Weges schneller und wieder langsamer.
+
+- Ecken und Lücken sind leichter zu nehmen: Halte die nächste Richtung schon
+  vorher gedrückt, dann geht die Figur weiter und biegt ab, sobald der Weg
+  frei ist. Bisher blieb sie stehen, bis du eine Taste losgelassen hast.
+
+- Ziehe eine Figur mit der Maus, um sie irgendwohin laufen zu lassen, und
+  klicke etwas an, neben dem sie steht, zum Beispiel einen Schalter, um es zu
+  benutzen. Hinweiszettel sind Papierbögen, die sich raschelnd entrollen und
+  mit einem Klick oder der Leertaste verschwinden. Eine Taste oder ein Klick,
+  mit dem du eine Pause beendest, bewirkt sonst nichts.
+
+- Die Hilfe und alle Meldungen nennen die Tasten, die du tatsächlich
+  eingestellt hast. Im Level-Editor macht Strg+Z jetzt auf jeder Tastatur
+  rückgängig, und Strg+Y wiederholt. Strg+O öffnet einen Level, und das
+  Übergang-Werkzeug rundet auch Höhlenwände ab und lässt zwei Arten von Boden
+  nahtlos ineinander übergehen.
+
+- Screenshots sind PNG-Dateien, auch im Browser. Videos sind MP4-Dateien und
+  nehmen den Ton des Spiels selbst auf. Unter Windows muss dafür nicht mehr
+  "Stereomix" als Aufnahmequelle eingestellt sein.
+
+- Das Spiel startet in der Sprache deines Systems, und den Abspann kannst du
+  dir vom Hauptmenü aus ansehen.
+
+- Die Levels 3, 16 und 28 haben ein neues Musikstück. Die Musik des Menüs und
+  der Editoren hat in den Optionen eine eigene Lautstärke und spielt dort
+  weiter, wo sie aufgehört hat, statt jedes Mal von vorn zu beginnen.
+
+- Die Optionen lassen sich auch im Level-Editor öffnen: Sein Menü und das des
+  Spiels zeigen Optionen, Hilfe und Beenden als runde Knöpfe wie das
+  Hauptmenü. Beenden fragt erst nach, wenn der Level des Editors nicht
+  gespeichert ist, im Editor und in einem Level, der von dort aus gespielt
+  wird.
+
+- Das Setup braucht weder die Visual-C++-Runtime noch OpenAL und kommt ohne
+  Administratorrechte aus. Das Spiel bringt sein eigenes OpenAL Soft mit,
+  womit die Tonprobleme mancher Rechner vorbei sein sollten, und läuft jetzt
+  auch auf einem Computer ohne Tonausgabe. Steckst du ein Headset ein oder
+  aus, wechselt der Ton mit.
+
+- Die Versionsnummer oben links im Hauptmenü ist jetzt ein Knopf, der die
+  Website nach einer neueren Version fragt und die Antwort anzeigt. Bei einer
+  neuen Version blinkt er, und ein Klick öffnet dann die Download-Seite. Ist
+  das Kästchen in den Optionen angekreuzt, fragt er bei jedem Start, und zwar
+  im Hintergrund: Nichts wartet darauf, und kein Fenster geht auf. Zu Beginn
+  ist das Kästchen leer, auch für Spieler früherer Versionen. War die Suche
+  bei ihnen eingeschaltet, sagt ihnen das eine Meldung einmal, und das Setup
+  fragt nicht mehr danach. Die Optionen und das Hauptmenü führen zur
+  Datenschutzerklärung.
+
+- Nach einem Update zeigt das Spiel beim Start, was neu ist, und in der Hilfe
+  steht die Liste für alle Versionen. Diese Liste ist jetzt eine eigene Datei,
+  und es gibt sie wie die Readme-Datei auf Deutsch und Englisch.
+
+- Wenn etwas ganz schiefgeht, zeigt jetzt ein Fenster einen Text, den du dem
+  Autor per E-Mail schicken kannst, mit allem, was nötig ist, um die Ursache
+  zu finden.
+
+- Weit über hundert Fehler sind behoben. Beschädigte oder fremde Levels,
+  Kampagnen, Skins und Musikstücke bringen das Spiel nicht mehr zum Absturz
+  oder zum Hängen, und ein fehlender Skin oder ein fehlendes Musikstück wird
+  gemeldet, statt stillschweigend übergangen zu werden. Auf einem langsamen
+  Computer geht kein kurzer Tastendruck mehr verloren, und ein Gegenstand
+  bleibt nicht mehr liegen, wenn eine Figur schnell abbiegt. Sind zwei
+  entgegengesetzte Pfeiltasten gedrückt, zählt die zuletzt gedrückte.
+
+Version 1.1.2
+-------------
+- Das Steuerkreuz (Hat) eines Joysticks kann jetzt zum Spielen benutzt werden.
+
+- Alle Bibliotheken wurden mit Visual C++ 2013 neu kompiliert.
+
+Version 1.1.1
+-------------
+- Die voreingestellte Taste für Screenshots ist jetzt F11.
+
+- Einige Aktionen haben jetzt voreingestellte sekundäre Tasten.
+
+- Im Hauptmenü gibt es jetzt einen "Spenden"-Knopf.
+
+Version 1.1.0
+-------------
+- Das Spiel speichert Levels und eigene Inhalte jetzt im Ordner "Eigene
+  Dokumente" des Benutzers und läuft daher ohne Administratorrechte.
+
+- Mit der Taste F12 lassen sich jetzt Videos im Spiel aufnehmen. Drücke sie
+  noch einmal, um die Aufnahme zu beenden. Die Videos landen im neuen Ordner
+  "videos", der im oben genannten neuen Ordner liegt. Wichtig: Wähle zuerst in
+  den Sound-Einstellungen von Windows die richtige Aufnahmequelle als Standard
+  aus (sie sollte "Stereomix" oder "What you hear" heißen).
+
+- Die Tasten für Ton ein/aus, Screenshots und Videoaufnahmen lassen sich jetzt
+  in den Optionen einstellen.
+
+- Laser und Lichtschranken werden schneller gezeichnet. Wegen eines seltsamen
+  Fehlers im ATI-Treiber konnte das vorher sehr langsam werden.
+
+- Das Menü im Spiel und das im Editor haben jetzt einen "Beenden"-Knopf.
+
+- Die Bedienoberfläche ist angenehmer zu benutzen. Zum Beispiel lassen sich
+  Bildlaufleisten leichter ziehen, weil der Mauszeiger die Leiste dabei jetzt
+  verlassen darf.
+
+- Der Ziffernblock ist jetzt als sekundäre Steuerung voreingestellt.
+
+- Ein Fehler ist behoben, durch den das Spiel abstürzte, wenn eine Figur
+  starb, während eine andere auf einem Hinweis stand.
+
+- Ein Fehler ist behoben, durch den Screenshots auf manchen Rechnern nicht
+  funktionierten.
+
+- Die Dateinamen von Screenshots enthalten jetzt das Datum und die Uhrzeit.
+
+- Das Spiel läuft allgemein schneller.
+
+- Der Titelbildschirm hat neue Farben.
+
+- Das Setup fragt jetzt, ob automatisch nach Updates gesucht werden soll.
+
+- Das Setup fragt jetzt nach, bevor es die Visual-C++-Runtime und OpenAL
+  installiert.
+
+- Alle Bibliotheken sind auf dem neuesten Stand.
+
+Version 1.0.7
+-------------
+- Die automatische Suche nach Updates kann jetzt abgeschaltet werden.
+
+- Level 3 wurde geändert, weil es zu schwer war.
+
+Version 1.0.6
+-------------
+- Das Spiel sollte jetzt auch mit einer ATI-Grafikkarte unter Windows Vista
+  flüssig laufen.
+
+- Das Spiel läuft insgesamt schneller.
+
+Version 1.0.5
+-------------
+- Tastendrücke werden jetzt zwischengespeichert, wodurch sich die Figur
+  leichter steuern lässt.
+
+- Ein Fehler ist behoben, durch den Hinweistexte manchmal verschwanden oder
+  falsch angezeigt wurden.
+
+- Ein möglicher Absturz ist behoben.
+
+- Das Kommandozeilenargument -audioDeviceID funktioniert jetzt richtig.
+
+- Einiges läuft schneller.
+
+- Diese Datei ist neu.
+
+Version 1.0.4
+-------------
+- ???
+
+Version 1.0.3
+-------------
+- Die Steuerung lässt sich jetzt einstellen, mit einer primären und einer
+  sekundären Taste für jede Aktion.
+
+- Joysticks und Gamepads können jetzt benutzt werden.
+
+- Die Spielfigur bewegt sich jetzt anders.
+
+- In Level 9 gibt es jetzt ein Hotel.
+
+- Einige Tastenkürzel haben sich wegen der neuen Steuerung geändert.
+
+- Leere Kampagnen können nicht mehr gespeichert werden.
+
+Version 1.0.2
+-------------
+- Ein Text in der Levelauswahl sagt jetzt, welche Levels als Nächstes gespielt
+  werden können.
+
+- Das Programmsymbol hat sich geändert.
+
+Version 1.0.1
+-------------
+- Ein Fehler ist behoben, durch den Bomben verschwanden.
+
+- Das Spiel sucht jetzt beim Start nach neuen Versionen.
+
+Version 1.0
+-----------
+- Erste Veröffentlichung.

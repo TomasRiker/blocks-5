@@ -2,7 +2,8 @@
 paths:
   - "Blocks5/src/gui*.{cpp,h}"
   - "Blocks5/src/font.{cpp,h}"
-  - "Blocks5/src/help.{cpp,h}"
+  - "Blocks5/src/{help,whatsnew}.{cpp,h}"
+  - "Blocks5/changelog-*.txt"
   - "Blocks5/data/*.xml"
   - "Blocks5/data/languages.txt"
 ---
@@ -14,9 +15,8 @@ string up in a cache — the glyph quads and, in a batch of their own, the keyca
 texture — and draws them three times: twice as a shadow, once as the text. The key is the string plus every
 option the layout depends on (`tabSize`, `charSpacing`, `lineSpacing`, `charScaling`, `italic`), and
 deliberately not `shadows`, which changes nothing built. **That key is what lets `setOptions` leave the
-cache alone**: callers change those five constantly — a speech balloon sets `italic` and puts it back every
-frame it is on screen, the credits animate `charScaling` — so a cache emptied on every change threw away
-every cached string in the GUI twice a frame. Measured on the help page: median frame's render half **3.1 →
+cache alone**: a caller may change those five every frame, as the credits animate `charScaling`, and a cache
+emptied on every change throws away every cached string in the GUI each time. Measured on the help page: median frame's render half **3.1 →
 2.5 ms**; menu 1.7 → 1.5, editor 0.9 → 0.8.
 
 **The cache is budgeted in quads, and the budget is shared.** `QUAD_BUDGET` (8192, half a megabyte of glyph
@@ -64,7 +64,7 @@ answer with whatever was in the field. And `lookUpText` holds a *copy* of its ke
 
 **GUI** (`gui.cpp`, `gui_*.cpp`) is a retained-mode tree loaded from XML dialogs in `data/`
 (`menu.xml`, `leveleditor.xml`, `options.xml`, …). Elements are addressed by dotted path —
-`gui["Menu.DonatePane.Donate.Donate"]` — and wired with `sigslot` (`connectClicked(this,
+`gui["Menu.CrtPane.Crt.TryIt"]` — and wired with `sigslot` (`connectClicked(this,
 &GS_Menu::handleClick)`); a game state that connects signals must derive from `sigslot::has_slots<>`,
 which `GameState` already does.
 
@@ -342,7 +342,7 @@ finished caption is the backstop for a filename so long that even the frame does
 The cut may not land inside `<h>…</h>`, so `fitText` drops a half-cut tag entirely and closes whatever it
 left open. **`<h>` ends with the string it began in**, and both `measureText` and `buildText` enforce
 that with a counter: the option stack they push on belongs to the `Font` and not to the text, so markup
-could never have carried across a call anyway. Without the counter an unclosed `<h>` leaves `italic` set
+could never have carried across a call anyway. Without the counter an unclosed `<h>` leaves its options set
 for the rest of the run and an extra `</h>` pops the *caller's* entry or `top()`s an empty stack — a level
 titled `</h>Hello` crashed the game, and a level title is a file from a stranger.
 
@@ -397,24 +397,28 @@ the line's. `smoke.sh` wraps three texts at every width from 1 to 600 to hold th
 
 **The right side of the frame carries the slant.** An italic glyph leans right — its top is drawn its
 lean further along than its foot, while the cursor advances by the upright width — so a frame that ends
-where the cursor does cuts the last letter of the key name. That is every speech balloon, which sets
-italic for the whole text. The advance after `</k>` grows by the same amount, or the following word would
-move into the frame instead; the left side needs nothing, since the first letter's foot still stands on
-the cursor.
+where the cursor does cuts the last letter of the key name. The advance after `</k>` grows by the same
+amount, or the following word would move into the frame instead; the left side needs nothing, since the
+first letter's foot still stands on the cursor.
 
 **The slant is an angle, not a number of pixels.** `Options::italic` is the lean of a glyph cell 25 rows
 tall, `font.xml`'s, and `Font::leanFor` gives every font the same angle on its own cell, rounded to whole
 pixels: 4 in `font.xml` and in the notes' 22-row fonts, 2 in the tooltip font's 15 rows, 5 in the credits'
 32. Four pixels in every font would lean the tooltip font's letters twice as steeply as the credits'.
 Rounded once, and not drawn as a fraction, because the measure and the keycap's frame are whole pixels,
-and a fraction drawn but not measured would stick out past the end of its line. `<h>` and the speech
-balloons ask for 4; the tooltips and the credits slant nothing.
+and a fraction drawn but not measured would stick out past the end of its line. Nothing sets it but a
+heading in ink, which asks for 4: letters this small lose their shape in a slant.
+
+**A heading, `<h>`, is upright and yellow** (`Font::HEADING_COLOR`, which `GUI_ScrollText` takes for its own
+too), multiplied by the colour its text is drawn in, so that it fades with it: its letters are a batch of their
+own beside the others (`Font::StringCacheEntry`), and the keycaps in it stay in the text's colour. A font in
+ink has the one colour, so there `<h>` slants by 4 instead.
 
 **`adjustText` counts the slant as `measureText` does.** A slanted letter reaches its lean past its upright
 width, so a letter fits where cursor, width and lean do, and a keycap is measured in the slant it stands
-in - inside `<h>` the heading's, whatever the caller's options say, which the walk knows by counting the
-`<h>` and `</h>` it passes. Without that, a heading or a balloon was wrapped up to its lean wider than the
-width it was given: 624 of the 7200 answers of `smoke.sh`'s sweep held such a line. The sweep holds the
+in - inside `<h>` the heading's (`Font::getHeadingItalic`), which the walk knows by counting the
+`<h>` and `</h>` it passes. Without that, a slanted text was wrapped up to its lean wider than the width it
+was given: 624 of the 7200 answers of `smoke.sh`'s sweep held such a line. The sweep holds the
 other half of the rule too: where what follows the last space, moved down, still leaves the next letter or
 keycap no room - a word wider than the line - the break comes right in front of it, as for a word with no
 space before it, rather than letting the line run over.
@@ -473,20 +477,45 @@ the sound plays again, because the sound answers the click and not the message.
 
 **Language on first start** is the system's, not English. `Engine::detectSystemLanguage` asks
 `GetUserDefaultUILanguage` on Windows, `navigator.languages` in the browser and `LANG` elsewhere, and
-answers only `de` or `en` — every one of the 460 IDs in `languages.txt` has an English body and a German
+answers only `de` or `en` — every ID in `languages.txt` has an English body and a German
 one and nothing else, so detecting `fr` would give a wholly English game that merely believed otherwise.
 The one `§fr:` and `§es:` in that file are its own header explaining what the tags mean. It runs at every
 load of the configuration, and its answer stands where `config.xml` has no `<Language>`. Nothing ships a
 `config.xml` template — not the installer, not the web build — because a template's `<Language>` would
 overrule the detection for every player alike.
 
+**The dialogs share one layout.** The content begins at y 40, ends 15 above the bottom and stands 10 from
+both sides, with 10 between its groups and down to a row of buttons 30 high. The frame's dark edges take
+some of that: of the light body, 13 pixels show above the content and 12 below, a little more than between
+two buttons. No window is taller than 476, since its title bar begins 4 above it: the options and the level
+settings stand at y 4 and take the whole height, with 13 between their groups in the one and 11 in the
+other. A list is as high as its rows and 4 more, so that no sliver of the next row shows. OK stands at the
+bottom left and a second button at the bottom right. A question has the answer that does it, such as Yes, at
+the left, and the one that leaves it, No or Cancel, at the right. Its buttons stand one empty line below the
+last line of its text, 15 like the gap between two paragraphs. So the text has as many lines in German as in
+English, and where it varies the window is sized by it (`GS_Menu::askConfirmation`). The buttons are 135
+wide, but where they stand in columns with others above them (the options, the editor's menu, the Manager).
+The help and What's New are the same window but for what is between: the same box for the text, the text 7
+and 5 pixels into it (`GUI_ScrollText`, `help.xml`), and OK in the same place. A button's image is as large
+as the button unless `<Image>` says `w` and `h`, which puts a smaller one in its middle, as on the arrows of
+the help.
+
 **Localization.** Any user-facing string starting with `$` is an ID resolved against `data/languages.txt`
 by `Engine::localizeString` / the free `loadString` helper. In that file a `$ID` line is followed by
 per-language bodies tagged `§en:`, `§de:`, `§fr:`, `§es:` — that prefix is the section sign, 0xA7 in
-Latin-1, not the pilcrow. A separate character, `¶` (0xB6), inserts a newline inside a body. Missing
-translations fall back to English. Level titles, tooltips and menu captions in XML all use these IDs.
+Latin-1, not the pilcrow. The file is UTF-8 with a byte order mark, and so is `changelog-de.txt`:
+`FileSystem::readTextFromFile` reads both and hands over the Latin-1 the game and its fonts work in. A
+separate character, `¶` (0xB6), inserts a newline inside a body. Missing translations fall back to English.
+Level titles, tooltips and menu captions in XML all use these IDs.
 `%FILE%` in a body stands for a file's name, which the code puts in after localizing - the Manager's
 questions (`filesystem.md`) - so that each language decides where in its sentence the name goes.
+
+**The changelog is written for people and shown by the game** (`WhatsNew`, `whatsnew.cpp`): `changelog-en.txt`
+and `changelog-de.txt` beside the exe, the newest version first, each a `Version x.y.z` with a rule under it and
+points beginning `- `, indented by four where they stand under another. `GUI_ScrollText` wraps them to the
+window, so the lines of the file mean nothing. A file that is missing or holds no version ends the game with
+`missingFileError`, as one missing from `data.zip` does. `verify.py`'s `changelog` check holds both files to that
+form and to the same points. When it comes up by itself is in `filesystem.md`.
 
 **No string names a key.** A message that writes "(F5)" or "Return/Enter" into its text is a lie to everyone
 who rebound anything, so `%BINDING{$A_RESTART_LEVEL}` stands there instead and expands to whatever that

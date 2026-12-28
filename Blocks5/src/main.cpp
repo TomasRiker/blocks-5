@@ -12,6 +12,7 @@
 #include "gui.h"
 #include "cf_all.h"
 #include "updatecheck.h"
+#include "whatsnew.h"
 #ifdef __EMSCRIPTEN__
 #include "web_transfer.h"
 #endif
@@ -258,25 +259,15 @@ int runTheGame(int argc,
 
 		if(success)
 		{
-			fs.writeStringToFile(p_localVersion, homeDirectory + ".initialized");
-			printfLog("Succeeded initializing/updating user directory!\n");
-
-#ifdef _WIN32
+			// For the menu, which shows what is new since then. Before
+			// .initialized, after which nothing else knows that version.
 			if(versionInitialized != "not_played")
 			{
-				int answer = MessageBoxA(0,
-										 "Do you want to read the changelog (what's new in this version)? "
-										 "If you click \"Yes\", the changelog will be opened in Notepad. "
-										 "Once you close the window, the game will start.",
-										 "Read changelog?",
-										 MB_YESNO | MB_ICONQUESTION);
-				if(answer == IDYES)
-				{
-					system("NOTEPAD.EXE readme.txt");
-					Sleep(1000);
-				}
+				WhatsNew::rememberUpdate(versionInitialized == "<= 1.0.7" ? "1.0.7" : versionInitialized);
 			}
-#endif
+
+			fs.writeStringToFile(p_localVersion, homeDirectory + ".initialized");
+			printfLog("Succeeded initializing/updating user directory!\n");
 		}
 		else
 		{
@@ -327,6 +318,10 @@ int runTheGame(int argc,
 		// being wrong (fatalerror.h).
 		else if(equalsNoCase(p_arg, "-simulateError")) simulateError = true;
 		else if(equalsNoCase(p_arg, "-simulateCrash")) engine.simulateCrash();
+		// In no readme: the author's way to see what the game shows after an
+		// update from the version that follows.
+		else if(equalsNoCase(p_arg, "-lastPlayed") && i + 1 < argc && pp_argv[i + 1][0] != '-')
+			WhatsNew::rememberUpdate(pp_argv[++i], true);
 #ifndef __EMSCRIPTEN__
 		// In no readme: for -perf, whose times are then what a frame costs
 		// and not that rounded up to the next refresh.

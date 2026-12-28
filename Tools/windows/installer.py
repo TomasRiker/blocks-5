@@ -1,8 +1,9 @@
 """installer.py - the setup on a real Windows: a new player goes through its
 pages in English and a player of 1.1.2 in German and in the dark look, each
-starts the game from the last page, and uninstalling leaves nothing but their
-saved games. The update removes what 1.1.2 alone needed, and in a folder with
-files of something else the setup touches none of them.
+starts the game from the last page, which shows only the latter what is new,
+and uninstalling leaves nothing but their saved games. The update removes what
+1.1.2 alone needed, and in a folder with files of something else the setup
+touches none of them.
 
     python installer.py SETUP STAGE MESA
 
@@ -150,13 +151,11 @@ def wizard(language, dark=False, update=False):
         d.note('the setup goes on')
 
 
-def started(name, changelog):
-    """The game that the setup's last page started, and the readme."""
-    if changelog:
-        box = d.waitWindow(30, title='Read changelog?')
-        if d.check(box, 'the game offers the changelog'):
-            d.shoot(name + '-changelog')
-            box.child('No').click()
+def started(name, updatedFrom=None):
+    """The game that the setup's last page started. To a player of an older
+    version it shows what is new, and only then, as to a new player at once,
+    the offer of the CRT filter. A click reaches nothing but what is shown,
+    and what it answers leaves its mark in the user directory."""
     game = d.waitWindow(60, kind='SDL_app')
     if not d.check(game, 'the game starts'):
         d.shoot(name + '-missing')
@@ -166,7 +165,7 @@ def started(name, changelog):
     process = d.Process(game.process)
 
     def loaded():
-        # It stands still behind another window, and the readme is one.
+        # It stands still behind another window.
         game.activate()
         return 'Loading sounds' in d.log() or not game.exists
 
@@ -182,12 +181,38 @@ def started(name, changelog):
     game.activate()
     d.check(d.waitFor(lambda: game.rect == (0, 0) + d.screenSize(), 5), 'it fills the screen', game.rect)
     d.check(not d.complaints(), 'its log has nothing to complain about', d.complaints())
-    game.close()
+    if updatedFrom:
+        d.clickPicture(game, *d.CRT_NO_THANKS)
+        d.check((d.inHome('.updated_from'), d.inHome('.crt_offered')) == (updatedFrom, None),
+                'it shows what is new since %s first' % updatedFrom, (d.inHome('.updated_from'), d.inHome('.crt_offered')))
+        d.clickPicture(game, *d.WHATS_NEW_OK)
+        d.check(d.inHome('.updated_from') is None, 'until OK closes it', d.inHome('.updated_from'))
+        d.shoot(name + '-crt')
+    else:
+        d.check(d.inHome('.updated_from') is None, 'nothing is new to this player', d.inHome('.updated_from'))
+    d.clickPicture(game, *d.CRT_NO_THANKS)
+    d.check(d.inHome('.crt_offered') == '1', 'it offers the CRT filter')
+    quits(game, process)
+
+
+def quits(game, process):
+    """By Escape, which would only close a window that is still shown."""
+    game.activate()
+    d.press('Escape')
     code = process.ends()
-    d.check(code == 0, 'it closes', code)
-    readmes = d.waitFor(lambda: [w for w in d.windows() if w.title.startswith('readme')], 20) or []
-    d.check(readmes, 'the readme is open')
-    for w in readmes: w.close()
+    d.check(code == 0, 'then it shows nothing else, and Escape quits', code)
+    if code is None: game.close()
+
+
+def startedAgain(folder, name):
+    os.remove(os.path.join(d.HOME, 'log.txt'))      # the first start's
+    game = d.Game(os.path.join(folder, 'blocks5.exe'))
+    window = game.waitWindow()
+    if not d.check(window, 'it starts again'): return
+    d.waitFor(lambda: window.activate() or 'Loading sounds' in d.log(), 60)
+    time.sleep(5)
+    d.shoot(name)
+    quits(window, game)
 
 
 def shortcutNames(): return sorted(os.path.basename(s)[:-4] for s in shortcuts())
@@ -197,7 +222,7 @@ SHORTCUTS = {
     'english': ['Blocks 5', 'Blocks 5 (windowed mode)', 'Show readme file', 'Show user directory (screenshots, videos, levels)',
                 'Uninstall Blocks 5', 'Visit Blocks 5 Website', 'Visit Scherfgen-Software Website'],
     'german': ['Benutzerverzeichnis anzeigen (Screenshots, Videos, Levels)', 'Blocks 5', 'Blocks 5 (Fenstermodus)',
-               'Blocks 5 deinstallieren', 'Blocks 5-Webseite besuchen', 'Readme-Datei anzeigen (englisch)',
+               'Blocks 5 deinstallieren', 'Blocks 5-Webseite besuchen', 'Readme-Datei anzeigen',
                'Scherfgen-Software-Webseite besuchen']}
 # What the test and SDL put beside the game.
 WRITTEN = set(d.SOFTWARE) | {'stdout.txt'}
@@ -207,7 +232,7 @@ def newPlayer():
     d.section('A new player')
     d.home()
     wizard('english')
-    started('new-player', False)
+    started('new-player')
     found = installations()
     if not d.check([(i['for'], i['version']) for i in found] == [('user', d.VERSION)], 'it is installed for this user', found): return
     besides = set(matchesStage(found[0]['folder'])) - WRITTEN
@@ -245,6 +270,13 @@ def oldPlayer():
     before = installations()
     print('    ', shortcutNames())
     folder = before[0]['folder']
+    # It opens its readme in Notepad, which on Windows 11 can take so long to
+    # come up that it reads the file just when the update wants to delete it.
+    readme = os.path.join(folder, 'readme.txt')
+    notepad = d.waitFor(lambda: [w for w in d.windows() if w.title.startswith('readme')], 30) or []
+    print('    its readme is open in', notepad)
+    for w in notepad: w.close()
+    d.check(d.waitFor(lambda: not d.held(readme), 30), 'its readme is closed again')
     d.software(folder, MESA)
     # Without a sound device 1.1.2 ends at once, but not before it has laid
     # out the user directory.
@@ -253,7 +285,8 @@ def oldPlayer():
     print('    .update_checker says %r' % d.inHome('.update_checker'))
 
     wizard('german', dark=True, update=True)
-    started('old-player', True)
+    started('old-player', '1.1.2')
+    startedAgain(folder, 'old-player-again')
     now = installations()
     d.check([(i['for'], i['folder'], i['version']) for i in now] == [(before[0]['for'], folder, d.VERSION)],
             'it is installed where 1.1.2 was, and only there', now)

@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "help.h"
+#include "whatsnew.h"
 #include "engine.h"
 #include "filesystem.h"
 #include "gui_all.h"
@@ -12,6 +13,8 @@ Help::Help(GUI_Element* p_parent) : GUI_Element("HelpPane", p_parent, Vec2i(0, 0
 	static_cast<GUI_Button*>(getChild("Help.PreviousPage"))->connectClicked(this, &Help::handleClick);
 	static_cast<GUI_Button*>(getChild("Help.NextPage"))->connectClicked(this, &Help::handleClick);
 	static_cast<GUI_Button*>(getChild("Help.OK"))->connectClicked(this, &Help::handleClick);
+	static_cast<GUI_Button*>(getChild("Help.WhatsNew"))->connectClicked(this, &Help::handleClick);
+	p_whatsNew = new WhatsNew(this);
 
 	page = 1;
 	p_focusWhenClosed = 0;
@@ -66,6 +69,7 @@ void Help::handleClick(GUI_Element* p_element)
 				updatePage();
 			}
 		}
+		else if(name == "WhatsNew") p_whatsNew->showAll(getChild("Help"));
 		else if(name == "OK")
 		{
 			hide();
