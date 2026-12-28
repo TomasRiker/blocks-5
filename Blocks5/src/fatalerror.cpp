@@ -547,6 +547,11 @@ void fatalError(const std::string& english,
 
 #ifdef __EMSCRIPTEN__
 	exit(1);
+#elif defined(_WIN32)
+	// Neither exit() nor _exit(), since both run the destructors of the DLLs,
+	// after Windows has stopped their threads. OpenAL32.dll with a sound output
+	// open calls abort() there, which shows an error window of its own.
+	TerminateProcess(GetCurrentProcess(), 1);
 #else
 	// Not exit(), whose static destructors would shut down an engine that
 	// stopped at any point, maybe half way into a level.
