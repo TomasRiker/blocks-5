@@ -89,12 +89,39 @@ translation unit for the fullscreen switch, which goes through the window manage
 the user directory, the file dialog, the update check, video recording without sound — and
 `LinuxBuild/test/smoke.sh` drives the built game under Xvfb.
 
+`LinuxBuild/package.sh` makes the Zip that players get. It builds in a container of an older
+system, so that the game also starts on distributions older than the one it is built on, and
+puts SDL and OpenAL Soft in beside it.
+
 
 Building for the browser
 ------------------------
 `WebBuild/` holds an Emscripten port that runs the game in a browser. `WebBuild/build.sh`
 builds it from a clean clone with nothing but the Emscripten SDK; `WebBuild/README.md`
 describes what works, what is left out, and the shims it needs.
+
+
+Downloads from GitHub
+---------------------
+Every merge to `master` builds all four things a player can download, and tries each of them
+(`.github/workflows/downloads.yml`):
+
+    blocks-5-<version>-setup.exe    the setup for Windows
+    blocks-5-<version>.zip          the same game without a setup
+    blocks-5-<version>-linux.zip    the game for Linux
+    blocks-5-<version>-web.zip      the browser version, to unpack on a web server
+
+They are at the foot of the run's page under [Actions, Downloads](https://github.com/TomasRiker/blocks-5/actions/workflows/downloads.yml)
+for 30 days. You have to be logged in to GitHub to get them. *Run workflow* on that page builds
+them for any branch.
+
+A tag that names the version, `v` and `p_localVersion`, puts them into a release too:
+
+    git tag v1.2.0
+    git push origin v1.2.0
+
+It is a draft with the changelog as its text. Only you see it until you publish it under
+*Releases*.
 
 
 Checks

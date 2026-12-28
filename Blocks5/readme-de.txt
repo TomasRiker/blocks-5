@@ -33,6 +33,8 @@ dafür den Knopf "Was ist neu?".
 Systemvoraussetzungen
 =====================
     Windows ........ Windows 7 SP1 oder neuer
+    Linux .......... x86 mit 64 Bit und glibc 2.28 oder neuer, also eine
+                     Distribution ab etwa 2019
     Prozessor ...... 2 GHz mit SSE2
     Arbeitsspeicher  2 GB
     Grafik ......... OpenGL 2.0 mit Framebuffer-Objekten, zum Beispiel die Intel
@@ -97,6 +99,9 @@ einem installierten Spiel liegen die drei Texte im Ordner "licenses".
     SDL 1.2.15     LGPL 2.1   in blocks5.exe einkompiliert
     shine          LGPL 2     in blocks5.exe einkompiliert
     OpenAL Soft    LGPL 2     liegt als OpenAL32.dll bei
+
+Die Linux-Version hat statt SDL 1.2.15 SDL 2 und sdl12-compat (zlib-Lizenz).
+Beide liegen in ihrem Ordner "lib", OpenAL Soft ebenfalls.
 
 Die übrigen werden unter freizügigen Lizenzen benutzt und hier mit Dank an ihre
 Autoren genannt: zlib und TinyXML (zlib-Lizenz), libogg und libvorbis (BSD), der

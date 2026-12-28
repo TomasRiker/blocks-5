@@ -33,6 +33,8 @@ versions are listed in changelog-en.txt, and in the game: the help has a
 System Requirements
 ===================
     Windows ...... Windows 7 SP1 or later
+    Linux ........ 64-bit x86 with glibc 2.28 or later, which means a
+                   distribution from about 2019 on
     Processor .... 2 GHz with SSE2
     Memory ....... 2 GB
     Graphics ..... OpenGL 2.0 with framebuffer objects, for example the Intel HD
@@ -95,6 +97,9 @@ the three texts in its "licenses" folder.
     SDL 1.2.15     LGPL 2.1   compiled into blocks5.exe
     shine          LGPL 2     compiled into blocks5.exe
     OpenAL Soft    LGPL 2     shipped beside it, as OpenAL32.dll
+
+The Linux version has SDL 2 and sdl12-compat (zlib license) in place of
+SDL 1.2.15. Both lie in its "lib" folder, and so does OpenAL Soft.
 
 The others are used under permissive licenses, and are named here with thanks
 to the people who wrote them: zlib and TinyXML (zlib license), libogg and

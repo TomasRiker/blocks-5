@@ -6,7 +6,8 @@ paths:
   - "WebBuild/test_hooks.cpp"
   - "Tools/testlevels/**"
   - "Tools/windows/**"
-  - ".github/workflows/windows.yml"
+  - ".github/workflows/*.yml"
+  - "LinuxBuild/package.sh"
 ---
 
 # Driving the game: natively, in a browser, on a phone and on a real Windows
@@ -700,6 +701,11 @@ on-screen pad can drive the game with an ordinary DOM `keydown`/`keyup` on the d
 every pull request that touches the game (`Tools/README.md`). It is the only place where the exe that ships,
 its setup and an update over 1.1.2 run on Windows, and where a compile error that only Visual C++ reports
 shows up before the author builds.
+
+**There is one build of what players get**, v143's, and every test takes the setup and the Zip of that one.
+`downloads.yml` calls this same workflow for a merge to `master` and for a version's tag, so what is offered
+there and what a tag puts into a release is what has been tried. v145, which the author's own `Build.bat` takes
+where it is the newest, is built beside it and tried on Windows Server 2025.
 
 **What it cannot say.** The machines are virtual: no graphics card, so the picture is Mesa's `llvmpipe` from an
 `opengl32.dll` beside the exe, and no sound device, so the game runs without sound and a video's is silent.
