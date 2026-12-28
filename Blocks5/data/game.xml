@@ -5,22 +5,22 @@
 	</Button>
 	<Element name="MenuPane" w="640" h="480">
 		<Hidden />
-		<Window name="Menu" w="320" h="205">
+		<Window name="Menu" w="320" h="190">
 			<Title>$G_MENU_TITLE</Title>
 			<Center />
-			<Button name="Continue" y="40" w="300" h="30">
+			<Button name="Continue" y="30" w="300" h="30">
 				<Title>$G_MENU_CONTINUE</Title>
 				<HCenter />
 			</Button>
-			<Button name="Restart" y="80" w="300" h="30">
+			<Button name="Restart" y="70" w="300" h="30">
 				<Title>$G_MENU_RESTART</Title>
 				<HCenter />
 			</Button>
-			<Button name="RestartFromHotel" y="120" w="300" h="30">
+			<Button name="RestartFromHotel" y="110" w="300" h="30">
 				<Title>$G_MENU_RESTART_FROM_HOTEL</Title>
 				<HCenter />
 			</Button>
-			<Button name="Quit" y="160" w="300" h="30">
+			<Button name="Quit" y="150" w="300" h="30">
 				<Title></Title>
 				<HCenter />
 			</Button>
@@ -59,16 +59,16 @@
 	     are not saved: the editor's own question, in its words. -->
 	<Element name="MessageBoxPane" w="640" h="480">
 		<Hidden />
-		<Window name="MessageBox" w="420" h="130">
+		<Window name="MessageBox" w="420" h="115">
 			<Title>$LE_MSG_CONFIRM</Title>
 			<Center />
-			<StaticText name="Text" x="10" y="40">
+			<StaticText name="Text" x="10" y="30">
 				<Text>$LE_MSG_TEXT1</Text>
 			</StaticText>
-			<Button name="Yes" x="10" y="85" w="135" h="30">
+			<Button name="Yes" x="10" y="75" w="135" h="30">
 				<Title>$YES</Title>
 			</Button>
-			<Button name="No" x="275" y="85" w="135" h="30">
+			<Button name="No" x="275" y="75" w="135" h="30">
 				<Title>$NO</Title>
 			</Button>
 		</Window>

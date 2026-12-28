@@ -2331,9 +2331,14 @@ What is in the way:
   panes with it.
 
 
-66. gui.psd: the captions' backdrop patch
------------------------------------------
-For the author. `gui.png` carries a cell that `gui.psd` does not: the soft
+66. gui.psd: the captions' backdrop patch, the window's frame
+-------------------------------------------------------------
+For the author. The windows' title bar and body in `gui.png`, the four 48x48
+cells in the 96x96 at the top left, are not the ones in `gui.psd`, which has the
+old frame with its dark ribbed band. The dialogs' margins are made for the new
+one. Copying that square out of `gui.png` into the PSD carries it over.
+
+Besides, `gui.png` carries a cell that `gui.psd` does not: the soft
 patch the round buttons' captions stand on over a level (`<TitleBackdrop />`,
 `GUI::renderBackdrop`). It is the 48x48 cell at (144, 96), right of the
 checkered one: white, 46 texels square at (145, 97) with a transparent texel

@@ -484,10 +484,10 @@ load of the configuration, and its answer stands where `config.xml` has no `<Lan
 `config.xml` template — not the installer, not the web build — because a template's `<Language>` would
 overrule the detection for every player alike.
 
-**The dialogs share one layout.** The content begins at y 40, ends 15 above the bottom and stands 10 from
-both sides, with 10 between its groups and down to a row of buttons 30 high. The frame's dark edges take
-some of that: of the light body, 13 pixels show above the content and 12 below, a little more than between
-two buttons. No window is taller than 476, since its title bar begins 4 above it. In the options and the
+**The dialogs share one layout.** The content stands 10 from the body's edge on every side, with 10 between
+its groups and down to a row of buttons 30 high. The body begins at y 20 below the title bar, so the content
+begins at y 30. The frame is a line one pixel wide all round (`GUI_Window::onRender`), so of the light body
+9 pixels show on every side. No window is taller than 476, since its title bar begins 4 above it. In the options and the
 level settings, which take most of the screen, a label stands 5 above what belongs to it and the rows of a
 group 2 apart, and each window has the y that centers it with its title bar. A list is as high as its rows
 and 4 more, so that no sliver of the next row shows. OK stands at the bottom left and a second button at the

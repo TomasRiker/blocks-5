@@ -896,7 +896,7 @@ void GS_Menu::askConfirmation(const std::string& text,
 
 	// How many lines the question takes depends on the file's name, so the
 	// buttons and the window's lower edge follow it, an empty line below it
-	// and 15 below them as in every other question.
+	// and 10 below them as in every other question.
 	const int textHeight = p_text->measureDrawnText().y;
 	const int buttonY = p_text->getPosition().y + textHeight + 15;
 	p_text->setSize(Vec2i(p_text->getSize().x, textHeight));
@@ -905,7 +905,7 @@ void GS_Menu::askConfirmation(const std::string& text,
 	p_no->setPosition(Vec2i(p_no->getPosition().x, buttonY));
 
 	GUI_Element* p_window = gui["Menu.ConfirmPane.Confirm"];
-	p_window->setSize(Vec2i(p_window->getSize().x, buttonY + p_yes->getSize().y + 15));
+	p_window->setSize(Vec2i(p_window->getSize().x, buttonY + p_yes->getSize().y + 10));
 	p_window->center();
 
 	gui["Menu.ConfirmPane"]->show();
