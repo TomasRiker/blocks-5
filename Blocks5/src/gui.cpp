@@ -1049,6 +1049,14 @@ void GUI::renderBackdrop(const Vec2i& targetPosition,
 	}
 }
 
+void GUI::renderSelection(const Vec2f& from,
+						  const Vec2f& to,
+						  bool focused)
+{
+	// The cyan of the skin's radio button dot, fainter without the focus.
+	Renderer::inst().rect(from, to, Vec4f(0.0f, 222.0f / 255.0f, 1.0f, focused ? 1.0f : 0.5f));
+}
+
 GUI_Element* GUI::getElement(const std::string& fullName)
 {
 	if(fullName.empty()) return p_root;
