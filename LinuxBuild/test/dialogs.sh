@@ -68,11 +68,16 @@ export PATH="$WORK/stubs:$PATH"
 trap 'pkill -f "$WORK/stubs/zenity" 2>/dev/null; b5_stop' EXIT
 
 # A dialog's descriptors beyond 0, 1 and 2, as "number target", leaving out the
-# script its shell holds.
+# script its shell holds, and what this script was handed itself: a job on
+# GitHub has two pipes of the runner's open in every program it starts.
+( ls -l /proc/$$/fd > "$WORK/own-fds" )
 handed()   # $1 import or export
 {
 	awk -v self="$WORK/stubs/zenity" \
-		'$(NF-1) == "->" && $(NF-2) !~ /^[012]$/ && $NF != self { print $(NF-2) " " $NF }' "$WORK/$1-fds"
+		'$(NF-1) != "->" { next }
+		 NR == FNR { own[$(NF-2) " " $NF] = 1; next }
+		 $(NF-2) !~ /^[012]$/ && $NF != self && !(($(NF-2) " " $NF) in own) { print $(NF-2) " " $NF }' \
+		"$WORK/own-fds" "$WORK/$1-fds"
 }
 waitFor()   # $1 a file, $2 seconds
 {

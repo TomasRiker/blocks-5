@@ -56,8 +56,8 @@ leaves `blocks-5-<version>-linux.zip` in `LinuxBuild/build-package`. A game that
 library is too old for it, and SDL and OpenAL are missing on most desktops. So
 `package.sh` builds in a container of an older system and puts those libraries
 into `lib/` beside the game; its head says which, and why those. GitHub makes the
-Zip for every merge to `master` (`.github/workflows/downloads.yml`) and starts it
-on four distributions:
+Zip for every pull request and every merge (`.github/workflows/linux.yml`), starts
+it on four distributions and runs the tests below with its libraries:
 
     LinuxBuild/test/package.sh LinuxBuild/build-package/*.zip almalinux:8 archlinux:latest
 
@@ -89,6 +89,7 @@ A file that `Blocks5/stage.bat` gains for the Windows Zip has to be added to
     test/logic.sh       whether levels still run like 1.1.2, to the tick
     test/logic/         the levels for that, and what 1.1.2 did in them
     test/frames.sh      twenty named scenes as byte-reproducible 640x480 PNGs
+    test/repeat.sh      whether those come out the same twice
     test/particles.sh   how many particles are alive at once, level by level
     test/package.sh     the players' Zip in containers of other distributions
     test/particle_stress.xml  nine bombs standing in fire, for the worst case

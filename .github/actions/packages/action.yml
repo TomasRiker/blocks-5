@@ -1,0 +1,24 @@
+# Installs packages of Ubuntu's. The mirror that GitHub's machines are set to is
+# at times so slow that a job waits a quarter of an hour, so a download that
+# takes longer than a minute is stopped, and Ubuntu's own server sends the rest.
+name: Install packages
+description: Install packages of Ubuntu's, from another server where the first is slow
+inputs:
+  names:
+    description: The packages, separated by spaces or line breaks
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        NAMES: ${{ inputs.names }}
+      run: |
+        read -r -d '' -a names <<< "$NAMES" || true
+        install=(apt-get install -y -q --no-install-recommends "${names[@]}")
+        sudo timeout 60 apt-get update -q && sudo timeout 60 "${install[@]}" --download-only || {
+          echo "::notice::The mirror is slow, going on with archive.ubuntu.com"
+          sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt
+          sudo apt-get update -q
+        }
+        sudo "${install[@]}"

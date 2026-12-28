@@ -695,6 +695,21 @@ on-screen pad can drive the game with an ordinary DOM `keydown`/`keyup` on the d
 `ArrowLeft` with `isTrusted === false` shows up as `["$A_LEFT"]` and clears on `keyup`, where
 `Engine::setKeyData` would not have worked at all (ROADMAP item 19).
 
+## On GitHub
+
+A pull request that touches the game runs everything there is: `checks.yml` the static checks, which every pull
+request gets, `linux.yml` every script in `LinuxBuild/test`, `web.yml` every one in `WebBuild/test`, `windows.yml`
+the next section. Each script is a job of its own, listed from the folder, so a new one runs without a line in a
+workflow, and one that is a part of others, or that measures and judges nothing, has to be taken out there by name.
+A job leaves its pictures and logs at the foot of the run's page for a week. For a merge to `master` and a
+version's tag `downloads.yml` calls the same four.
+
+**The Linux tests play with what is in the players' Zip**: `LinuxBuild/package.sh` builds the game with the hooks
+in the same container as the one without (`B5_HOOKS=1`), and it finds the Zip's libraries beside it. So
+`lostsound.sh` has the OpenAL Soft that tells of a new default output, and sdl12-compat is not Ubuntu's.
+
+`frames.sh` compares nothing by itself, so `repeat.sh` stands in for it there: two runs, byte for byte the same.
+
 ## On a real Windows
 
 `.github/workflows/windows.yml` builds with Visual C++ and runs `Tools/windows/` on GitHub's machines, for
@@ -703,9 +718,9 @@ its setup and an update over 1.1.2 run on Windows, and where a compile error tha
 shows up before the author builds.
 
 **There is one build of what players get**, v143's, and every test takes the setup and the Zip of that one.
-`downloads.yml` calls this same workflow for a merge to `master` and for a version's tag, so what is offered
-there and what a tag puts into a release is what has been tried. v145, which the author's own `Build.bat` takes
-where it is the newest, is built beside it and tried on Windows Server 2025.
+`downloads.yml` calls this same workflow for a merge and a tag, so what is offered there
+and what a tag puts into a release is what has been tried. v145, which the author's own `Build.bat` takes where it
+is the newest, is built beside it and tried on Windows Server 2025.
 
 **What it cannot say.** The machines are virtual: no graphics card, so the picture is Mesa's `llvmpipe` from an
 `opengl32.dll` beside the exe, and no sound device, so the game runs without sound and a video's is silent.

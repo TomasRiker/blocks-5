@@ -176,6 +176,12 @@ changelog as its text and the files players download. A second run for the same
 tag replaces the files as long as the release is a draft, and leaves a published
 one alone.
 
+## On GitHub
+
+`.github/workflows/checks.yml` runs `verify.py`, `selftest.py` and `syntax.sh` for
+every pull request, and `linux.yml`, `web.yml` and `windows.yml` the tests of the
+game (`.claude/rules/testing.md`).
+
 ## What else runs
 
     LinuxBuild/build.sh         compiles and links the native build
