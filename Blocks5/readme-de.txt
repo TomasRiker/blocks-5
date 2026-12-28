@@ -30,6 +30,22 @@ Versionen stehen in changelog-de.txt und auch im Spiel: In der Hilfe gibt es
 dafür den Knopf "Was ist neu?".
 
 
+Systemvoraussetzungen
+=====================
+    Windows ........ Windows 7 SP1 oder neuer
+    Prozessor ...... 2 GHz mit SSE2
+    Arbeitsspeicher  2 GB
+    Grafik ......... OpenGL 2.0 mit Framebuffer-Objekten, zum Beispiel die Intel
+                     HD Graphics von 2010, mit installiertem Treiber
+    Bildschirm ..... 640x480
+    Speicherplatz .. 30 MB, dazu deine Screenshots und Videos
+
+Auf einem Laptop von 2010 mit einem Core i7 mit 2 GHz und dieser Grafik läuft
+das Spiel mit hohen Details und Röhrenmonitor-Filter flüssig. Auch langsamere
+Computer können reichen. Hat deiner Mühe, schalte in den Optionen den Filter aus
+und wähle niedrigere Details.
+
+
 Kommandozeilenoptionen
 ======================
 Blocks 5 versteht sieben Optionen. Groß- und Kleinschreibung spielt keine Rolle.

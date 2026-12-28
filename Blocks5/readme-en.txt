@@ -30,6 +30,22 @@ versions are listed in changelog-en.txt, and in the game: the help has a
 "What's New" button.
 
 
+System Requirements
+===================
+    Windows ...... Windows 7 SP1 or later
+    Processor .... 2 GHz with SSE2
+    Memory ....... 2 GB
+    Graphics ..... OpenGL 2.0 with framebuffer objects, for example the Intel HD
+                   Graphics of 2010, with a driver for it installed
+    Screen ....... 640x480
+    Disk space ... 30 MB, plus your screenshots and videos
+
+A laptop from 2010 with a 2 GHz Core i7 and those graphics runs the game
+smoothly with high details and the CRT monitor filter. Slower computers may do as
+well. If yours struggles, turn the filter off and choose lower details in the
+options.
+
+
 Command Line Options
 ====================
 Blocks 5 understands seven options. Upper and lower case do not matter.
