@@ -247,8 +247,8 @@ browser they are core and the header `#define`s them through. The three of the f
   carry what spans files — an ordering between two of them, a check and what it guards, a platform
   difference — and the orientation.
 - **Comments are in English, and so is everything the build and test tools print.** German survives in
-  exactly five places, all data rather than prose: `data/languages.txt`, `readme-de.txt` and
-  `changelog-de.txt`, the inline `"\xA7" "de:…"`
+  exactly six places, all data rather than prose: `data/languages.txt`, `readme-de.txt` and
+  `changelog-de.txt`, `data/readme_*.txt`, the inline `"\xA7" "de:…"`
   strings, the second text of every `fatalError()`, which has to do without that file, and the two word lists
   in `verify.py`'s `comments` check together with the two faults `selftest.py` injects into it. Vocabulary where the obvious word is wrong: `massiv` is *solid*
   (`OF_MASSIVE` means impassable), `Ebene` is *layer* (*level* would collide with the class), and `Bild`
@@ -258,7 +258,8 @@ browser they are core and the header `#define`s them through. The three of the f
   are written `ae oe ue ss` (`AE OE UE SS` inside an all-caps word), so the encoding of these files no longer
   matters to anything: ASCII is a subset of UTF-8, of Latin-1 and of every codepage, and none needs a BOM or
   a `/utf-8` switch. The exceptions are texts to be read: the two legal pages, `Blocks5/legal-*.html`, UTF-8 declared
-  in their head, and `data/languages.txt`, `readme-de.txt` and `changelog-de.txt`, UTF-8 with a byte order mark.
+  in their head, and `data/languages.txt`, `readme-de.txt`, `changelog-de.txt` and three of the
+  `data/readme_*.txt`, UTF-8 with a byte order mark.
   Keep it that way — one umlaut typed into a comment puts the tree back to being encoding-dependent.
 - **The three bytes that carry meaning are written as escapes.** The game's text is Latin-1, which
   `FileSystem::readTextFromFile` turns `data/languages.txt` and the changelog into; the game parses it with `'\xA7'` (the section sign, §) in `engine.cpp`, `'\xB6'` (the
@@ -268,7 +269,7 @@ browser they are core and the header `#define`s them through. The three of the f
   text: they have to stay byte-exact whatever the source encoding is.
 - Source files use LF — except vendored third-party ones, which keep whatever they shipped with
   (`src/stackwalker.*` is CRLF). Shipped text files (the readmes, the changelogs,
-  `data/languages.txt`) are deliberately CRLF, and so is every `.bat`: cmd can miss a label when it
+  `data/languages.txt`, `data/readme_*.txt`) are deliberately CRLF, and so is every `.bat`: cmd can miss a label when it
   jumps in a file with bare LF endings, and two of them ship. `verify.py`'s `encoding` check holds
   both.
 - Log with `printfLog(...)` from `util.h`, not `printf`/`std::cout`. `BEGIN_PROFILE`/`END_PROFILE` macros

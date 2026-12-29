@@ -150,7 +150,8 @@ Visual Studio 2026 builds is tried on Windows Server 2025.
 
 `installer.py` installs the game for a new player and over a 1.1.2 that has been
 played, page by page, starts it from the last page, which shows what is new only
-in the second case and only until it is closed, and uninstalls it. `play.py start` needs no test
+in the second case and only until it is closed, and uninstalls it. It also puts the
+update over a 1.0.4, whose folder holds the player's own files. `play.py start` needs no test
 hooks: the window without a graphics driver, the one after a crash, a first
 start in the fullscreen, F11, F12, Alt+Return and the legal page. `menu` tries
 the update check and file names with umlauts through Windows' dialogs, `levels`

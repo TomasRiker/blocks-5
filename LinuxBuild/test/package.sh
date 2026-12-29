@@ -125,6 +125,10 @@ else
     wait $game; code=$?
     [ $code = 0 ] && ok "it quits" || note "it ended with code $code"
 fi
+for sub in levels levels/campaigns levels/skins screenshots videos; do
+    [ -s "$own/$sub/readme.txt" ] || note "$sub in the user directory has no readme.txt"
+    [ ! -e "$folder/$sub/readme.txt" ] || note "$sub beside the game has a readme.txt"
+done
 grep -E "ERROR|FATAL" "$own/log.txt" && note "its log has errors"
 [ $problems = 0 ] || { echo "--- log.txt"; tail -40 "$own/log.txt"; }
 exit $((problems > 0))

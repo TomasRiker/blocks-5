@@ -65,8 +65,8 @@ LONG WINAPI threadExpFilter(EXCEPTION_POINTERS* p_exception)
 // Set aside copies of shipped files in the user directory, where earlier
 // versions copied the shipped content on the first start. The game folder
 // comes first, so such a copy could never be loaded, and the Manager, which
-// lists the name once as the shipped file's, would not delete it. The player
-// files (FileSystem::getPlayerFiles) are not shipped content and stay.
+// lists the name once as the shipped file's, would not delete it. The player's
+// files (FileSystem::belongsToPlayer) are not shipped content and stay.
 //
 // Renamed, not deleted: nobody can tell from outside whether one was edited.
 // .bak takes them out of every list, since every lister filters on the exact
@@ -156,6 +156,9 @@ int runTheGame(int argc,
 	printfLog("Installed game version: %s\n", p_localVersion);
 	printfLog("Last played:            %s\n", versionInitialized.c_str());
 
+	// Folders laid out now, each of which gets a readme.txt further down.
+	std::vector<std::string> newFolders;
+
 	if(versionInitialized != p_localVersion)
 	{
 		printfLog("Initializing/Updating ...\n");
@@ -167,31 +170,21 @@ int runTheGame(int argc,
 		   versionInitialized == "<= 1.0.7")
 		{
 			// initialize the directory
-			success &= fs.createDirectory(homeDirectory + "levels");
-			success &= fs.createDirectory(homeDirectory + "levels/campaigns");
-			success &= fs.createDirectory(homeDirectory + "levels/skins");
-			success &= fs.createDirectory(homeDirectory + "screenshots");
-			success &= fs.createDirectory(homeDirectory + "videos");
+			newFolders.push_back("levels");
+			newFolders.push_back("levels/campaigns");
+			newFolders.push_back("levels/skins");
+			newFolders.push_back("screenshots");
+			newFolders.push_back("videos");
+			for(uint i = 0; i < newFolders.size(); i++) success &= fs.createDirectory(homeDirectory + newFolders[i]);
 			if(versionInitialized == "<= 1.0.7") success &= fs.copyFile("progress.zip", homeDirectory + "progress.zip");
 
 			// No config.xml: the game writes its own, and a template's
 			// <Language> would overrule the one
 			// Engine::detectSystemLanguage() finds, for every player alike.
 
-			// The campaign and the skins stay in the game folder, always as new
-			// as the program; the folders above are where the editors and the
-			// import write. Of the player files only the five readme.txt are
-			// copied: nothing reads them, so without the copy they would be in
-			// no folder at all. The example levels load from the game folder
-			// until the player saves their own.
-			for(const FileSystem::PlayerFile* p_file = FileSystem::getPlayerFiles();
-				p_file->p_path; p_file++)
-			{
-				if(!p_file->copyOnFirstStart) continue;
-				// Not into success: a game folder that lacks one plays all the same.
-				fs.copyFile(fs.getGameDirectory() + p_file->p_path,
-							homeDirectory + p_file->p_path);
-			}
+			// The campaign, the skins and the example levels stay in the game
+			// folder, always as new as the program; the folders above are where
+			// the editors and the import write.
 
 			if(success)
 			{
@@ -234,7 +227,7 @@ int runTheGame(int argc,
 			fs.deleteFile(homeDirectory + "updates.no");
 
 			success &= fs.createDirectory(homeDirectory + "videos");
-			success &= fs.copyFile("videos/readme.txt", homeDirectory + "videos/readme.txt");
+			newFolders.push_back("videos");
 
 			if(!success) errorMsg = "Could not migrate all settings!";
 		}
@@ -285,6 +278,16 @@ int runTheGame(int argc,
 
 	// Alternatively: read the data from the local directory
 	// fs.pushCurrentDir("data");
+
+	// What the new folders are for. The texts say "this directory", so they lie
+	// in the archive and not in folders of the same names beside the game, where
+	// that would be wrong. A folder that cannot be written to is no reason to
+	// stop here.
+	for(uint i = 0; i < newFolders.size(); i++)
+	{
+		fs.copyFile("readme_" + fs.getPathFilename(newFolders[i]) + ".txt",
+					homeDirectory + newFolders[i] + "/readme.txt");
+	}
 
 	bool fullScreen;
 

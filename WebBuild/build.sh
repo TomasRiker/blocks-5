@@ -155,11 +155,11 @@ echo "### compiled $total translation units OK ###"
 # Assemble exactly the runtime tree the game expects, mirroring stage.bat.
 # Preloading Blocks5/ wholesale would drag in 40MB+ of .psd and .wav sources.
 WEBROOT="$OUT/webroot"
-rm -rf "$WEBROOT"; mkdir -p "$WEBROOT/levels/campaigns" "$WEBROOT/levels/skins" "$WEBROOT/screenshots" "$WEBROOT/videos"
+rm -rf "$WEBROOT"; mkdir -p "$WEBROOT/levels/campaigns" "$WEBROOT/levels/skins"
 cp "$GAME/data.zip"                    "$WEBROOT/"           2>/dev/null
 # What the game shows as new after an update. The readme it never opens.
 cp "$GAME"/changelog-*.txt             "$WEBROOT/"           2>/dev/null
-# Exactly the three files stage.bat puts into levels/. A levels/*.xml plus
+# Exactly the two files stage.bat puts into levels/. A levels/*.xml plus
 # levels/*.ogg glob would reach into the author's working directory: the 42
 # source levels and the 11 music tracks blocks.zip is built from, all 53 of them
 # a second time in the package and byte-identical to a member of the archive -
@@ -167,15 +167,8 @@ cp "$GAME"/changelog-*.txt             "$WEBROOT/"           2>/dev/null
 # gs_game.cpp fetches the campaign music out of blocks.zip itself, and the two
 # example levels name none at all.
 cp "$GAME"/levels/example0*.xml        "$WEBROOT/levels/"    2>/dev/null
-cp "$GAME/levels/readme.txt"           "$WEBROOT/levels/"    2>/dev/null
-# These two are templates like the other readmes: main.cpp copies them into the
-# user directory on a first start, and nothing ever reads them.
-cp "$GAME/levels/campaigns/readme.txt" "$WEBROOT/levels/campaigns/" 2>/dev/null
-cp "$GAME/levels/skins/readme.txt"     "$WEBROOT/levels/skins/"     2>/dev/null
 cp "$GAME"/levels/campaigns/*.zip      "$WEBROOT/levels/campaigns/" 2>/dev/null
 cp "$GAME"/levels/skins/*.zip          "$WEBROOT/levels/skins/"     2>/dev/null
-cp "$GAME/screenshots/readme.txt"      "$WEBROOT/screenshots/" 2>/dev/null
-cp "$GAME/videos/readme.txt"           "$WEBROOT/videos/"      2>/dev/null
 PRELOAD="--preload-file $WEBROOT@/"
 [ -f "$GAME/data.zip" ] || echo "(warning: data.zip missing - run Blocks5/pack.sh data)"
 # The campaign is a build product like data.zip and the skins, so a fresh

@@ -61,23 +61,16 @@ FileSystem::FileSystem()
 namespace
 {
 	// Files that ship with the game but belong to the player: examples to
-	// change and save, readmes about the player's folders. They are looked for
-	// in the user directory first and never count as shipped - the two go
-	// together, or a save could never be read back. Written out, because a
-	// working tree holds the forty-two campaign sources beside the examples.
-	// Only the readmes are copied on the first start, since nothing in the
-	// game reads them; an example stays the newest shipped one until the
-	// player saves their own.
-	const FileSystem::PlayerFile p_playerFiles[] =
+	// change and save. They are looked for in the user directory first and
+	// never count as shipped - the two go together, or a save could never be
+	// read back. Written out, because a working tree holds the forty-two
+	// campaign sources beside them. An example stays the newest shipped one
+	// until the player saves their own.
+	const char* const p_playerFiles[] =
 	{
-		{ "levels/example01.xml",        false },
-		{ "levels/example02.xml",        false },
-		{ "levels/readme.txt",           true  },
-		{ "levels/campaigns/readme.txt", true  },
-		{ "levels/skins/readme.txt",     true  },
-		{ "screenshots/readme.txt",      true  },
-		{ "videos/readme.txt",           true  },
-		{ 0,                             false }
+		"levels/example01.xml",
+		"levels/example02.xml",
+		0
 	};
 
 	// The archives every installation has. data.zip goes by the relative path
@@ -95,17 +88,12 @@ namespace
 	};
 }
 
-const FileSystem::PlayerFile* FileSystem::getPlayerFiles()
-{
-	return p_playerFiles;
-}
-
 bool FileSystem::belongsToPlayer(const std::string& relative) const
 {
 	// Case-insensitive, as the file system under Windows is.
-	for(const PlayerFile* p_file = p_playerFiles; p_file->p_path; p_file++)
+	for(const char* const* pp_file = p_playerFiles; *pp_file; pp_file++)
 	{
-		if(equalsNoCase(relative.c_str(), p_file->p_path)) return true;
+		if(equalsNoCase(relative.c_str(), *pp_file)) return true;
 	}
 	return false;
 }
