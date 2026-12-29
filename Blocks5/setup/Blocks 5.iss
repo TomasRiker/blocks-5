@@ -29,6 +29,7 @@ Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 english.ShowReadme=Show readme file
 english.ReadmeFile=readme-en.txt
 english.ShowUserDirectory=Show user directory (screenshots, videos, levels)
+english.FullscreenMode=Blocks 5 (fullscreen mode)
 english.WindowedMode=Blocks 5 (windowed mode)
 english.VisitBlocks5Website=Visit Blocks 5 Website
 english.VisitScherfgenWebsite=Visit Scherfgen-Software Website
@@ -38,6 +39,7 @@ english.LegalPageURL=https://www.david-scherfgen.de/stuff/blocks-5/legal-en.html
 german.ShowReadme=Readme-Datei anzeigen
 german.ReadmeFile=readme-de.txt
 german.ShowUserDirectory=Benutzerverzeichnis anzeigen (Screenshots, Videos, Levels)
+german.FullscreenMode=Blocks 5 (Vollbildmodus)
 german.WindowedMode=Blocks 5 (Fenstermodus)
 german.VisitBlocks5Website=Blocks 5-Webseite besuchen
 german.VisitScherfgenWebsite=Scherfgen-Software-Webseite besuchen
@@ -58,6 +60,18 @@ Type: files; Name: "{app}\update_checker_enable.bat"
 Type: files; Name: "{app}\.update_checker"
 ; Its name depends on the version and the language it was installed in.
 Type: files; Name: "{group}\Blocks 5 (HQ2X*.lnk"
+; The start menu names the mode of each entry now.
+Type: files; Name: "{group}\Blocks 5.lnk"
+; The others in both languages, since the player may choose the other one for
+; the update. The Setup makes its own afterwards.
+Type: files; Name: "{group}\Blocks 5 (windowed mode).lnk"
+Type: files; Name: "{group}\Blocks 5 (Fenstermodus).lnk"
+Type: files; Name: "{group}\Show user directory (screenshots, videos, levels).lnk"
+Type: files; Name: "{group}\Benutzerverzeichnis anzeigen (Screenshots, Videos, Levels).lnk"
+Type: files; Name: "{group}\Visit Blocks 5 Website.lnk"
+Type: files; Name: "{group}\Blocks 5-Webseite besuchen.lnk"
+Type: files; Name: "{group}\Uninstall Blocks 5.lnk"
+Type: files; Name: "{group}\Blocks 5 deinstallieren.lnk"
 ; These opened readme.txt, which goes further down. The Setup puts its own in
 ; their place afterwards, in the language it runs in now.
 Type: files; Name: "{group}\Show readme file.lnk"
@@ -70,6 +84,7 @@ Type: files; Name: "{app}\_config_en.xml"; Check: HoldsOldVersion
 Type: files; Name: "{app}\config.xml"; Check: HoldsOldVersion
 Type: files; Name: "{app}\hq2x.bat"; Check: HoldsOldVersion
 Type: files; Name: "{app}\makeconfig.bat"; Check: HoldsOldVersion
+Type: files; Name: "{app}\windowed.bat"; Check: HoldsOldVersion
 Type: files; Name: "{app}\oalinst.exe"; Check: HoldsOldVersion
 Type: files; Name: "{app}\vcredist_x86.exe"; Check: HoldsOldVersion
 Type: files; Name: "{app}\sdl.dll"; Check: HoldsOldVersion
@@ -96,7 +111,9 @@ Type: files; Name: "{app}\swscale-2.dll"; Check: HoldsOldVersion
 Source: "..\stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Blocks 5"; Filename: "{app}\blocks5.exe"; WorkingDir: "{app}"
+; The game remembers the mode it was last in, so without its switch a shortcut
+; would start in a window for somebody who left the fullscreen by accident.
+Name: "{group}\{cm:FullscreenMode}"; Filename: "{app}\blocks5.exe"; Parameters: "-fullscreen"; WorkingDir: "{app}"
 
 Name: "{group}\{cm:ShowReadme}"; Filename: "{app}\{cm:ReadmeFile}"
 Name: "{group}\{cm:ShowUserDirectory}"; Filename: "{app}\showuserdir.exe"
@@ -106,7 +123,7 @@ Name: "{group}\{cm:WindowedMode}"; Filename: "{app}\blocks5.exe"; Parameters: "-
 Name: "{group}\{cm:VisitBlocks5Website}"; Filename: "https://www.david-scherfgen.de/meine-spiele/blocks-5/"
 Name: "{group}\{cm:VisitScherfgenWebsite}"; Filename: "https://www.david-scherfgen.de/"
 Name: "{group}\{cm:UninstallBlocks5}"; Filename: "{uninstallexe}"
-Name: "{userdesktop}\Blocks 5"; Filename: "{app}\blocks5.exe"; WorkingDir: "{app}"; Tasks: CreateDesktopIcon
+Name: "{userdesktop}\Blocks 5"; Filename: "{app}\blocks5.exe"; Parameters: "-fullscreen"; WorkingDir: "{app}"; Tasks: CreateDesktopIcon
 
 [Run]
 Filename: "{app}\blocks5.exe"; Description: "{cm:LaunchProgram,Blocks 5}"; Flags: nowait postinstall skipifsilent

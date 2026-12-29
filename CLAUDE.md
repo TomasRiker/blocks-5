@@ -33,7 +33,7 @@ The game must run with `Blocks5\` as working directory (VS's default `$(ProjectD
 after it goes to `blocks5.exe` untouched (`Build.bat Debug /rebuild /run -windowed`).
 
 Command line / launcher scripts — the whole list, all seven documented in the readme: `-windowed`
-(`windowed.bat`), `-fullscreen`, `-nosplash`, `-perf`, `-flushall`, `-uncapped`, `-nosound`. `-flushall` makes the renderer put
+(`Blocks 5 (windowed mode).bat`), `-fullscreen` (`Blocks 5 (fullscreen mode).bat`), `-nosplash`, `-perf`, `-flushall`, `-uncapped`, `-nosound`. `-flushall` makes the renderer put
 every quad up on its own instead of batching it, the arm to measure the batching against and the
 bisecting tool for an ordering bug; `?flushall=1` is the same switch in the browser, as `?perf=1` is for
 `-perf`. `-uncapped` (`?uncapped=1`) turns off the frame cap, which gives a screen of 200 Hz or more a
@@ -269,7 +269,7 @@ browser they are core and the header `#define`s them through. The three of the f
 - Source files use LF — except vendored third-party ones, which keep whatever they shipped with
   (`src/stackwalker.*` is CRLF). Shipped text files (the readmes, the changelogs,
   `data/languages.txt`) are deliberately CRLF, and so is every `.bat`: cmd can miss a label when it
-  jumps in a file with bare LF endings, and one of them ships. `verify.py`'s `encoding` check holds
+  jumps in a file with bare LF endings, and two of them ship. `verify.py`'s `encoding` check holds
   both.
 - Log with `printfLog(...)` from `util.h`, not `printf`/`std::cout`. `BEGIN_PROFILE`/`END_PROFILE` macros
   are available for timing a block.

@@ -424,6 +424,9 @@ async function gameToPage(page, d, gx, gy) {
 		}
 		else bad('the pad\'s Shift, d-pad or fullscreen button is missing: ' + JSON.stringify(padAt));
 
+		// Asked anew: the menu makes the offer in its first tick, and a dump taken
+		// just before that has the menu without it.
+		d = await dump(page);
 		const crt = d.elements.find(e => e.path === 'Menu.CrtPane.Crt.NoThanks');
 		if (crt && crt.shown) {
 			p = await toPage(page, crt.win);
