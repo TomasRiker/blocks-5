@@ -151,7 +151,9 @@ past it. PATH is the other lever: directories of links to everything but curl, w
 machine without them - the one that gets the plain label `Menu.Version` where `Menu.VersionButton` would
 be and no box in the options, told apart by the dump's `shown` - a `curl` that execs `sleep` for a check
 that never answers, and an `xdg-open` that writes its argument down for the download page being opened.
-So curl and wget both have to be installed, and the script says so before it starts. `CURL_HOME` hands
+So curl and wget both have to be installed, and the script says so before it starts. `B5_UPDATE_HTTP_URL` is
+the address of the second try, the one over plain HTTP, and without it there is none. An `https://` address
+on the script's own server, which speaks no TLS, is a real failure of the encryption to fall back from. `CURL_HOME` hands
 curl a `.curlrc` of the script's that would put the headers in front of every answer - the game's `-q` is
 what keeps it out, and it keeps the developer's own out of the run too.
 

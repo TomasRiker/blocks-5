@@ -7,6 +7,7 @@
 // and curl or wget as a process of its own under Linux, which keeps TLS out of
 // the game for a sixteen-byte answer. start() sets it off and poll(), asked
 // once a tick by whatever shows the state, takes the answer when there is one.
+// It asks over HTTPS, and once more over HTTP where that got no answer.
 //
 // None of it exists in the browser: the page is always the newest version, so
 // there is nothing to ask, and a call from code that runs there is a compile

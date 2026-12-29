@@ -14,7 +14,7 @@
 # for an xdg-open that only writes down what it was asked to open. Both tools
 # have to be installed, since one step asks with wget where curl is missing.
 #
-# Fourteen starts of the game, so a few minutes under llvmpipe.
+# Seventeen starts of the game, so a few minutes under llvmpipe.
 set -u
 B5_HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -370,8 +370,8 @@ allStates "'Check update'" "'Checking ...'" "'Up to date'" "'ERROR!'" "'UPDATE!'
 	"'A click asks the website for the newest version.'" \
 	"'New version: $NEWER\u00b6A click opens the download page.'"
 
-# The agent string names the version running.
-grep -q "Scherfgen-Software Blocks 5 ($VERSION)" "$WORK/requests" && b5_ok "the agent string names the version" \
+# The agent string names the version running and the platform.
+grep -q "Scherfgen-Software Blocks 5 ($VERSION; Linux)" "$WORK/requests" && b5_ok "the agent string names the version and the platform" \
 	|| b5_note "the agent string is wrong: $(tail -1 "$WORK/requests")"
 
 # The flashing as drawn: the button's pixels go on changing, where with the
@@ -606,12 +606,54 @@ waitUpdate "$AVAILABLE" "available"
 [ "$(b5_json "el('Menu.VersionButton')['title'] == 'v1.1.2\u00b6UPDATE!'")" = True ] \
 	&& b5_ok "the real version offered as an update to the one given" \
 	|| b5_note "the button says $(b5_json "repr(el('Menu.VersionButton')['title'])")"
-grep -q "Scherfgen-Software Blocks 5 (1.1.2)" "$WORK/requests" && b5_ok "the agent string names the version given" \
+grep -q "Scherfgen-Software Blocks 5 (1.1.2; Linux)" "$WORK/requests" && b5_ok "the agent string names the version given" \
 	|| b5_note "the agent string is $(tail -1 "$WORK/requests")"
 grep -q "Initializing/Updating" "$B5_OUT/run.log" && b5_ok "the migration ran by the real version" \
 	|| b5_note "the migration did not run"
 [ "$(cat "$B5_PRIVATE_HOME/.initialized")" = "$VERSION" ] && b5_ok ".initialized has the real version" \
 	|| b5_note ".initialized says $(cat "$B5_PRIVATE_HOME/.initialized")"
 quit
+
+# --- 9. HTTPS first, then HTTP -------------------------------------------------
+# The two tries are told apart by the path in the server's log. First both over
+# HTTP, so that the first one's answer can be chosen.
+B5_PLAIN_URL="$B5_UPDATE_URL"
+export B5_UPDATE_HTTP_URL="${B5_PLAIN_URL%/*}/second.txt"
+asked() { cut -d' ' -f1 "$WORK/requests" | tr '\n' ' '; }
+: > "$WORK/requests"
+serve "$VERSION\n"
+freshHome "$VERSION"
+start second-try
+b5_click Menu.VersionButton
+waitUpdate "$UP_TO_DATE" "up to date"
+[ "$(asked)" = "/version.txt " ] && b5_ok "an answer to the first try is not asked for again" \
+	|| b5_note "after an answer to the first try the server was asked for $(asked)"
+: > "$WORK/requests"
+serve "$NEWER\n" 404
+b5_click Menu.VersionButton
+waitUpdate "$FAILED" "failed"
+[ "$(asked)" = "/version.txt /second.txt " ] && b5_ok "two tries, and the check has failed" \
+	|| b5_note "after two errors the server was asked for $(asked)"
+quit
+
+# And with an encryption that does fail: the server speaks none. curl and wget.
+export B5_UPDATE_URL="https${B5_PLAIN_URL#http}"
+serve "$NEWER\n"
+for tool in curl wget; do
+	[ $tool = wget ] && export PATH="$WORK/nocurl"
+	: > "$WORK/requests"
+	freshHome "$VERSION"
+	start "no-https-$tool"
+	b5_click Menu.VersionButton
+	waitUpdate "$AVAILABLE" "available"
+	grep -q "^/second.txt Scherfgen-Software Blocks 5 ($VERSION; Linux)" "$WORK/requests" \
+		&& b5_ok "$tool asks over HTTP where HTTPS fails" \
+		|| b5_note "$tool did not ask over HTTP: $(cat "$WORK/requests")"
+	grep -q "over HTTPS failed" "$B5_OUT/run.log" && b5_ok "and the log says so" \
+		|| b5_note "the log does not say that HTTPS failed"
+	quit
+done
+export PATH="$ORIGINAL_PATH" B5_UPDATE_URL="$B5_PLAIN_URL"
+unset B5_UPDATE_HTTP_URL
 
 b5_finish

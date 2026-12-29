@@ -374,8 +374,8 @@ $O_UPDATE_CHECK_TIP
 // Tooltip of the update check box: what the check sends, and to whom, which
 // has to stay true to updatecheck.cpp and to the privacy policy
 // (legal-de.html and legal-en.html), and that it runs once, at the start.
-§en:Sends version and IP address to david-scherfgen.de.¶Takes effect at the next start. You can turn it off here at any time.
-§de:Sendet Version und IP-Adresse an david-scherfgen.de.¶Wirkt ab dem nächsten Start. Du kannst es hier jederzeit ausschalten.
+§en:Sends version, operating system and IP address to david-scherfgen.de.¶Takes effect at the next start. You can turn it off here at any time.
+§de:Sendet Version, Betriebssystem und IP-Adresse an david-scherfgen.de.¶Wirkt ab dem nächsten Start. Du kannst es hier jederzeit ausschalten.
 
 $O_PRIVACY
 // The button beside the update check box that opens the privacy policy

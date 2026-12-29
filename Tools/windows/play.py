@@ -188,6 +188,9 @@ class Website(http.server.BaseHTTPRequestHandler):
     def log_message(self, *_): pass
 
 
+AGENT = 'Scherfgen-Software Blocks 5 (%s; Windows)' % d.VERSION
+
+
 def updateCheck():
     d.section('The update check')
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Website)
@@ -213,16 +216,28 @@ def updateCheck():
         Website.status, Website.version = status, version
         game.click('Menu.VersionButton')
         d.check(d.waitFor(lambda: button() == ['v' + d.VERSION, says], 15), 'the website says %s: %s' % (version, says), button())
-    d.check(len(Website.asked) == 3 and all(a and d.VERSION in a for a in Website.asked), 'it was asked by this version', Website.asked)
+    d.check(len(Website.asked) == 3 and all(a == AGENT for a in Website.asked), 'it was asked by this version for Windows', Website.asked)
     d.shoot('update')
     print('\n'.join('    ' + l for l in d.log().splitlines() if 'pdate' in l))
-    server.shutdown()
     game.click('Menu.Options')
     d.check(game.element('OptionsPane.Options.UpdateCheck')['checked'] is False, 'the box in the options is clear')
     d.shoot('options')
     game.click('OptionsPane.Options.Privacy')
     d.browser('Blocks 5: Legal Notice and Privacy Policy')
     game.click('OptionsPane.Options.Cancel')
+    quits(game)
+
+    # The server speaks no TLS, so the first try fails as it does on a Windows
+    # whose encryption is too old for the website.
+    d.home(d.VERSION)
+    Website.asked.clear()
+    address = '://127.0.0.1:%d/version.txt' % server.server_address[1]
+    game = hooked(environment={'B5_UPDATE_URL': 'https' + address, 'B5_UPDATE_HTTP_URL': 'http' + address})
+    game.click('Menu.VersionButton')
+    d.check(d.waitFor(lambda: button() == ['v' + d.VERSION, 'UPDATE!'], 30), 'without HTTPS it asks over HTTP', button())
+    d.check(Website.asked == [AGENT], 'once', Website.asked)
+    print('\n'.join('    ' + l for l in d.log().splitlines() if 'pdate' in l))
+    server.shutdown()
     quits(game)
 
     d.home(d.VERSION)
