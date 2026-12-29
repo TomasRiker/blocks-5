@@ -27,6 +27,7 @@
 #include "font.h"
 #include "electronics.h"
 #include "lightbarriersender.h"
+#include <map>
 
 SoundInstance* Level::p_rainSoundInst = 0;
 SoundInstance* Level::p_thunderstormSoundInst = 0;
@@ -108,6 +109,8 @@ Level::Level() : panelGaps(ScreenRegion::RC_DRAWN), floorRegion(ScreenRegion::RC
 
 	inEditor = false;
 	inCat = false;
+	firstShownRow = 0;
+	numShownRows = HEIGHT;
 	inPreview = false;
 	inMenu = false;
 	cameraShake = 0.0f;
@@ -1246,6 +1249,7 @@ void Level::drawTiles(int layer) const
 	for(int i = 0; i < WIDTH * HEIGHT; i++)
 	{
 		const Vec2i cell(i % WIDTH, i / WIDTH);
+		if(!isRowShown(cell.y)) continue;
 		p_tileSet->writeTile(getTileAt(layer, cell), static_cast<Vec2f>(cell * TileSet::TILE_SIZE), vertices);
 	}
 	if(vertices.empty()) return;
@@ -1306,6 +1310,7 @@ void Level::renderObjects(RenderLayer layer,
 		// this walk is a matrix bracket and a virtual call that would draw
 		// nothing. The mask is a plain member, so asking costs a load.
 		if(!((*i)->getRenderLayers() & layer)) continue;
+		if(!isRowShown((*i)->getPosition().y)) continue;
 
 		if(!shadow || (shadow && !((*i)->getFlags() & Object::OF_NO_SHADOW)))
 		{
@@ -1338,7 +1343,7 @@ void Level::renderLava()
 	std::vector<LavaVertex> vertices;
 	for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
 	{
-		if((*i)->getRenderLayers() & RL_LAVA) static_cast<const Lava*>(*i)->writeQuads(vertices);
+		if((*i)->getRenderLayers() & RL_LAVA && isRowShown((*i)->getPosition().y)) static_cast<const Lava*>(*i)->writeQuads(vertices);
 	}
 	Renderer::inst().lava(p_lava[LP_BACK1]->ref(), p_lava[LP_BACK2]->ref(), p_lava[LP_FRONT]->ref(), p_lava[LP_EDGES]->ref(), vertices);
 }
@@ -2012,6 +2017,18 @@ bool Level::isInCat() const
 void Level::setInCat(bool inCat)
 {
 	this->inCat = inCat;
+}
+
+void Level::setShownRows(int first,
+						 int num)
+{
+	firstShownRow = first;
+	numShownRows = num;
+}
+
+bool Level::isRowShown(int row) const
+{
+	return !inCat || (row >= firstShownRow && row < firstShownRow + numShownRows);
 }
 
 bool Level::isInPreview() const
@@ -2960,6 +2977,32 @@ std::string Level::findSkinFile(const std::string& name,
 								uint index,
 								bool* p_useDefault)
 {
+	// Finding a file opens ten or so, a level asks for each of its twelve more
+	// than once, and the editor loads its palettes' level with the same skin as
+	// the level's own. So the answers are kept, but only until the tick is over,
+	// because a skin's author may change its files at any time.
+	static std::map<std::string, std::pair<std::string, bool> > answers;
+	static uint answeredAt = 0;
+	const uint now = Engine::inst().getTime();
+	if(now != answeredAt) answers.clear();
+	answeredAt = now;
+
+	const std::string key(name + "/" + p_skinFilenames[index]);
+	std::map<std::string, std::pair<std::string, bool> >::iterator answer = answers.find(key);
+	if(answer == answers.end())
+	{
+		bool useDefault = false;
+		const std::string filename(lookUpSkinFile(name, index, &useDefault));
+		answer = answers.insert(std::make_pair(key, std::make_pair(filename, useDefault))).first;
+	}
+	if(p_useDefault && answer->second.second) *p_useDefault = true;
+	return answer->second.first;
+}
+
+std::string Level::lookUpSkinFile(const std::string& name,
+								  uint index,
+								  bool* p_useDefault)
+{
 	// Does the wanted file exist in an ordinary folder?
 	// resolveContentPath() asks the game folder first and then the user
 	// directory: the five shipped skins sit with the game, imported and
@@ -2972,7 +3015,7 @@ std::string Level::findSkinFile(const std::string& name,
 	// use the default?
 	if(fs.fileExists(fs.resolveContentPath(skinDir + "/default_" + p_skinFilenames[index])))
 	{
-		if(p_useDefault) *p_useDefault = true;
+		*p_useDefault = true;
 		return "";
 	}
 
@@ -2980,7 +3023,7 @@ std::string Level::findSkinFile(const std::string& name,
 	const std::string archiveFile = fs.resolveContentPath(skinDir + ".zip");
 	if(fs.fileExists(archiveFile + "/default_" + p_skinFilenames[index]))
 	{
-		if(p_useDefault) *p_useDefault = true;
+		*p_useDefault = true;
 		return "";
 	}
 

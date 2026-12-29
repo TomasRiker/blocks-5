@@ -128,7 +128,7 @@ PY
 # renderObjects skipped all of them and no connection was drawn anywhere in the
 # game - silently, for as long as the layers have had names, because none of
 # the five scenes had a wire in it. The editor palettes could not catch this
-# one either: cat4 holds the parts and nothing in it is connected.
+# one either: Cat4 holds the parts and nothing in it is connected.
 write_level '!2plain' 0 \
 	'<Object type="Player" x="3" y="3" character="0" active="1"/><Object type="Diamond" x="10" y="6"/><Object type="Block" x="12" y="6"/><Object type="E_Clock" x="10" y="14" dir="0" value="0"><OutputConnections><Connection sourcePinID="10" targetX="25" targetY="14" targetPinID="0" /></OutputConnections></Object><Object type="E_LightBulb" x="25" y="14" dir="0"><OutputConnections /></Object><Object type="Exit" x="36" y="21"/>'
 write_level '!1night' 1 \
@@ -431,7 +431,7 @@ if needs editor editor-menu help editbox editor-select editor-connect star; then
 		# two pin frames - unsmoothed one-pixel loops at a half-pixel offset,
 		# the case the redesign has to reproduce exactly. The palette is
 		# drawn, not GUI, so its entries are clicked by coordinate: it starts
-		# at (245,428) in 16-pixel cells, and cat4.xml puts the clock at cell
+		# at (245,428) in 16-pixel cells, and cats.xml puts the clock at cell
 		# (1,2) and the bulb at (4,0). A pin is found within three pixels of
 		# its own spot in the part's cell, (15,8) for the clock's output and
 		# (7,15) for the bulb's input.

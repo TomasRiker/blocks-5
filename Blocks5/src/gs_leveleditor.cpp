@@ -29,7 +29,7 @@ public:
 		// create the tooltip elements
 		for(int x = 0; x < 24; x++)
 		{
-			for(int y = 0; y < 3; y++)
+			for(int y = 0; y < GS_LevelEditor::CAT_ROWS; y++)
 			{
 				char name[256] = "";
 				sprintf(name, "ToolTip_%d_%d", x, y);
@@ -316,20 +316,20 @@ public:
 		else if(position.y >= 428 && position.x >= 245)
 		{
 			// A new tile or object has probably been selected.
-			Vec2i p = (position - Vec2i(245, 428)) / 16;
+			const Vec2i p = editor.getCellInCats((position - Vec2i(245, 428)) / 16);
 
 			// Is there anything at all in the current category?
-			uint l0 = editor.p_currentCat->getTileAt(0, p);
-			uint l1 = editor.p_currentCat->getTileAt(1, p);
-			const TileSet::TileInfo& i0 = editor.p_currentCat->getTileSet()->getTileInfo(l0);
-			const TileSet::TileInfo& i1 = editor.p_currentCat->getTileSet()->getTileInfo(l1);
+			uint l0 = editor.p_cats->getTileAt(0, p);
+			uint l1 = editor.p_cats->getTileAt(1, p);
+			const TileSet::TileInfo& i0 = editor.p_cats->getTileSet()->getTileInfo(l0);
+			const TileSet::TileInfo& i1 = editor.p_cats->getTileSet()->getTileInfo(l1);
 			if(i0.type == -1 && i1.type == -1) l0 = l1 = 0;
-			Object* p_obj = editor.p_currentCat->getFrontObjectAt(p);
+			Object* p_obj = editor.p_cats->getFrontObjectAt(p);
 
 			if(l0 || l1 || p_obj)
 			{
 				// The selection is valid.
-				editor.currentBrush = Vec3i(p.x, p.y, editor.currentCat);
+				editor.currentBrush = p;
 				editor.pipetteUsed = false;
 				if(editor.currentMode != 0 && editor.currentMode != 2) editor.setMode(0);
 			}
@@ -725,7 +725,7 @@ public:
 		else if(name == "LevelEditor.Refresh")
 		{
 			editor.p_level->loadSkin(true);
-			for(int i = 0; i < 5; i++) editor.p_cat[i]->loadSkin();
+			editor.p_cats->loadSkin();
 
 			TiXmlDocument* p_doc = editor.p_level->save();
 			Level* p_newLevel = new Level;
@@ -1163,12 +1163,9 @@ public:
 
 		if(editor.p_level)
 		{
-			for(int i = 0; i < 5; i++)
+			for(uint i = 0; i < Level::SKIN_MAX; i++)
 			{
-				for(uint j = 0; j < Level::SKIN_MAX; j++)
-				{
-					editor.p_cat[i]->setSkin(j, editor.p_level->getSkin(j));
-				}
+				editor.p_cats->setSkin(i, editor.p_level->getSkin(i));
 			}
 		}
 	}
@@ -1203,9 +1200,9 @@ public:
 	{
 		for(int x = 0; x < 24; x++)
 		{
-			for(int y = 0; y < 3; y++)
+			for(int y = 0; y < GS_LevelEditor::CAT_ROWS; y++)
 			{
-				Object* p_obj = editor.p_currentCat->getFrontObjectAt(Vec2i(x, y));
+				Object* p_obj = editor.p_cats->getFrontObjectAt(editor.getCellInCats(Vec2i(x, y)));
 				if(p_obj) p_toolTip[x][y]->setToolTip(p_obj->getToolTip());
 				else p_toolTip[x][y]->setToolTip("");
 			}
@@ -1247,7 +1244,7 @@ private:
 	// and a level picked there loads.
 	bool searchLoads;
 	bool realDown;
-	GUI_Element* p_toolTip[24][3];
+	GUI_Element* p_toolTip[24][GS_LevelEditor::CAT_ROWS];
 	Options* p_options;
 	Help* p_help;
 };
@@ -1255,7 +1252,7 @@ private:
 GS_LevelEditor::GS_LevelEditor() : GameState("GS_LevelEditor"), engine(Engine::inst()), pipetteObjectAttributes("")
 {
 	p_level = 0;
-	p_currentCat = 0;
+	p_cats = 0;
 	p_clipboard = 0;
 	p_teleporter = 0;
 	p_hint = 0;
@@ -1396,13 +1393,13 @@ void GS_LevelEditor::onRender()
 
 	// render the selected category
 	renderer.push();
-	renderer.translate(245.0f, 428.0f);
-	p_currentCat->render();
+	renderer.translate(245.0f, static_cast<float>(428 - 16 * getCellInCats(Vec2i(0, 0)).y));
+	p_cats->render();
 
 	// render the selection
-	if(currentCat == currentBrush.z && !pipetteUsed)
+	if(currentCat == currentBrush.y / CAT_STRIDE && !pipetteUsed)
 	{
-		highlightTile(renderer, Vec2i(currentBrush.x * 16, currentBrush.y * 16));
+		highlightTile(renderer, currentBrush * 16);
 	}
 
 	renderer.pop();
@@ -1431,31 +1428,26 @@ void GS_LevelEditor::onEnter(const ParameterBlock& context)
 	p_level->load("level_default.xml");
 
 	// load the categories
-	for(int i = 0; i < 5; i++)
-	{
-		p_cat[i] = new Level;
-		p_cat[i]->setInEditor(true);
-		p_cat[i]->setInCat(true);
-		char filename[256] = "";
-		sprintf(filename, "cat%d.xml", i);
-		p_cat[i]->load(filename);
-		p_cat[i]->setElectricityOn(true);
-	}
+	p_cats = new Level;
+	p_cats->setInEditor(true);
+	p_cats->setInCat(true);
+	p_cats->setShownRows(0, CAT_ROWS);
+	p_cats->load("cats.xml");
+	p_cats->setElectricityOn(true);
 
 	currentLayer = 1;
 	currentMode = 0;
 	currentCat = 0;
-	p_currentCat = p_cat[0];
-	currentBrush = Vec3i(0, 0, 0);
+	currentBrush = Vec2i(0, 0);
 
 	// Start with the tile the empty level's walls are made of. It is looked up,
-	// because its place in the palette is up to cat0.xml.
+	// because its place in the palette is up to cats.xml.
 	const uint wallTile = p_level->getTileAt(1, Vec2i(0, 0));
 	for(int y = 0; y < Level::HEIGHT; y++)
 	{
 		for(int x = 0; x < Level::WIDTH; x++)
 		{
-			if(p_cat[0]->getTileAt(1, Vec2i(x, y)) == wallTile) currentBrush = Vec3i(x, y, 0);
+			if(p_cats->getTileAt(1, Vec2i(x, y)) == wallTile) currentBrush = Vec2i(x, y);
 		}
 	}
 
@@ -1493,11 +1485,8 @@ void GS_LevelEditor::onLeave(const ParameterBlock& context)
 	p_clipboard = 0;
 	delete p_level;
 	p_level = 0;
-	for(int i = 0; i < 5; i++)
-	{
-		delete p_cat[i];
-		p_cat[i] = 0;
-	}
+	delete p_cats;
+	p_cats = 0;
 
 	// delete the dialog
 	delete gui["LevelEditor"];
@@ -1719,17 +1708,19 @@ void GS_LevelEditor::setMode(int mode,
 void GS_LevelEditor::setCat(int cat)
 {
 	currentCat = cat;
-	p_currentCat = p_cat[cat];
+	p_cats->setShownRows(cat * CAT_STRIDE, CAT_ROWS);
 	static_cast<LevelEditorGUI*>(gui["LevelEditor"])->updateToolTips();
+}
+
+Vec2i GS_LevelEditor::getCellInCats(const Vec2i& cell) const
+{
+	return cell + Vec2i(0, currentCat * CAT_STRIDE);
 }
 
 void GS_LevelEditor::draw(const Vec2i& where,
 						  bool shift)
 {
-	Level* p_brushCat = p_cat[currentBrush.z];
-	Vec2i brush(currentBrush.x, currentBrush.y);
-
-	if((p_brushCat == p_cat[0] && !pipetteUsed) || (pipetteUsed && pipetteObjectType.empty()))
+	if((currentBrush.y < CAT_ROWS && !pipetteUsed) || (pipetteUsed && pipetteObjectType.empty()))
 	{
 		uint tile;
 
@@ -1737,8 +1728,8 @@ void GS_LevelEditor::draw(const Vec2i& where,
 		else
 		{
 			// A tile is selected. Which one?
-			uint l0 = p_brushCat->getTileAt(0, brush);
-			uint l1 = p_brushCat->getTileAt(1, brush);
+			uint l0 = p_cats->getTileAt(0, currentBrush);
+			uint l1 = p_cats->getTileAt(1, currentBrush);
 			tile = l0 + l1;
 		}
 
@@ -1758,7 +1749,7 @@ void GS_LevelEditor::draw(const Vec2i& where,
 		else
 		{
 			// An object is selected. Which one?
-			Object* p_obj = p_brushCat->getFrontObjectAt(brush);
+			Object* p_obj = p_cats->getFrontObjectAt(currentBrush);
 			if(p_obj)
 			{
 				objectType = p_obj->getType();

@@ -325,12 +325,12 @@ coverage. `direct_gl_scope`: in the two owners whose raw GL runs mid-frame, the 
 list, a wide line, `GL_QUADS` or the alpha test is a `gl*` call, and there is nowhere outside the owners
 to write one.
 
-**The five palette levels are the oracle for the first kind and blind to the second.** `cat0`..`cat4` hold
+**The editor's five palettes are the oracle for the first kind and blind to the second.** `cats.xml` holds
 an instance of 60 of the 65 types `instancePreset` knows, so walking them draws all but two of the
 `onRender`s in the tree — `Damage` and `Projectile`, which the game spawns during play and no palette can
-place — and four of the five are byte-identical across such a change; the fifth, `cat1`, has two
+place — and four of the five are byte-identical across such a change; the fifth, `Cat1`, has two
 ConveyorBelts that start their band at `random(0, 6)` in the constructor, so `frames.sh` seeds it
-(`B5_SEED`) and opens its editor scene on that tab. But `cat4` holds the parts and nothing in it is
+(`B5_SEED`) and opens its editor scene on that tab. But `Cat4` holds the parts and nothing in it is
 *connected*, so the `plain` oracle level carries a clock wired to a light bulb — the one thing that makes
 the wire pass visible to a byte-exact comparison.
 
@@ -438,8 +438,9 @@ here would buy only a tidier number in a probe.
 **The lava is the one whose period is not the texture**, and getting it wrong is a jump of half a tile.
 Its four cousins scroll through the matrix they hand `Renderer::weather`; `Lava::writeQuads` writes the texels
 into its quads' uv itself, from the tile's place in the level, on the 128x128 textures `Lava::bake` makes at
-skin load out of the sprite sheet's two 16x16 lava pictures — a period of 128. But the
-front scrolls at half the speed, so a jump of 128 moves it
+skin load out of the sprite sheet's two 16x16 lava pictures — a period of 128. Every level has textures of its
+own, but the pixels are worked out only once for each picture, or that would be most of a level's load. The
+front scrolls at half the speed, though, so a jump of 128 moves it
 by half a period and only 256 moves it by one. `SCROLL_PERIOD` is therefore twice the texture, also
 exact for the back at two periods. The `wobble` beside it is `2·sin(0.1·anim)`
 and `3·cos(0.05·anim)`, and each of those reduces at a **turn** rather than at the tile: neither wobble

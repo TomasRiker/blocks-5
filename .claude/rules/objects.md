@@ -3,7 +3,7 @@ paths:
   - "Blocks5/src/{level,object,stdobject,presets,electronics,pin,particlesystem,player,gamestate,crossfade,walkorder}.{cpp,h}"
   - "Blocks5/src/{e_,gs_,cf_}*.{cpp,h}"
   - "Blocks5/src/{activatorblock,arrow,barrage,barrage2,barrage2panel,barrageswitch,bomb,cannon,cannonpanel,cannonswitch,conveyorbelt,damage,diamondmachine,electricitypanel,electricityswitch,elevator,enemy,exit,eye,fire,hint,hotel,laser,lava,lightbarriersender,lightning,lightpanel,lightswitch,magnet,mirror,panel,projectile,rail,teleporter,teleportspiral,toxicgas,toxicwaste}.{cpp,h}"
-  - "Blocks5/data/cat*.xml"
+  - "Blocks5/data/cats.xml"
   - "Blocks5/data/level_*.xml"
   - "Blocks5/levels/*.xml"
 ---

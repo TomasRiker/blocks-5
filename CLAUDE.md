@@ -295,7 +295,7 @@ and do not repeat it.
 | `window.md` | `engine.*`, `linux_window.*`, `pre.js`, `shell.html`, `web_bluescreen.*`, SDL's `windib/` | SDL flags, fullscreen, placement, the default size, the cursor size, phone fullscreen |
 | `audio-video.md` | `audiocapture`, `videorecorder`, `sound*`, `streamedsound`, `as_*`, `sounds.xml`, `encode_sounds.py` | recording, loopback capture, the mix headroom, the sound sources and `sounds.xml` |
 | `input.md` | `engine.*`, `options.*`, `main.cpp`, `gs_game.*`, `touchkeyboard.*`, `inputtime.*`, `touch_controls.js` | each tick's input by when it happened, virtual keys and actions, the pause, the key grab, bindings by name, Windows' touch keyboard |
-| `objects.md` | `level`, `object`, every object source, `gs_*`, `cf_*`, `e_*`, `cat*.xml`, `levels/*.xml` | game states, the tick order, randoms in the render path, flash, the diamond machine, the hint note, presets, electronics, the level format |
+| `objects.md` | `level`, `object`, every object source, `gs_*`, `cf_*`, `e_*`, `cats.xml`, `levels/*.xml` | game states, the tick order, randoms in the render path, flash, the diamond machine, the hint note, presets, electronics, the level format |
 | `filesystem.md` | `file*`, `filesystem*`, `progressdb`, `transfer`, `campaign`, `gs_selectlevel`, `gs_menu`, `whatsnew`, `main.cpp`, `menu.xml` | archives and passwords, the two content roots, `ProgressDB`, single levels, the Manager, what the menu shows after an update |
 | `images.md` | `img_*`, `make_ico.py`, `make_icon.py`, `make_text.py`, `manifest.json`, `libs/stb` | decoding, the PNG writer, screenshots, every icon |
 | `web.md` | `WebBuild/` | the page, function keys, the boot screen, stamps and the service worker, memory, focus, the lifetime, Quit |

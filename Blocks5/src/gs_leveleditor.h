@@ -79,12 +79,20 @@ private:
 	Engine& engine;
 	Level* p_level;
 
-	Level* p_cat[5];
+	// The palettes lie below each other in one level, cats.xml, so many rows
+	// from one to the next, of which so many are shown. Only the first holds
+	// tiles, the others hold objects.
+	static const int CAT_STRIDE = 5;
+	static const int CAT_ROWS = 3;
+
+	// Where a cell of the palette on show is in that level
+	Vec2i getCellInCats(const Vec2i& cell) const;
+
+	Level* p_cats;
 	int currentMode;
 	int currentLayer;
 	int currentCat;
-	Level* p_currentCat;
-	Vec3i currentBrush;
+	Vec2i currentBrush;	// in p_cats
 	bool pipetteUsed;
 	std::string pipetteObjectType;
 	TiXmlElement pipetteObjectAttributes;

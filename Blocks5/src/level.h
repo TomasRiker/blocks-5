@@ -134,6 +134,9 @@ public:
 	void setInEditor(bool inEditor);
 	bool isInCat() const;
 	void setInCat(bool inCat);
+	// The rows render() draws of the level with the editor's palettes, which
+	// lie below each other in it. Any other level draws all of them.
+	void setShownRows(int first, int num);
 	bool isInPreview() const;
 	void setInPreview(bool inPreview);
 	bool isInMenu() const;
@@ -282,6 +285,7 @@ private:
 	// its place leaves the file to the default skin: *p_useDefault becomes
 	// true, and the result is "" as well.
 	static std::string findSkinFile(const std::string& name, uint index, bool* p_useDefault);
+	static std::string lookUpSkinFile(const std::string& name, uint index, bool* p_useDefault);
 
 	std::string title;
 	std::string skin[SKIN_MAX];
@@ -289,6 +293,8 @@ private:
 	std::string filename;
 	bool inEditor;
 	bool inCat;
+	int firstShownRow;
+	int numShownRows;
 	bool inPreview;
 	bool inMenu;
 	TileSet* p_tileSet;
@@ -399,6 +405,7 @@ private:
 	static bool thunderstormSoundOn;
 
 	Vec2i getShake() const;
+	bool isRowShown(int row) const;
 	void bakeTiles();
 	void drawTiles(int layer) const;
 	void renderTiles(int layer);

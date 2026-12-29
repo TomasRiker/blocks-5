@@ -441,9 +441,17 @@ Vec4f Texture::getPixel(const Vec2i& where) const
 
 bool Texture::isOpaque(const Vec2i& where, const Vec2i& size) const
 {
+	// What lies outside the picture is see-through, as in getPixel(). That is not
+	// asked for each pixel, because a level's load goes over whole pictures here.
+	if(!p_rgba || where.x < 0 || where.y < 0 ||
+	   where.x + size.x > p_rgba->w || where.y + size.y > p_rgba->h) return false;
+
+	const uint alpha = p_rgba->format->Amask;
+	const uint pitchInPixels = p_rgba->pitch / p_rgba->format->BytesPerPixel;
 	for(int y = 0; y < size.y; y++)
 	{
-		for(int x = 0; x < size.x; x++) if(getPixel(where + Vec2i(x, y)).a < 1.0f) return false;
+		const uint* const p_row = reinterpret_cast<const uint*>(p_rgba->pixels) + (where.y + y) * pitchInPixels + where.x;
+		for(int x = 0; x < size.x; x++) if((p_row[x] & alpha) != alpha) return false;
 	}
 	return true;
 }
