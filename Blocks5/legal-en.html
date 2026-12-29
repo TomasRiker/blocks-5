@@ -49,7 +49,9 @@ updates or open one of its pages.</li>
 <h3>Checking for updates (Windows and Linux)</h3>
 <p>The game can ask www.david-scherfgen.de whether there is a newer version. To do so, it fetches a small file that holds
 the newest version number. The server receives your IP address and, in the program’s identification, the number of the
-version you are using. What it stores of that is described under <a href="#log-files">Server log files</a>.</p>
+version you are using and whether it is the one for Windows or for Linux. If no encrypted connection (HTTPS) can be made,
+the game asks once more without encryption (HTTP). What the server stores of that is described under
+<a href="#log-files">Server log files</a>.</p>
 <ul>
 <li><strong>At every start:</strong> only if you turn this on in the game’s options. It is off by default. The legal basis
 is your consent (Section 25(1) of the German TDDDG and Art. 6(1)(a) GDPR). You can withdraw it at any time for the future
@@ -85,7 +87,8 @@ the website, including the online version of this page, records the following da
 <li>address requested (URL)</li>
 <li>HTTP status code and length of the response</li>
 <li>page the access came from (referrer URL), if sent</li>
-<li>browser type and version and operating system, if sent; for an update check, the game’s name and version instead</li>
+<li>browser type and version and operating system, if sent; for an update check, the game’s name and version and
+the operating system it is for instead</li>
 </ul>
 <p>The data is used for statistics, to improve the website and the game, to fix errors and to fend off attacks and misuse.
 This is also the legitimate interest in processing it (Art. 6(1)(f) GDPR). IP addresses contained within the log files are

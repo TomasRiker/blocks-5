@@ -126,7 +126,8 @@ in it no longer compiles. Everything Xlib-specific therefore stays in here.
 
 - **The update check** runs `curl` or `wget` instead of bringing an HTTPS
   client of its own, as a process of its own that the menu asks once a tick,
-  so nothing waits for it. It is off unless the box in the options dialog
+  so nothing waits for it. Where HTTPS fails it asks once more over plain
+  HTTP. It is off unless the box in the options dialog
   says otherwise (`<CheckForUpdates>` in `config.xml`), and the version button
   at the top left of the menu asks on a click either way. Where neither tool
   is installed, the box is hidden and the menu shows the version alone, as a

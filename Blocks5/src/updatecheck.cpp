@@ -23,7 +23,7 @@ namespace
 	// and WinINet for each step of it - the lookup, the connection, every
 	// read - so only curl is sure to keep to it. The game gives up two seconds
 	// later and kills what is still running; a curl given up on ends with its
-	// own error first.
+	// own error first. Both count anew for the second try, the one over HTTP.
 	const uint TIMEOUT_SECONDS = 10;
 	const uint GIVE_UP_MS = (TIMEOUT_SECONDS + 2) * 1000;
 
@@ -35,25 +35,42 @@ namespace
 	std::string newVersion;
 	uint startTicks = 0;
 
+	// Whether the request running is the first of a check, the one over HTTPS.
+	bool overHTTPS = false;
+
 	// Empty for the game's own; see getVersion().
 	std::string versionOverride;
 
-	// The version in the agent string tells the server log which version is
-	// asking.
+	// The agent string tells the server log which version is asking, and on
+	// which platform. How it begins must stay: over HTTP the website answers
+	// only "Scherfgen-Software Blocks 5" and sends everybody else to HTTPS.
 	std::string userAgent()
 	{
-		return std::string("Scherfgen-Software Blocks 5 (") + UpdateCheck::getVersion() + ")";
+#ifdef _WIN32
+		const char* p_platform = "Windows";
+#else
+		const char* p_platform = "Linux";
+#endif
+		return std::string("Scherfgen-Software Blocks 5 (") + UpdateCheck::getVersion() + "; " + p_platform + ")";
 	}
 
-	std::string versionURL()
+	// Where to ask, over HTTPS first. HTTP is for a system whose encryption is
+	// too old for the website, such as a Windows 7 without updates. What it
+	// answers could be forged on the way, and is no more than a number to
+	// compare: the download page's address is the game's own, and HTTPS.
+	std::string versionURL(bool https)
 	{
 #ifdef BLOCKS5_TEST_HOOKS
 		// A server of the harness's own, which answers whatever a test needs:
 		// a newer version, the same one, garbage, an error or nothing at all.
+		// Without an address for the second try there is none, so that a test
+		// never asks the website.
 		const char* p_url = getenv("B5_UPDATE_URL");
-		if(p_url && *p_url) return p_url;
+		const char* p_httpURL = getenv("B5_UPDATE_HTTP_URL");
+		if(p_url && *p_url) return https ? p_url : p_httpURL ? p_httpURL : "";
 #endif
-		return "https://www.david-scherfgen.de/stuff/blocks-5/version.txt";
+		return https ? "https://www.david-scherfgen.de/stuff/blocks-5/version.txt"
+					 : "http://www.david-scherfgen.de/stuff/blocks-5/version.txt";
 	}
 
 	// The text without whitespace around it, nor the byte order mark an
@@ -149,17 +166,13 @@ namespace
 			InternetSetOptionA(inet, INTERNET_OPTION_SEND_TIMEOUT, &timeout, sizeof(timeout));
 			InternetSetOptionA(inet, INTERNET_OPTION_RECEIVE_TIMEOUT, &timeout, sizeof(timeout));
 
-			// The https scheme implies INTERNET_FLAG_SECURE; written out, it
-			// says the https is deliberate. The rest leave the server nothing
-			// but the version asking: no cookie goes along, nothing stays in
-			// the user's cache or is answered from a cache on the way, and no
-			// dialog comes up, which a thread of its own must never show.
-			DWORD flags = INTERNET_FLAG_RELOAD | INTERNET_FLAG_SECURE | INTERNET_FLAG_NO_COOKIES |
-						  INTERNET_FLAG_NO_CACHE_WRITE | INTERNET_FLAG_PRAGMA_NOCACHE | INTERNET_FLAG_NO_UI;
-#ifdef BLOCKS5_TEST_HOOKS
-			// The harness's own server speaks no TLS.
-			if(!url.compare(0, 5, "http:")) flags &= ~INTERNET_FLAG_SECURE;
-#endif
+			// They leave the server nothing but the agent string: no cookie
+			// goes along, nothing stays in the user's cache or is answered from
+			// a cache on the way, and no dialog comes up, which a thread of its
+			// own must never show. INTERNET_FLAG_SECURE is not among them: the
+			// https scheme implies it, and the second try must go without.
+			const DWORD flags = INTERNET_FLAG_RELOAD | INTERNET_FLAG_NO_COOKIES | INTERNET_FLAG_NO_CACHE_WRITE |
+								INTERNET_FLAG_PRAGMA_NOCACHE | INTERNET_FLAG_NO_UI;
 			HINTERNET request = InternetOpenUrlA(inet, url.c_str(), 0, 0, flags, 0);
 			if(!request) error = GetLastError();
 			else
@@ -244,6 +257,106 @@ namespace
 		return exited ? WEXITSTATUS(status) : -1;
 	}
 #endif
+
+	// Sets one request off, which poll() then watches.
+	void request(bool https)
+	{
+#ifdef _WIN32
+		Task* p_newTask = new Task(versionURL(https), userAgent());
+		DWORD threadID;
+		thread = CreateThread(0, 0, Task::threadProc, p_newTask, 0, &threadID);
+		if(!thread)
+		{
+			delete p_newTask;
+			fail("no thread");
+			return;
+		}
+		p_task = p_newTask;
+#else
+		// Everything the child needs is built before the fork: the game has
+		// threads, and between fork() and exec() the child may only make
+		// async-signal-safe calls, which an allocation is not. execlp() is not on
+		// POSIX's list of them, but glibc's and musl's allocate nothing. The tool
+		// is run directly, with no shell in between, so nothing needs quoting.
+		const std::string agent(userAgent()), url(versionURL(https));
+		char seconds[16];
+		sprintf(seconds, "%u", TIMEOUT_SECONDS);
+
+		// Closed on exec, so that no program the game starts later - xdg-open
+		// and the browser it starts, a file dialog - holds the read end for as
+		// long as it runs.
+		int fds[2];
+		if(::pipe2(fds, O_CLOEXEC) != 0)
+		{
+			fail("no pipe");
+			return;
+		}
+
+		const pid_t child = ::fork();
+		if(child < 0)
+		{
+			::close(fds[0]);
+			::close(fds[1]);
+			fail("no process");
+			return;
+		}
+		if(child == 0)
+		{
+			::dup2(fds[1], STDOUT_FILENO);
+			::close(fds[0]);
+			::close(fds[1]);
+
+			// Nothing to read, and the tools' complaints do not belong in the
+			// game's terminal; the menu says that the check failed.
+			const int devNull = ::open("/dev/null", O_RDWR);
+			if(devNull >= 0)
+			{
+				::dup2(devNull, STDIN_FILENO);
+				::dup2(devNull, STDERR_FILENO);
+				if(devNull > STDERR_FILENO) ::close(devNull);
+			}
+
+			// curl where it is installed, wget where not: execlp() returns only
+			// where the program is missing. -q, which only counts first, keeps
+			// curl from reading a .curlrc, where an --include would put the
+			// headers in front of the answer. -f makes an HTTP error an exit code
+			// rather than an error page on stdout, and -L follows a redirect, as
+			// wget and WinINet do of their own accord.
+			::execlp("curl", "curl", "-q", "-fsL", "--max-time", seconds, "-A", agent.c_str(),
+					 url.c_str(), static_cast<char*>(0));
+			::execlp("wget", "wget", "-q", "-T", seconds, "-t", "1", "-U", agent.c_str(),
+					 "-O", "-", url.c_str(), static_cast<char*>(0));
+			::_exit(127);
+		}
+
+		::close(fds[1]);
+		// Non-blocking, or poll()'s read() would stop the game until the tool is
+		// done.
+		::fcntl(fds[0], F_SETFL, ::fcntl(fds[0], F_GETFL, 0) | O_NONBLOCK);
+		fd = fds[0];
+		pid = child;
+		output = "";
+#endif
+
+		overHTTPS = https;
+		startTicks = SDL_GetTicks();
+		state = UpdateCheck::STATE_CHECKING;
+	}
+
+	// The running request, over by now, got nothing from the server: on to
+	// HTTP after HTTPS, and the end of the check after HTTP. An answer that is
+	// no version number does not come here, since asking again would only get it
+	// again.
+	void requestFailed(const char* p_why)
+	{
+		if(!overHTTPS || versionURL(false).empty())
+		{
+			fail(p_why);
+			return;
+		}
+		printfLog("Update check over HTTPS failed: %s. Trying HTTP ...\n", p_why);
+		request(false);
+	}
 }
 
 bool UpdateCheck::isPossible()
@@ -262,85 +375,7 @@ void UpdateCheck::start()
 	printfLog("Checking for updates ...\n");
 	newVersion = "";
 
-#ifdef _WIN32
-	Task* p_newTask = new Task(versionURL(), userAgent());
-	DWORD threadID;
-	thread = CreateThread(0, 0, Task::threadProc, p_newTask, 0, &threadID);
-	if(!thread)
-	{
-		delete p_newTask;
-		fail("no thread");
-		return;
-	}
-	p_task = p_newTask;
-#else
-	// Everything the child needs is built before the fork: the game has
-	// threads, and between fork() and exec() the child may only make
-	// async-signal-safe calls, which an allocation is not. execlp() is not on
-	// POSIX's list of them, but glibc's and musl's allocate nothing. The tool
-	// is run directly, with no shell in between, so nothing needs quoting.
-	const std::string agent(userAgent()), url(versionURL());
-	char seconds[16];
-	sprintf(seconds, "%u", TIMEOUT_SECONDS);
-
-	// Closed on exec, so that no program the game starts later - xdg-open
-	// and the browser it starts, a file dialog - holds the read end for as
-	// long as it runs.
-	int fds[2];
-	if(::pipe2(fds, O_CLOEXEC) != 0)
-	{
-		fail("no pipe");
-		return;
-	}
-
-	const pid_t child = ::fork();
-	if(child < 0)
-	{
-		::close(fds[0]);
-		::close(fds[1]);
-		fail("no process");
-		return;
-	}
-	if(child == 0)
-	{
-		::dup2(fds[1], STDOUT_FILENO);
-		::close(fds[0]);
-		::close(fds[1]);
-
-		// Nothing to read, and the tools' complaints do not belong in the
-		// game's terminal; the menu says that the check failed.
-		const int devNull = ::open("/dev/null", O_RDWR);
-		if(devNull >= 0)
-		{
-			::dup2(devNull, STDIN_FILENO);
-			::dup2(devNull, STDERR_FILENO);
-			if(devNull > STDERR_FILENO) ::close(devNull);
-		}
-
-		// curl where it is installed, wget where not: execlp() returns only
-		// where the program is missing. -q, which only counts first, keeps
-		// curl from reading a .curlrc, where an --include would put the
-		// headers in front of the answer. -f makes an HTTP error an exit code
-		// rather than an error page on stdout, and -L follows a redirect, as
-		// wget and WinINet do of their own accord.
-		::execlp("curl", "curl", "-q", "-fsL", "--max-time", seconds, "-A", agent.c_str(),
-				 url.c_str(), static_cast<char*>(0));
-		::execlp("wget", "wget", "-q", "-T", seconds, "-t", "1", "-U", agent.c_str(),
-				 "-O", "-", url.c_str(), static_cast<char*>(0));
-		::_exit(127);
-	}
-
-	::close(fds[1]);
-	// Non-blocking, or poll()'s read() would stop the game until the tool is
-	// done.
-	::fcntl(fds[0], F_SETFL, ::fcntl(fds[0], F_GETFL, 0) | O_NONBLOCK);
-	fd = fds[0];
-	pid = child;
-	output = "";
-#endif
-
-	startTicks = SDL_GetTicks();
-	state = STATE_CHECKING;
+	request(true);
 }
 
 void UpdateCheck::poll()
@@ -362,12 +397,12 @@ void UpdateCheck::poll()
 		else if(status)
 		{
 			sprintf(why, "the server answered with status %lu", static_cast<unsigned long>(status));
-			fail(why);
+			requestFailed(why);
 		}
 		else
 		{
 			sprintf(why, "no answer from the server (WinINet error %lu)", static_cast<unsigned long>(error));
-			fail(why);
+			requestFailed(why);
 		}
 		return;
 	}
@@ -393,7 +428,7 @@ void UpdateCheck::poll()
 			// finding neither tool.
 			const int exitCode = endProcess(false);
 			if(exitCode == 127) fail("neither curl nor wget is installed");
-			else if(exitCode != 0) fail("no answer from the server");
+			else if(exitCode != 0) requestFailed("no answer from the server");
 			else conclude(output);
 			return;
 		}
@@ -416,7 +451,7 @@ void UpdateCheck::poll()
 #else
 		endProcess(true);
 #endif
-		fail("no answer in time");
+		requestFailed("no answer in time");
 	}
 }
 
