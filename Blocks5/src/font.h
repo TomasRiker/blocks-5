@@ -44,6 +44,10 @@ public:
 	// cache=false for a string whose layout will not be asked for again.
 	void renderText(const std::string& text, const Vec2i& position, const Vec4f& color,
 					bool cache = true);
+	// Three times as large, without a shadow, each line centred on x and the
+	// last one ending at bottom. Only the letters scale (cache=false for that).
+	void renderHeadline(const std::string& text, float x, float bottom, float lineSpacing,
+						float scaling, const Vec4f& color, bool cache = true);
 	// p_outCharPositions gets one position per byte of the text and one
 	// behind it, always text.length() + 1 of them.
 	void measureText(const std::string& text, Vec2i* p_outDimensions, std::vector<Vec2i>* p_outCharPositions, const Vec2i& offset = Vec2i(0, 0));

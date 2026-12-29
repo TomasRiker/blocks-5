@@ -28,7 +28,20 @@ public:
 
 	void handleClick(GUI_Element* p_element);
 
+	// The easter egg: a click on the logo puts a lit bomb there, and from then
+	// on one can be put into the title level too, which is needed, since the
+	// first one brings on an invasion of enemies. The position is the screen's.
+	bool canPlaceBomb(const Vec2i& position) const;
+	void placeBomb(const Vec2i& position);
+
 private:
+	// The invasion: a countdown once the first bomb on the logo has gone off,
+	// and then devils and insects, teleported in from behind the menu's buttons
+	// for as long as there is a player left in the title level.
+	void updateInvasion();
+	void renderCountdown();
+	bool findLandingPlace(const std::vector<Object*>& players, Vec2i* p_cell) const;
+
 	// Brings up the next of the announcements below.
 	void announce();
 
@@ -75,6 +88,11 @@ private:
 	Level* p_titleLevel;
 	TiXmlDocument titleLevelXML;
 	bool levelSaved;
+
+	// Both start over with the title level.
+	bool bombsUnlocked;	// by the first click on the logo
+	int invasionTicks;	// since then, or -1 with no invasion under way
+	int nextEnemyTicks;	// until the next enemy is sent
 	Options* p_options;
 	Help* p_help;
 	WhatsNew* p_whatsNew;

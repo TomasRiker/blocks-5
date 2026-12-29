@@ -29,6 +29,10 @@ const int SLANT_CELL = 25;
 const int HEADING_ITALIC = 4;
 const Vec4f Font::HEADING_COLOR(1.0f, 0.85f, 0.4f, 1.0f);
 
+// How many times the font's own size a headline is (renderHeadline): the
+// credits' titles and the main menu's countdown.
+const float HEADLINE_SCALE = 3.0f;
+
 // The geometry cache's budget, in quads and shared by every font. A quad is
 // four 16-byte QuadVertex, so this is 512 KB, against a measured worst case of
 // 825 quads with every screen the game has visited still cached. A ceiling and
@@ -750,6 +754,49 @@ std::string Font::fitText(const std::string& text,
 	}
 
 	return cutWithEllipsis(text, lo);
+}
+
+void Font::renderHeadline(const std::string& text,
+						  float x,
+						  float bottom,
+						  float lineSpacing,
+						  float scaling,
+						  const Vec4f& color,
+						  bool cache)
+{
+	Renderer& renderer = Renderer::inst();
+
+	std::vector<std::string> lines(1);
+	for(size_t i = 0; i < text.length(); i++)
+	{
+		if(text[i] == '\n' || text[i] == '\xB6') lines.push_back("");
+		else lines.back() += text[i];
+	}
+
+	const float step = HEADLINE_SCALE * static_cast<float>(lineHeight);
+	float y = bottom - step * (1.0f + lineSpacing * static_cast<float>(lines.size() - 1));
+	for(size_t i = 0; i < lines.size(); i++)
+	{
+		// Measured before the options change: charScaling is part of the
+		// cache key and may move every frame, but not the width.
+		Vec2i size;
+		measureText(lines[i], &size, 0);
+
+		pushOptions();
+		Options options = getOptions();
+		options.shadows = 0;
+		options.charScaling = scaling;
+		setOptions(options);
+
+		renderer.push();
+		renderer.translate(floorf(x - 0.5f * HEADLINE_SCALE * static_cast<float>(size.x)), y);
+		renderer.scale(HEADLINE_SCALE, HEADLINE_SCALE);
+		renderText(lines[i], Vec2i(0, 0), color, cache);
+		renderer.pop();
+
+		popOptions();
+		y += lineSpacing * step;
+	}
 }
 
 void Font::measureText(const std::string& text,

@@ -55,55 +55,6 @@ namespace
 								   Vec4f(0.9f, 1.0f, 1.0f, 1.0f),
 								   Vec4f(1.0f, 0.9f, 1.0f, 1.0f)};
 	const int NUM_BLOCK_COLORS = sizeof(p_blockColors) / sizeof(p_blockColors[0]);
-
-	// The titles are in the GUI's font, this many times its size. The names
-	// are in a font of their own.
-	const float TITLE_SCALE = 3.0f;
-
-	// Draws a title whose last line ends at bottom, each line centred on x.
-	void renderTitle(const std::string& title,
-					 float x,
-					 float bottom,
-					 float lineSpacing,
-					 float scaling,
-					 float alpha,
-					 bool cache)
-	{
-		Font* p_font = GUI::inst().getFont();
-		Renderer& renderer = Renderer::inst();
-
-		std::vector<std::string> lines(1);
-		for(size_t i = 0; i < title.length(); i++)
-		{
-			if(title[i] == '\n' || title[i] == '\xB6') lines.push_back("");
-			else lines.back() += title[i];
-		}
-
-		const float lineHeight = TITLE_SCALE * static_cast<float>(p_font->getLineHeight());
-		float y = bottom - lineHeight * (1.0f + lineSpacing * static_cast<float>(lines.size() - 1));
-		for(size_t i = 0; i < lines.size(); i++)
-		{
-			// Measured before the options change: charScaling is part of the
-			// cache key and moves every frame, but not the width.
-			Vec2i size;
-			p_font->measureText(lines[i], &size, 0);
-
-			p_font->pushOptions();
-			Font::Options options = p_font->getOptions();
-			options.shadows = 0;
-			options.charScaling = scaling;
-			p_font->setOptions(options);
-
-			renderer.push();
-			renderer.translate(floorf(x - 0.5f * TITLE_SCALE * static_cast<float>(size.x)), y);
-			renderer.scale(TITLE_SCALE, TITLE_SCALE);
-			p_font->renderText(lines[i], Vec2i(0, 0), Vec4f(0.75f, 0.75f, 1.0f, alpha), cache);
-			renderer.pop();
-
-			p_font->popOptions();
-			y += lineSpacing * lineHeight;
-		}
-	}
 }
 
 GS_Credits::GS_Credits() : GameState("GS_Credits"), engine(Engine::inst())
@@ -179,7 +130,8 @@ void GS_Credits::onRender()
 				// Cached only in the plain version: the ending animates
 				// charScaling, which is part of the cache key, so no frame
 				// would ever hit.
-				renderTitle(title, x, y - 4.0f, p_blocks[i].titleLineSpacing, scaling, alpha, !full);
+				GUI::inst().getFont()->renderHeadline(title, x, y - 4.0f, p_blocks[i].titleLineSpacing, scaling,
+													 Vec4f(0.75f, 0.75f, 1.0f, alpha), !full);
 
 				renderer.push();
 				renderer.translate(x + static_cast<float>(textSize.x / -2), y);

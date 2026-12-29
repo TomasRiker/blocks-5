@@ -12,6 +12,9 @@
 #include "transfer.h"
 #include "progressdb.h"
 #include "updatecheck.h"
+#include "object.h"
+#include "presets.h"
+#include "tileset.h"
 #ifdef _WIN32
 #include <shellapi.h>
 #endif
@@ -48,6 +51,60 @@ namespace
 		return recorded;
 	}
 
+	// How far down the screen the title level begins.
+	const int TITLE_LEVEL_TOP = 65;
+
+	// The logo in menu.png, without its shadow.
+	const Vec2i LOGO_FROM(107, 23);
+	const Vec2i LOGO_TO(290, 73);
+
+	bool isOnLogo(const Vec2i& position)
+	{
+		return position.x >= LOGO_FROM.x && position.x < LOGO_TO.x &&
+			   position.y >= LOGO_FROM.y && position.y < LOGO_TO.y;
+	}
+
+	// The title level's cell at a point on the screen. The logo stands mostly
+	// above the level, in rows below 0, where a plain division would round
+	// towards row 0.
+	Vec2i getTitleLevelCell(const Vec2i& position)
+	{
+		const int y = position.y - TITLE_LEVEL_TOP;
+		return Vec2i(position.x / 16, y >= 0 ? y / 16 : (y - 15) / 16);
+	}
+
+	// The invasion, for the author to tune, in ticks of 20 ms. The countdown
+	// begins three seconds after the first bomb on the logo has gone off, which
+	// takes three seconds itself, and counts seconds.
+	const int COUNTDOWN_AT = 300;
+	const int COUNTDOWN_FROM = 3;
+	const int COUNTDOWN_OVER = COUNTDOWN_AT + 50 * COUNTDOWN_FROM;
+
+	// How long it is from one enemy to the next: at first, in the end, and how
+	// long it takes to get there. No more come while there are this many.
+	const int ENEMY_PAUSE_FIRST = 250;
+	const int ENEMY_PAUSE_LAST = 100;
+	const int ENEMY_PAUSE_SHRINKS = 3000;
+	const uint MAX_ENEMIES = 8;
+
+	// How close to a player an enemy may come out, in cells.
+	const int ENEMY_MIN_DISTANCE = 8;
+
+	// The buttons the enemies set off behind.
+	const char* const p_hidingPlaces[] =
+	{
+		"Menu.StartGame", "Menu.LevelEditor", "Menu.CampaignEditor", "Menu.Manager",
+		"Menu.Options", "Menu.Help", "Menu.Quit"
+	};
+	const int NUM_HIDING_PLACES = sizeof(p_hidingPlaces) / sizeof(p_hidingPlaces[0]);
+
+	// The type of the floor there, -1 in the sky around the level.
+	int getFloorType(Level& level,
+					 const Vec2i& cell)
+	{
+		return level.getTileSet()->getTileInfo(level.getTileAt(0, cell)).type;
+	}
+
 	// A localized question about a file, with its name where the sentence
 	// has %FILE%, so that each language puts the name where its grammar
 	// wants it. A sentence without the placeholder still names the file,
@@ -62,6 +119,32 @@ namespace
 	}
 }
 
+// The menu itself, which gets the presses that no button in it takes.
+class MenuGUI : public GUI_Element
+{
+public:
+	MenuGUI(GS_Menu& menu) : GUI_Element("Menu", 0, Vec2i(0, 0), Vec2i(640, 480)), menu(menu)
+	{
+		load("menu.xml");
+	}
+
+	// Only where a bomb would go, so that a finger that just missed a button
+	// is still moved onto it everywhere else.
+	bool isClickTarget(const Vec2i& position)
+	{
+		return menu.canPlaceBomb(position);
+	}
+
+	void onMouseDown(const Vec2i& position,
+					 int buttons)
+	{
+		if((buttons & 1) && menu.canPlaceBomb(position)) menu.placeBomb(position);
+	}
+
+private:
+	GS_Menu& menu;
+};
+
 GS_Menu::GS_Menu() : GameState("GS_Menu"), engine(Engine::inst()), titleLevelXML("")
 {
 	p_clouds = 0;
@@ -71,6 +154,9 @@ GS_Menu::GS_Menu() : GameState("GS_Menu"), engine(Engine::inst()), titleLevelXML
 	p_help = 0;
 	p_whatsNew = 0;
 	levelSaved = false;
+	bombsUnlocked = false;
+	invasionTicks = -1;
+	nextEnemyTicks = 0;
 	nextAnnouncement = ANNOUNCE_NOTHING;
 	updateCheckPossible = false;
 	updateCheckNotice = false;
@@ -121,15 +207,166 @@ void GS_Menu::onRender()
 	}
 	renderer.weather(layers, 3, screen, Vec3f(1.0f));
 
+	// render the background image, under the level because of the bombs on the
+	// logo
+	renderer.setTexture(p_background->ref());
+	renderer.quad(renderer.state(), screen, screen, Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
+
 	// render the title level
 	renderer.push();
-	renderer.translate(0.0f, 65.0f);
+	renderer.translate(0.0f, static_cast<float>(TITLE_LEVEL_TOP));
 	p_titleLevel->render();
 	renderer.pop();
 
-	// render the background image
-	renderer.setTexture(p_background->ref());
-	renderer.quad(renderer.state(), screen, screen, Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
+	renderCountdown();
+}
+
+bool GS_Menu::canPlaceBomb(const Vec2i& position) const
+{
+	if(!p_titleLevel) return false;
+
+	const Vec2i cell = getTitleLevelCell(position);
+	if(isOnLogo(position))
+	{
+		// Outside the level no cell knows what stands on it (Level::hashObject),
+		// so a bomb already there has to be looked for.
+		const std::vector<Object*>& objects = p_titleLevel->getObjects();
+		for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
+		{
+			if((*i)->isAlive() && (*i)->getPosition() == cell) return false;
+		}
+		return true;
+	}
+
+	// In the level wherever there is a floor and nothing in the way, but not in
+	// the sky around it.
+	if(!bombsUnlocked || !p_titleLevel->isValidPosition(cell)) return false;
+	return getFloorType(*p_titleLevel, cell) != -1 && p_titleLevel->isFreeAt(cell);
+}
+
+void GS_Menu::placeBomb(const Vec2i& position)
+{
+	if(!bombsUnlocked)
+	{
+		bombsUnlocked = true;
+		invasionTicks = 0;
+		nextEnemyTicks = 0;
+	}
+
+	// Lit, as Bob plants them
+	Object* p_bomb = p_titleLevel->getPresets()->instancePreset("Bomb", getTitleLevelCell(position), 0);
+	p_bomb->setFlags(p_bomb->getFlags() & ~Object::OF_COLLECTABLE);
+	engine.playSound("bomb_plant.ogg", false, 0.15f, 100);
+}
+
+bool GS_Menu::findLandingPlace(const std::vector<Object*>& players,
+							   Vec2i* p_cell) const
+{
+	std::vector<Vec2i> cells;
+	for(int y = 0; y < Level::HEIGHT; y++)
+	{
+		for(int x = 0; x < Level::WIDTH; x++)
+		{
+			// On the floor, with nothing there, no panel or arrow either, and
+			// where an enemy would walk to by itself: in no beam, gas or lava.
+			const Vec2i cell(x, y);
+			if(getFloorType(*p_titleLevel, cell) != 0 || !p_titleLevel->isFreeAt(cell) ||
+			   p_titleLevel->getFrontObjectAt(cell) || p_titleLevel->getAIFlags(cell) & (1 | 2 | 4)) continue;
+
+			bool tooClose = false;
+			for(uint i = 0; i < players.size(); i++)
+			{
+				const int distanceSq = (players[i]->getPosition() - cell).lengthSq();
+				if(distanceSq < ENEMY_MIN_DISTANCE * ENEMY_MIN_DISTANCE) tooClose = true;
+			}
+			if(!tooClose) cells.push_back(cell);
+		}
+	}
+
+	if(cells.empty()) return false;
+	*p_cell = cells[random(0, static_cast<int>(cells.size()) - 1)];
+	return true;
+}
+
+void GS_Menu::updateInvasion()
+{
+	if(invasionTicks < 0) return;
+
+	std::vector<Object*> players, enemies;
+	const std::vector<Object*>& objects = p_titleLevel->getObjects();
+	for(std::vector<Object*>::const_iterator i = objects.begin(); i != objects.end(); ++i)
+	{
+		if(!(*i)->isAlive()) continue;
+		if((*i)->getType() == "Player") players.push_back(*i);
+		else if((*i)->getType() == "Enemy") enemies.push_back(*i);
+	}
+
+	if(players.empty())
+	{
+		// They are all eaten, blown up or gone through the exit.
+		invasionTicks = -1;
+		return;
+	}
+
+	// Off with whoever stands behind a button: new there, or back because
+	// something had moved onto its landing place. A level saved in the middle
+	// of a teleport has it standing there too.
+	for(uint i = 0; i < enemies.size(); i++)
+	{
+		Vec2i cell;
+		if(!enemies[i]->isTeleporting() && getFloorType(*p_titleLevel, enemies[i]->getPosition()) == -1 &&
+		   findLandingPlace(players, &cell)) enemies[i]->teleportTo(cell);
+	}
+
+	invasionTicks++;
+	if(invasionTicks >= COUNTDOWN_AT && invasionTicks < COUNTDOWN_OVER && (invasionTicks - COUNTDOWN_AT) % 50 == 0)
+	{
+		// The devil growls at each number, deeper every time.
+		const int second = (invasionTicks - COUNTDOWN_AT) / 50;
+		engine.playSound("enemy2_growl.ogg", false, 0.0f, 100, false, 1.0f - 0.12f * static_cast<float>(second));
+	}
+
+	if(invasionTicks <= COUNTDOWN_OVER) return;
+	if(nextEnemyTicks > 0) nextEnemyTicks--;
+	if(nextEnemyTicks > 0 || enemies.size() >= MAX_ENEMIES) return;
+
+	// The first one is the devil that growled, and it laughs as it sets off.
+	const bool first = invasionTicks == COUNTDOWN_OVER + 1;
+	if(first) engine.playSound("enemy2_laugh.ogg", false, 0.0f, 100, false, 0.85f);
+
+	const GUI_Element* p_button = gui[p_hidingPlaces[random(0, NUM_HIDING_PLACES - 1)]];
+	TiXmlElement enemy("Object");
+	enemy.SetAttribute("subType", first ? 1 : random(0, 1));
+	enemy.SetAttribute("dir", random(0, 3));
+	p_titleLevel->getPresets()->instancePreset("Enemy", getTitleLevelCell(p_button->getAbsPosition() + p_button->getSize() / 2), &enemy);
+
+	const int sinceStart = min(invasionTicks - COUNTDOWN_OVER, ENEMY_PAUSE_SHRINKS);
+	nextEnemyTicks = ENEMY_PAUSE_FIRST - (ENEMY_PAUSE_FIRST - ENEMY_PAUSE_LAST) * sinceStart / ENEMY_PAUSE_SHRINKS;
+}
+
+void GS_Menu::renderCountdown()
+{
+	if(invasionTicks < COUNTDOWN_AT || invasionTicks >= COUNTDOWN_OVER) return;
+
+	// Each number is there at once, stands for a moment and then swells up and
+	// fades, as in the credits' ending.
+	const float t = min(static_cast<float>(invasionTicks - COUNTDOWN_AT) + engine.getTickFraction(),
+						static_cast<float>(COUNTDOWN_OVER - COUNTDOWN_AT) - 0.01f) / 50.0f;
+	const int second = static_cast<int>(t);
+	const float in = min(1.0f, (t - second) / 0.15f);
+	const float out = max(0.0f, (t - second - 0.45f) / 0.55f);
+	const float scaling = 0.75f + 0.25f * in + 2.0f * out;
+	const float alpha = in * (1.0f - out) * (1.0f - out);
+
+	char number[16] = "";
+	sprintf(number, "%d", COUNTDOWN_FROM - second);
+
+	// In the middle of the screen, over a shadow of itself, as the level behind
+	// it is as bright as the number
+	Font* p_font = gui.getFont();
+	const float bottom = 240.0f + 1.5f * static_cast<float>(p_font->getLineHeight());
+	p_font->renderHeadline(number, 320.0f + 3.0f, bottom + 3.0f, 1.0f, scaling, Vec4f(0.0f, 0.0f, 0.0f, 0.6f * alpha), false);
+	p_font->renderHeadline(number, 320.0f, bottom, 1.0f, scaling, Vec4f(0.75f, 0.75f, 1.0f, alpha), false);
 }
 
 void GS_Menu::onUpdate()
@@ -224,6 +461,7 @@ void GS_Menu::onUpdate()
 		p_titleLevel->switchToNextPlayer();
 	}
 
+	updateInvasion();
 	p_titleLevel->update();
 
 	time += 20;
@@ -236,7 +474,7 @@ void GS_Menu::onEnter(const ParameterBlock& context)
 	p_background = Manager<Texture>::inst().request("menu.png");
 
 	// build the menu
-	gui.getRoot()->load("menu.xml");
+	new MenuGUI(*this);
 
 	static_cast<GUI_Button*>(gui["Menu.VersionButton"])->connectClicked(this, &GS_Menu::handleClick);
 	static_cast<GUI_Button*>(gui["Menu.StartGame"])->connectClicked(this, &GS_Menu::handleClick);
@@ -359,6 +597,8 @@ void GS_Menu::onGetFocus()
 	{
 		p_titleLevel->load("title.xml");
 		time = 0;
+		bombsUnlocked = false;
+		invasionTicks = -1;
 	}
 
 	gui["Menu"]->focus();

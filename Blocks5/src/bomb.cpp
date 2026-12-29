@@ -127,7 +127,10 @@ void Bomb::onUpdate()
 
 				int tileID = level.getTileAt(0, position);
 				const TileSet::TileInfo& tileInfo = level.getTileSet()->getTileInfo(tileID);
-				if(tileInfo.type != 3) new Damage(level, position);
+
+				// A bomb on the main menu's logo has no ground under it to burn.
+				const bool inTheSky = level.isInMenu() && tileInfo.type == -1;
+				if(tileInfo.type != 3 && !inTheSky) new Damage(level, position);
 
 				for(int x = -1; x <= 1; x++)
 				{
