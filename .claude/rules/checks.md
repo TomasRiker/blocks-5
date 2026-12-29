@@ -53,7 +53,8 @@ string with it, silently disabling the level size guard for every editor-saved l
 of bug this file is for. **The Windows icon is checked for the same reason**: `Blocks5/src/icon1.ico` is
 committed, not generated — the Windows build runs no Python — so it sits unchanged when the art moves,
 and it had. `windows_icon` compares its 16x16 image against `data/window.png` and insists on the sizes
-the shell asks for; `Tools/make_ico.py` rebuilds it.
+the shell asks for, and `ShowUserDir/showuserdir.ico` against its button in `data/buttons.png`;
+`Tools/make_ico.py` rebuilds both.
 
 **Two checks judge only what changed since `95660bb`**, the last commit before the 2025 overhaul, whose
 id is `BASELINE` at the top of `verify.py`: indentation/whitespace, and uninitialised members. Code that

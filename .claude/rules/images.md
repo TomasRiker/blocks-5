@@ -17,7 +17,7 @@ lines; PNG and JPEG are enabled, and every image the game ships is a PNG.
 
 **Writing one needs no library at all**, and `img_save.cpp` is the mirror image of that reasoning: decoding
 PNG is hard, encoding it is not, because zlib does the work and zlib is already compiled into all three
-builds for minizip's sake. `compress2()` returns exactly the zlib datastream an `IDAT` chunk is defined to
+builds for minizip's sake. `deflate()` returns exactly the zlib datastream an `IDAT` chunk is defined to
 hold and `crc32()` is the checksum every chunk carries, so the whole encoder is a signature, three chunks
 and a filter loop. Screenshots are PNG because of it — `SDL_SaveBMP` and its 900 KB files are gone.
 
@@ -39,7 +39,7 @@ at is not a trade worth making — so the bytes go straight into their downloads
 can invalidate one at any allocation. `$A_TOGGLE_CAPTURE_VIDEO` is still the one action `main.cpp` withholds
 from the web build.
 
-**Every icon is generated from `data/window.png`** — four for the web by `WebBuild/make_icon.py`, seven for
+**Every icon of the game is generated from `data/window.png`** — four for the web by `WebBuild/make_icon.py`, seven for
 Windows by `Tools/make_ico.py`; `make_text.py` uses the same PNG reader, and all three are stdlib only.
 **Pixel replication at an integer factor, never a resize**: a scaler that smooths turns 16x16 pixel art into
 a blur, and that is the whole reason these scripts exist. The `.ico` is **committed rather than generated**,
@@ -67,3 +67,7 @@ since XP; the 1-bit AND mask is still written alongside for legacy paths that re
 power-of-two restriction** on either kind: an `.ico` entry stores each edge in one byte (0 meaning 256), and
 a manifest's `sizes` is free text. `Blocks5/setup/setupicon.ico` is the installer's own graphic — a monitor
 and a disc, not Bob — and is left alone.
+
+`ShowUserDir/showuserdir.ico` is the file manager's button from the main menu, cut out of `data/buttons.png`
+without its shadow (`make_ico.py --disc`). The buttons are smooth pictures, so this one icon is scaled
+smoothly, and 24 is in it.

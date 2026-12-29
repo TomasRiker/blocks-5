@@ -33,6 +33,7 @@ gdi32 = ctypes.WinDLL('gdi32', use_last_error=True)
 kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
 shell32 = ctypes.WinDLL('shell32', use_last_error=True)
 user32.SetProcessDPIAware()
+ctypes.OleDLL('ole32').CoInitialize(None)       # or every file has the blank icon (iconOf)
 
 HANDLE = ctypes.c_void_p
 for library, name, result, arguments in (
@@ -475,6 +476,18 @@ def browser(title):
     time.sleep(2)
     shoot('browser-%d' % len(glob.glob(os.path.join(OUT, 'browser-*'))))
     if check(window, 'the browser shows "%s", in front' % title, foreground()): window.close(5)
+
+
+class FileInfo(ctypes.Structure):
+    _fields_ = [('icon', HANDLE), ('index', ctypes.c_int), ('attributes', wintypes.DWORD),
+                ('name', ctypes.c_wchar * 260), ('type', ctypes.c_wchar * 80)]
+
+
+def iconOf(path):
+    """The number that Windows has given the icon it shows for a file."""
+    info = FileInfo()
+    shell32.SHGetFileInfoW(path, 0, ctypes.byref(info), ctypes.sizeof(info), 0x4000)    # SHGFI_SYSICONINDEX
+    return info.index
 
 
 def inHome(name):

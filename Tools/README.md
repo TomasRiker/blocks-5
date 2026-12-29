@@ -207,10 +207,11 @@ Two of the scripts here make a file that ships rather than checking one; both
 are stdlib only:
 
     python3 Tools/make_ico.py Blocks5/data/window.png Blocks5/src/icon1.ico
+    python3 Tools/make_ico.py --disc 8,568,64 Blocks5/data/buttons.png ShowUserDir/showuserdir.ico
 
-`make_ico.py` builds the program icon for Windows; the `.ico` is committed,
-because the Windows build runs no Python, and the `windows_icon` check is what
-keeps it current.
+`make_ico.py` builds the program icons for Windows, the game's and
+ShowUserDir's; the `.ico` files are committed, because the Windows build runs
+no Python, and the `windows_icon` check is what keeps them current.
 
     python3 Tools/archive_current.py ARCHIVE SCRIPT --in DIRECTORY PATTERN ...
 

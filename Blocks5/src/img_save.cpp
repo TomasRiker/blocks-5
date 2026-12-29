@@ -134,10 +134,22 @@ bool encodePNG(const uchar* p_pixels, const Vec2i& size,
 		memcpy(&previous[0], p_row, stride);
 	}
 
-	uLongf compressedSize = compressBound(static_cast<uLong>(raw.size()));
-	std::vector<uchar> compressed(compressedSize);
-	if(compress2(&compressed[0], &compressedSize, &raw[0],
-				 static_cast<uLong>(raw.size()), 9) != Z_OK) return false;
+	// Not level 9: the game stands still meanwhile, and on a frame with large
+	// even areas that level searches for over a second. Level 5 takes about a
+	// tenth of the time, and Z_FILTERED, meant for rows filtered like these,
+	// makes up for the size. compress2() cannot be told the strategy.
+	z_stream stream;
+	memset(&stream, 0, sizeof(stream));
+	if(deflateInit2(&stream, 5, Z_DEFLATED, MAX_WBITS, 8, Z_FILTERED) != Z_OK) return false;
+	std::vector<uchar> compressed(deflateBound(&stream, static_cast<uLong>(raw.size())));
+	stream.next_in = &raw[0];
+	stream.avail_in = static_cast<uInt>(raw.size());
+	stream.next_out = &compressed[0];
+	stream.avail_out = static_cast<uInt>(compressed.size());
+	const int result = deflate(&stream, Z_FINISH);
+	const uint compressedSize = static_cast<uint>(stream.total_out);
+	deflateEnd(&stream);
+	if(result != Z_STREAM_END) return false;
 
 	uchar header[13];
 	header[0] = static_cast<uchar>(width >> 24);
@@ -158,7 +170,7 @@ bool encodePNG(const uchar* p_pixels, const Vec2i& size,
 	p_out->reserve(compressedSize + 64);
 	p_out->insert(p_out->end(), SIGNATURE, SIGNATURE + 8);
 	putChunk(p_out, "IHDR", header, 13);
-	putChunk(p_out, "IDAT", &compressed[0], static_cast<uint>(compressedSize));
+	putChunk(p_out, "IDAT", &compressed[0], compressedSize);
 	putChunk(p_out, "IEND", 0, 0);
 	return true;
 }

@@ -200,6 +200,21 @@ if waitShown Menu.ConfirmPane 5; then
 else
 	b5_note "no question before deleting dialogs_import.xml"
 fi
+
+# A skin of tiles alone, which plays with the default skin's sprites.
+python3 - "$B5_GAME/levels/skins/blocks_02" "$WORK/tiles_only.zip" <<'EOF'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[2], "w") as skin:
+	for name in ("tileset.xml", "tileset.png"): skin.write(sys.argv[1] + "/" + name, name)
+EOF
+rm -f "$WORK/import-fds"
+echo "$WORK/tiles_only.zip" > "$WORK/pick"
+b5_click Menu.ManagerPane.Manager.Import
+if waitFor "$XDG_DATA_HOME/blocks5/levels/skins/tiles_only.zip" 10; then
+	b5_ok "a skin without sprites.png is imported"
+else
+	b5_note "no levels/skins/tiles_only.zip after the import"
+fi
 quit
 
 # --- 2. names with umlauts, as Windows takes them under UTF-8 -----------------

@@ -228,6 +228,16 @@ def startedAgain(folder, name):
     quits(window, game)
 
 
+def withoutIcon():
+    """The shortcuts that Windows shows as a blank sheet, like a file of a
+    kind it does not know."""
+    unknown = os.path.join(d.OUT, 'file.unknown-kind')
+    open(unknown, 'w').close()
+    blank = d.iconOf(unknown)
+    os.remove(unknown)
+    return [os.path.basename(s) for s in shortcuts() if d.iconOf(s) == blank]
+
+
 def shortcutNames(): return sorted(os.path.basename(s)[:-4] for s in shortcuts())
 
 
@@ -251,6 +261,7 @@ def newPlayer():
     besides = set(matchesStage(found[0]['folder'])) - WRITTEN
     d.check(not besides, 'and nothing else is', sorted(besides))
     d.check(shortcutNames() == SHORTCUTS['english'], 'the start menu has it', shortcutNames())
+    d.check(not withoutIcon(), 'each shortcut with an icon', withoutIcon())
     # What SDL leaves there now and then, and a crash.
     for name in ('stdout.txt', 'stderr.txt'):
         with open(os.path.join(found[0]['folder'], name), 'w') as f: f.write('something')
@@ -311,6 +322,7 @@ def oldPlayer():
     left = set(matchesStage(folder)) - WRITTEN
     d.check(not left, 'no other file of 1.1.2 is left', sorted(left))
     d.check(shortcutNames() == SHORTCUTS['german'], 'nor a shortcut of it', shortcutNames())
+    d.check(not withoutIcon(), 'and each has an icon', withoutIcon())
     print('    the user directory has:', files(d.HOME))
     d.check(d.inHome('.initialized') == d.VERSION, 'the user directory is updated')
     d.check(set(modes().values()) == {'-fullscreen', '-windowed'}, 'one entry for each mode', modes())

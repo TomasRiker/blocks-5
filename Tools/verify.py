@@ -1448,7 +1448,7 @@ def check_style():
 
 @check('windows_icon')
 def check_windows_icon():
-    """The program icon must match data/window.png.
+    """The program icons must match data/window.png and data/buttons.png.
 
     It has to bring along every size the Windows shell asks for, and in each
     of them be an integer multiple of the art.
@@ -1458,6 +1458,9 @@ def check_windows_icon():
     missing, Windows scales one itself and smooths while doing so. And a
     fractional factor doubles some of the rows and not the rest, which tears
     apart the grid that makes the pixel look. Rebuild: Tools/make_ico.py.
+
+    ShowUserDir's is the file manager's button from the main menu, which is no
+    pixel art, so its images are compared with what make_ico.py makes of it.
     """
     import struct
     sys.path.insert(0, os.path.join(ROOT, 'WebBuild'))
@@ -1523,6 +1526,22 @@ def check_windows_icon():
             bad.append('icon1.ico: the %dx%d entry differs in %d pixels from '
                        'data/window.png at %dx with %d pixels of margin - '
                        'run Tools/make_ico.py' % (size, size, wrong, scale, margin))
+
+    import make_ico
+    ico = os.path.join(ROOT, 'ShowUserDir', 'showuserdir.ico')
+    data = open(ico, 'rb').read() if os.path.exists(ico) else b''
+    width, height, pixels = read_png(os.path.join(ROOT, 'Blocks5', 'data', 'buttons.png'))
+    count = struct.unpack('<H', data[4:6])[0] if len(data) >= 6 else 0
+    found = {}
+    for i in range(count):
+        w, size, off = struct.unpack('<B7xII', data[6 + 16 * i:22 + 16 * i])
+        found[w or 256] = data[off:off + size]
+    for size in make_ico.DISC_SIZES:
+        blob = found.get(size, b'')
+        if size == 256 and blob: continue       # stored as PNG, like the other's
+        if blob != make_ico.dib_entry(size, make_ico.render_disc(width, pixels, make_ico.MANAGER_DISC, size)):
+            bad.append('ShowUserDir/showuserdir.ico: the %dx%d entry is not the button in '
+                       'data/buttons.png - run Tools/make_ico.py' % (size, size))
     return bad
 
 
