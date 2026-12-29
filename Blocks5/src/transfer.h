@@ -26,7 +26,7 @@ namespace Transfer
 
 	// Works out the kind by content: music by a Vorbis stream's first packet,
 	// a level by its XML root, and a .zip, in any case, by what it holds -
-	// campaign.xml, tileset.xml with sprites.png, or progress.xml.
+	// campaign.xml, tileset.xml or sprites.png, or progress.xml.
 	Kind classify(const std::string& path);
 
 	// The name install() would give this file, and whether it would replace

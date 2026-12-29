@@ -137,7 +137,10 @@ Kind classify(const std::string& path)
 	if(equalsNoCase(getFilenameExtension(path).c_str(), "zip"))
 	{
 		if(fs.fileExists(path + "/campaign.xml")) return KIND_CAMPAIGN;
-		if(fs.fileExists(path + "/tileset.xml") &&
+
+		// Either is enough: a skin may leave out any of its files, and the
+		// level draws the default skin's instead (Level::lookUpSkinFile).
+		if(fs.fileExists(path + "/tileset.xml") ||
 		   fs.fileExists(path + "/sprites.png")) return KIND_SKIN;
 		if(ProgressDB::isProgressArchive(path)) return KIND_PROGRESS;
 		return KIND_NONE;

@@ -214,7 +214,7 @@ look identical to the caller.
 
 Import reads the file and works out what it is by content, never by extension -
 `OggS` is music, an XML rooted at `<Level>` is a level, an archive with a
-`campaign.xml` is a campaign, one with `tileset.xml` and `sprites.png` is a
+`campaign.xml` is a campaign, one with `tileset.xml` or `sprites.png` is a
 skin. Everything else is refused. The upload is staged *outside* `/blocks5_home`
 so a rejected file never reaches IndexedDB; C passes all three possible staging
 paths down and JS picks one by extension, so C still composes every path and JS
