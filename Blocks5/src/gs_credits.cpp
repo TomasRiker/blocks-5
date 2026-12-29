@@ -2,6 +2,7 @@
 #include "gs_credits.h"
 #include "engine.h"
 #include "font.h"
+#include "gui.h"
 #include "texture.h"
 #include "level.h"
 #include "cf_all.h"
@@ -14,7 +15,9 @@ namespace
 	// gone again. Consecutive blocks overlap on purpose. ending marks the two
 	// that address a player who has just won; the version the menu runs
 	// before the shipped campaign is finished leaves them out, since they
-	// would give away that there is an ending to reach.
+	// would give away that there is an ending to reach. The title stands above
+	// the point given and the text below it, both centred on it, so a title of
+	// two lines needs its block further down.
 	struct CreditsBlock
 	{
 		int x;
@@ -29,14 +32,14 @@ namespace
 
 	const CreditsBlock p_blocks[] =
 	{
-		{0, 0, "", "$C_THANKS_FOR_PLAYING", 2.0f, 5.0f, 1.0f, true},
+		{0, 34, "$C_THANKS_FOR_PLAYING", "", 2.0f, 5.0f, 1.0f, true},
 		{100, 100, "$C_PROGRAMMING", "David Scherfgen", 6.0f, 5.0f, 1.0f, false},
 		{-100, -100, "$C_GRAPHICS", "David Scherfgen\nPatrick Jerusalem\nin2ear Productions", 10.0f, 7.0f, 1.0f, false},
 		{-100, 100, "$C_SOUND_EFFECTS", "David Scherfgen\nin2ear Productions\nTobias Roesener", 16.0f, 7.0f, 1.0f, false},
 		{100, -100, "$C_MUSIC", "in2ear Productions\nPatrick Jerusalem\nDavid Scherfgen", 22.0f, 7.0f, 1.0f, false},
-		{-150, -150, "$C_TESTERS", "Tobias Roesener\nPatrick Jerusalem\nRolf Scherfgen\nGertrud Scherfgen\nFelix Scherfgen\nEckehard Kirmas\nIngmar Baum\nMartin Linnartz\nJan Hapke\nWilhelm Mail\xE4nder\nDennis Kleine-Arndt\nGuido Kie\xDFling\nChristian Ewald\nAlbert Kalchmair\nBernhard Kalchmair", 28.0f, 10.0f, 0.75f, false},
-		{75, -200, "$C_TESTERS_SPPRO", "Abrexxes\nAnf\xE4nger\nbabelfish\nbig_muff\nBlack-Panther\nChase\nCodingCat\nDas Gurke\nDragonFlame\nFOGX\nFred\ngrek40\nHelmut\nkaid\nLemming\nmatthias\nPaul_C.\nRiddick\nSteveKr\nThomasS", 31.0f, 10.0f, 0.75f, false},
-		{0, 0, "", "$C_STAY_TUNED", 45.0f, 8.0f, 1.0f, true}
+		{-150, -100, "$C_TESTERS", "Tobias Roesener\nPatrick Jerusalem\nRolf Scherfgen\nGertrud Scherfgen\nFelix Scherfgen\nEckehard Kirmas\nIngmar Baum\nMartin Linnartz\nJan Hapke\nWilhelm Mail\xE4nder\nDennis Kleine-Arndt\nGuido Kie\xDFling\nChristian Ewald\nAlbert Kalchmair\nBernhard Kalchmair", 28.0f, 10.0f, 0.75f, false},
+		{40, -157, "$C_TESTERS_SPPRO", "Abrexxes\nAnf\xE4nger\nbabelfish\nbig_muff\nBlack-Panther\nChase\nCodingCat\nDas Gurke\nDragonFlame\nFOGX\nFred\ngrek40\nHelmut\nkaid\nLemming\nmatthias\nPaul_C.\nRiddick\nSteveKr\nThomasS", 31.0f, 10.0f, 0.7f, false},
+		{0, 34, "$C_STAY_TUNED", "", 45.0f, 8.0f, 1.0f, true}
 	};
 	const int NUM_BLOCKS = sizeof(p_blocks) / sizeof(p_blocks[0]);
 
@@ -51,6 +54,59 @@ namespace
 								   Vec4f(0.9f, 1.0f, 1.0f, 1.0f),
 								   Vec4f(1.0f, 0.9f, 1.0f, 1.0f)};
 	const int NUM_BLOCK_COLORS = sizeof(p_blockColors) / sizeof(p_blockColors[0]);
+
+	// The titles are in the GUI's font, this many times its size. The names
+	// are in a font of their own.
+	const float TITLE_SCALE = 3.0f;
+
+	// Draws a title whose last line ends at bottom, each line centred on x.
+	// offset and scaling are what the ending's zoom does to a block.
+	void renderTitle(const std::string& title,
+					 float x,
+					 float bottom,
+					 const Vec2f& offset,
+					 float scaling,
+					 float alpha,
+					 bool cache)
+	{
+		Font* p_font = GUI::inst().getFont();
+		Renderer& renderer = Renderer::inst();
+
+		std::vector<std::string> lines(1);
+		for(size_t i = 0; i < title.length(); i++)
+		{
+			if(title[i] == '\n' || title[i] == '\xB6') lines.push_back("");
+			else lines.back() += title[i];
+		}
+
+		const float lineHeight = TITLE_SCALE * static_cast<float>(p_font->getLineHeight());
+		float y = bottom - lineHeight * static_cast<float>(lines.size());
+		for(size_t i = 0; i < lines.size(); i++)
+		{
+			// Measured before the options change: charScaling is part of the
+			// cache key and moves every frame, but not the width.
+			Vec2i size;
+			p_font->measureText(lines[i], &size, 0);
+
+			p_font->pushOptions();
+			Font::Options options = p_font->getOptions();
+			options.shadows = 0;
+			options.charScaling = scaling;
+			p_font->setOptions(options);
+
+			renderer.push();
+			renderer.translate(floorf(x - 0.5f * TITLE_SCALE * static_cast<float>(size.x)), y);
+			renderer.scale(TITLE_SCALE, TITLE_SCALE);
+			// The offset is meant for the names' letters, and one of these is
+			// about 0.6 times as large before it is enlarged.
+			renderer.translate(0.6f * offset.x, 0.6f * offset.y);
+			p_font->renderText(lines[i], Vec2i(0, 0), Vec4f(0.75f, 0.75f, 1.0f, alpha), cache);
+			renderer.pop();
+
+			p_font->popOptions();
+			y += lineHeight;
+		}
+	}
 }
 
 GS_Credits::GS_Credits() : GameState("GS_Credits"), engine(Engine::inst())
@@ -96,9 +152,7 @@ void GS_Credits::onRender()
 				std::string title = localizeString(p_blocks[i].p_title);
 				std::string text = localizeString(p_blocks[i].p_text);
 
-				Vec2i titleSize;
 				Vec2i textSize;
-				p_font->measureText(title, &titleSize, 0);
 				p_font->measureText(text, &textSize, 0);
 
 				// A block's life runs 0 to 2: in over the first half, out over
@@ -122,30 +176,22 @@ void GS_Credits::onRender()
 					alpha *= alpha;
 				}
 
-				renderer.push();
-				renderer.translate(320.0f + offset.x, 225.0f + offset.y);
-				renderer.translate(static_cast<float>(p_blocks[i].x), static_cast<float>(p_blocks[i].y));
-				renderer.translate(static_cast<float>(titleSize.x / -2), 0.0f);
-
 				Font::Options options = p_font->getOptions();
 				options.shadows = 0;
 				options.charSpacing = 2;
 				options.charScaling = scaling;
 				options.lineSpacing = p_blocks[i].lineSpacing;
 				p_font->setOptions(options);
+				const float x = 320.0f + static_cast<float>(p_blocks[i].x);
+				const float y = 255.0f + static_cast<float>(p_blocks[i].y);
+
 				// Cached only in the plain version: the ending animates
 				// charScaling, which is part of the cache key, so no frame
 				// would ever hit.
-				p_font->renderText(title, Vec2i(0, 0), Vec4f(0.75f, 0.75f, 1.0f, alpha), !full);
+				renderTitle(title, x, y - 4.0f, offset, scaling, alpha, !full);
 
-				renderer.pop();
 				renderer.push();
-
-				renderer.translate(320.0f + offset.x, 255.0f + offset.y);
-				renderer.translate(static_cast<float>(p_blocks[i].x), static_cast<float>(p_blocks[i].y));
-				renderer.translate(static_cast<float>(textSize.x / -2), 0.0f);
-
-				// Cached on the same terms as the title.
+				renderer.translate(x + offset.x + static_cast<float>(textSize.x / -2), y + offset.y);
 				p_font->renderText(text, Vec2i(0, 0), p_blockColors[i % NUM_BLOCK_COLORS] * Vec4f(1.0f, 1.0f, 1.0f, alpha), !full);
 
 				renderer.pop();
