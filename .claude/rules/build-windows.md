@@ -102,7 +102,9 @@ the new version no longer has. Some of those names are common ones, `config.xml`
 the folder is the player's choice, so they go only where the `blocks5.exe` that Setup is about to replace is
 older than 1.2.0 (`HoldsOldVersion`), and so does the `readme.txt` that the readmes and changelogs in both
 languages took the place of, with the shortcuts to it. A file dropped from `stage.bat` after a release belongs in that list, with a
-check for the release that dropped it. `[UninstallDelete]` takes away the `stdout.txt` SDL writes beside the game
+check for the release that dropped it. The start
+menu's old entries are listed in both languages, since the update may run in the other one, so a renamed entry
+belongs there too. `[UninstallDelete]` takes away the `stdout.txt` SDL writes beside the game
 and leaves where it is not empty, and the `stderr.txt` a crash leaves.
 
 **The legal notice and privacy policy are `Blocks5/legal-de.html` and `legal-en.html`**, shipped beside the

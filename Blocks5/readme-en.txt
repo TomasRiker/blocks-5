@@ -75,7 +75,10 @@ Blocks 5 understands seven options. Upper and lower case do not matter.
                    ?nosound=1.
 
 While playing you can switch between fullscreen and windowed mode at any time
-with Alt+Enter.
+with Alt+Enter. The game starts in the mode it was last in, unless one of the
+options above says otherwise. Under Windows, the start menu has an entry for
+each mode, and so has the game's folder: "Blocks 5 (fullscreen mode).bat" and
+"Blocks 5 (windowed mode).bat".
 
 
 Licenses

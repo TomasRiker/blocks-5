@@ -21,7 +21,8 @@ COPY libs\openal-soft-1.25.2\COPYING "stage\licenses\OpenAL Soft.txt"
 COPY libs\sdl-1.2.15\COPYING stage\licenses\SDL.txt
 COPY libs\shine\COPYING stage\licenses\shine.txt
 COPY ..\Release\showuserdir.exe stage
-COPY windowed.bat stage
+COPY "Blocks 5 (fullscreen mode).bat" stage
+COPY "Blocks 5 (windowed mode).bat" stage
 MKDIR stage\levels
 COPY levels\example01.xml stage\levels
 COPY levels\example02.xml stage\levels

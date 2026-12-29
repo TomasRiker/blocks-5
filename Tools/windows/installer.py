@@ -29,6 +29,8 @@ OLD_SETUP = 'https://www.david-scherfgen.de/downloads/blocks-5-1.1.2-setup.exe'
 OLD_SHA256 = '01b1f8f93bcff5afd52e324b2d8e9abab47270aae27751a356acb72e439c959e'
 KEY = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\Blocks 5_is1'
 
+DESKTOP_ICON = os.path.expanduser(r'~\Desktop\Blocks 5.lnk')
+
 
 def installations():
     """What Windows lists as installed: where from, the folder, the version."""
@@ -60,6 +62,17 @@ def run(program, *arguments, seconds=300):
 def shortcuts():
     menus = [os.path.expandvars(p + r'\Microsoft\Windows\Start Menu\Programs\Blocks 5') for p in ('%APPDATA%', '%PROGRAMDATA%')]
     return [os.path.join(m, f) for m in menus if os.path.isdir(m) for f in os.listdir(m)]
+
+
+def arguments(shortcut):
+    """What a shortcut hands to the program it starts."""
+    script = "(New-Object -ComObject WScript.Shell).CreateShortcut('%s').Arguments" % shortcut
+    return subprocess.run(['powershell', '-NoProfile', '-Command', script], capture_output=True, text=True, timeout=60).stdout.strip()
+
+
+def modes():
+    """How the start menu's entries for the game start it."""
+    return {os.path.basename(s)[:-4]: arguments(s) for s in shortcuts() if s.endswith(('mode).lnk', 'modus).lnk'))}
 
 
 def matchesStage(folder):
@@ -219,10 +232,10 @@ def shortcutNames(): return sorted(os.path.basename(s)[:-4] for s in shortcuts()
 
 
 SHORTCUTS = {
-    'english': ['Blocks 5', 'Blocks 5 (windowed mode)', 'Show readme file', 'Show user directory (screenshots, videos, levels)',
+    'english': ['Blocks 5 (fullscreen mode)', 'Blocks 5 (windowed mode)', 'Show readme file', 'Show user directory (screenshots, videos, levels)',
                 'Uninstall Blocks 5', 'Visit Blocks 5 Website', 'Visit Scherfgen-Software Website'],
-    'german': ['Benutzerverzeichnis anzeigen (Screenshots, Videos, Levels)', 'Blocks 5', 'Blocks 5 (Fenstermodus)',
-               'Blocks 5 deinstallieren', 'Blocks 5-Webseite besuchen', 'Readme-Datei anzeigen',
+    'german': ['Benutzerverzeichnis anzeigen (Screenshots, Videos, Levels)', 'Blocks 5 (Fenstermodus)',
+               'Blocks 5 (Vollbildmodus)', 'Blocks 5 deinstallieren', 'Blocks 5-Webseite besuchen', 'Readme-Datei anzeigen',
                'Scherfgen-Software-Webseite besuchen']}
 # What the test and SDL put beside the game.
 WRITTEN = set(d.SOFTWARE) | {'stdout.txt'}
@@ -241,6 +254,8 @@ def newPlayer():
     # What SDL leaves there now and then, and a crash.
     for name in ('stdout.txt', 'stderr.txt'):
         with open(os.path.join(found[0]['folder'], name), 'w') as f: f.write('something')
+    d.check(modes() == {'Blocks 5 (fullscreen mode)': '-fullscreen', 'Blocks 5 (windowed mode)': '-windowed'},
+            'one entry for each mode', modes())
     uninstall()
 
 
@@ -263,8 +278,11 @@ def oldPlayer():
     if not d.check(hashlib.sha256(data).hexdigest() == OLD_SHA256, 'its setup is the one that was released'): return
     old = os.path.join(d.OUT, 'old-setup.exe')
     with open(old, 'wb') as f: f.write(data)
-    # Both setups in one language, which each names its shortcuts in.
-    run(old, '/LANG=german', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
+    # A setup names its shortcuts in its language, and the update comes in one
+    # of the two. The second time with everything it offers.
+    for language, tasks in (('english', ''),
+                            ('german', 'InstallVC2013Runtime,InstallOpenAL11,EnableUpdateChecker,CreateDesktopIcon,ShowReadme')):
+        run(old, '/LANG=' + language, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=' + tasks)
     os.remove(old)
     d.home()
     before = installations()
@@ -295,9 +313,12 @@ def oldPlayer():
     d.check(shortcutNames() == SHORTCUTS['german'], 'nor a shortcut of it', shortcutNames())
     print('    the user directory has:', files(d.HOME))
     d.check(d.inHome('.initialized') == d.VERSION, 'the user directory is updated')
+    d.check(set(modes().values()) == {'-fullscreen', '-windowed'}, 'one entry for each mode', modes())
+    d.check(os.path.isfile(DESKTOP_ICON) and arguments(DESKTOP_ICON) == '-fullscreen', 'the desktop icon starts it in fullscreen')
     left = [f for f in files(d.HOME) if 'update_checker_' in f or f.endswith('blocks.zip')]
     d.check(not left, 'the switches and the copies of shipped files are gone from there too', left)
     uninstall()
+    d.check(not os.path.exists(DESKTOP_ICON), 'the desktop icon is gone')
 
 
 if __name__ == '__main__':

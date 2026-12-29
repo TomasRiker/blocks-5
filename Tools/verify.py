@@ -99,7 +99,7 @@ def prose_files():
 def batch_files():
     """Every .bat in the tree that is ours - tracked, or new and not ignored.
 
-    Asked of git rather than walked, because stage.bat copies one of them into
+    Asked of git rather than walked, because stage.bat copies two of them into
     Blocks5/stage, which is ignored like Release and Debug, and a walk would
     judge whatever stale copy lies there. Without git, the two directories
     they live in."""
@@ -339,8 +339,8 @@ def check_encoding():
 
     # Every batch file is CRLF: cmd can miss a label, or land in the wrong
     # place, when it jumps in a file with bare LF endings - a GOTO that works
-    # until an edit moves the label - and one of them ships (stage.bat copies
-    # windowed.bat), a shipped text file as well. Only a bare LF counts: a
+    # until an edit moves the label - and two of them ship (stage.bat copies
+    # the ones for the two modes), a shipped text file as well. Only a bare LF counts: a
     # last line without a terminator is what Notepad saves and harms nothing.
     for rel in batch_files():
         data = open(os.path.join(ROOT, rel), 'rb').read()

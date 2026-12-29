@@ -76,7 +76,10 @@ Blocks 5 versteht sieben Optionen. Groß- und Kleinschreibung spielt keine Rolle
                    ohne Tonausgabe von selbst macht. Im Browser: ?nosound=1.
 
 Beim Spielen kannst du jederzeit mit Alt+Enter zwischen Vollbild und Fenster
-wechseln.
+wechseln. Das Spiel startet so, wie du es zuletzt gespielt hast, wenn keine der
+Optionen oben etwas anderes sagt. Unter Windows hat das Startmenü für beides
+einen Eintrag, und im Ordner des Spiels liegen dafür
+"Blocks 5 (fullscreen mode).bat" und "Blocks 5 (windowed mode).bat".
 
 
 Lizenzen
