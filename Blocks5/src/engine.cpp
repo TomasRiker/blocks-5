@@ -371,6 +371,9 @@ bool Engine::init(const std::string& windowCaption,
 					  "Das Spiel hat keinen Zugriff auf den Bildschirm bekommen.", SDL_GetError());
 	}
 	InputTime::afterSDLInit();
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+	LinuxWindow::endWithDisplay();
+#endif
 
 	SDL_WM_SetCaption(windowCaption.c_str(), windowCaption.c_str());
 	SDL_EnableKeyRepeat(140, 60);

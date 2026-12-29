@@ -84,8 +84,8 @@ are reached through `%~dp0..\Tools\` rather than relatively, because the scripts
 folder they pack — and, for the XML half of `data.zip`, into `%TEMP%`.
 
 Installer: `setup\Blocks 5.iss` (Inno Setup). The version number lives in **five** places that must
-stay in sync — `p_localVersion` in `src/main.cpp`, `AppVersion`/`OutputBaseFilename` in the `.iss`, the
-banner of `readme-en.txt` and `readme-de.txt`, the top of `changelog-en.txt` and `changelog-de.txt`, and `FILEVERSION`/`PRODUCTVERSION` plus the two string values in
+stay in sync — `p_localVersion` in `src/main.cpp`, `AppVersion`/`VersionInfoVersion`/`OutputBaseFilename` in the `.iss`
+(the second is what Explorer shows for the setup), the banner of `readme-en.txt` and `readme-de.txt`, the top of `changelog-en.txt` and `changelog-de.txt`, and `FILEVERSION`/`PRODUCTVERSION` plus the two string values in
 `src/resources.rc`, which is what Explorer shows and a crash log reports. The `.rc` had been missed
 before and sat at 1.1.1 through the whole of 1.1.2.
 

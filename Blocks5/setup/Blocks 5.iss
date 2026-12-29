@@ -4,6 +4,7 @@
 [Setup]
 AppName=Blocks 5
 AppVersion=1.2.0
+VersionInfoVersion=1.2.0
 AppPublisher=Scherfgen-Software
 AppPublisherURL=https://www.david-scherfgen.de/
 AppSupportURL=https://www.david-scherfgen.de/meine-spiele/blocks-5/

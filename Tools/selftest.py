@@ -210,6 +210,11 @@ def c_version(p):
     p.replace('FILEVERSION 1,2,0,0', 'FILEVERSION 1,1,9,0')
 
 
+@case('version', 'Blocks5/setup/Blocks 5.iss')
+def c_version_setup(p):
+    p.replace('VersionInfoVersion=1.2.0\n', '')
+
+
 # A new version nobody has written up in one of the languages.
 @case('version', 'Blocks5/changelog-de.txt')
 def c_version_changelog(p):

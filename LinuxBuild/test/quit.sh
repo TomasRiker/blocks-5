@@ -4,7 +4,8 @@
 # saved, it asks first, as Leave Editor does; No, and Escape in the level's
 # menu, leave everything as it stood, and Yes quits. With nothing to lose it
 # quits at once. With the CRT filter on the tube goes dark first, and takes no
-# command while it does.
+# command while it does. And where the X server goes away, the game ends without
+# a crash.
 #
 #   LinuxBuild/build.sh hooks && LinuxBuild/test/quit.sh
 #
@@ -137,5 +138,18 @@ b5_quits "Escape with the CRT filter on"
 grep -q 'fullscreen="0"' "$B5_PRIVATE_HOME/config.xml" \
 	&& b5_ok "Alt+Return did nothing meanwhile" \
 	|| b5_note "Alt+Return switched to fullscreen while the tube went dark"
+
+# --- 6. The X server goes away under the game: it ends without a crash -------
+# LinuxWindow::endWithDisplay. An abort would be 134, a segmentation fault 139.
+b5_stop
+b5_start
+b5_waitForState GS_Menu
+kill "$B5_XVFB_PID"
+for i in $(seq 1 25); do b5_alive || break; sleep 1; done
+b5_alive && b5_note "the game goes on without an X server" || {
+	wait "$B5_GAME_PID"; b5_code=$?
+	[ "$b5_code" = 1 ] && ! grep -q FATAL "$B5_PRIVATE_HOME/log.txt" && b5_ok "without its X server the game ends, and does not crash" \
+		|| b5_note "without its X server the game ended with $b5_code, and log.txt says '$(grep FATAL "$B5_PRIVATE_HOME/log.txt")'"
+}
 
 b5_finish
