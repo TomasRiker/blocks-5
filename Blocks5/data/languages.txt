@@ -1620,7 +1620,7 @@ $C_THANKS_FOR_PLAYING
 
 $C_PROGRAMMING
 // Caption of programmer list
-§en:Programmer
+§en:Programming
 §de:Programmierung
 
 $C_GRAPHICS
