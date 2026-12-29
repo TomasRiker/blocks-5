@@ -1614,13 +1614,13 @@ $CE_INFO_CAMPAIGN_SAVED
 // *******
 
 $C_THANKS_FOR_PLAYING
-// First text displayed in the credits
-§en:Thank you for playing Blocks 5!
-§de:Danke, dass du Blocks 5 gespielt hast!
+// First text displayed in the credits, on two lines
+§en:Thank you for playing¶Blocks 5!
+§de:Danke, dass du¶Blocks 5 gespielt hast!
 
 $C_PROGRAMMING
 // Caption of programmer list
-§en:Programmer
+§en:Programming
 §de:Programmierung
 
 $C_GRAPHICS
@@ -1645,13 +1645,13 @@ $C_TESTERS
 
 $C_TESTERS_SPPRO
 // Caption of testers from the spieleprogrammierer.de community
-§en:spieleprogrammierer.de Community
-§de:spieleprogrammierer.de-Community
+§en:spieleprogrammierer.de¶Community
+§de:spieleprogrammierer.de-¶Community
 
 $C_STAY_TUNED
-// Final message in credits
-§en:Stay tuned for the next adventure!
-§de:Bis zum nächsten Abenteuer!
+// Final message in credits, on two lines
+§en:Stay tuned for the¶next adventure!
+§de:Bis zum nächsten¶Abenteuer!
 
 // ****
 // HELP
