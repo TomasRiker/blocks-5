@@ -30,6 +30,19 @@ Versionen stehen in changelog-de.txt und auch im Spiel: In der Hilfe gibt es
 dafür den Knopf "Was ist neu?".
 
 
+Wo sind meine Dateien?
+======================
+Deine Spielstände, Einstellungen, Screenshots und Videos sowie die Levels,
+Kampagnen und Skins, die du baust oder hinzufügst, liegen nicht im Ordner des
+Spiels, sondern in einem eigenen, den das Spiel beim ersten Start anlegt:
+
+    Windows ........ der Ordner "Blocks 5" in deinen Dokumenten
+    Linux .......... ~/.local/share/blocks5 oder blocks5 in $XDG_DATA_HOME
+
+Unter Windows öffnet ihn "Benutzerverzeichnis anzeigen" im Startmenü und auch
+showuserdir.exe im Ordner des Spiels.
+
+
 Systemvoraussetzungen
 =====================
     Windows ........ Windows 7 SP1 oder neuer

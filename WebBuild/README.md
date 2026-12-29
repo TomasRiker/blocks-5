@@ -59,7 +59,7 @@ uncompressed, four bytes of overhead. 14.17 MiB, of which
 | `levels/campaigns/blocks.zip` | 8.93 MiB — the 42 levels and all eleven music tracks |
 | `data.zip` | 3.51 MiB — every sprite, dialog, font and sound effect |
 | `levels/skins/*.zip` | 1.72 MiB — the five skins |
-| the rest | 33 KiB — the two changelogs, two example levels and five readmes |
+| the rest | 33 KiB — the two changelogs and two example levels |
 
 Nothing here compresses further over the wire: it is Ogg Vorbis, PNG and
 deflated zip all the way down. The music is 32 minutes of stereo at an average
@@ -69,8 +69,8 @@ It used to be 20.9 MiB. `build.sh` copied `levels/*.xml` and `levels/*.ogg`,
 which reaches into the *author's* working tree - the 42 source levels and the
 ten music files that `blocks.zip` is built from. All 52 shipped a second time,
 byte for byte identical to a member of the archive, for 8.3 MiB of the download.
-`stage.bat` never did that: the Windows tree ships `levels\example01.xml`,
-`example02.xml` and `readme.txt`, and nothing else. Neither does the game need
+`stage.bat` never did that: the Windows tree ships `levels\example01.xml` and
+`example02.xml`, and nothing else. Neither does the game need
 it, which is what made the duplication invisible - campaign music is played
 from inside the archive (`gs_game.cpp`, `p_currentCampaign->getFilename() + pw +
 "/" + musicFilename`) and the two example levels name no music at all.

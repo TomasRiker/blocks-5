@@ -33,7 +33,7 @@ public:
 	// Where a content file really is: the game folder first, so that a stale
 	// copy in the user directory cannot shadow the shipped one, then the user
 	// directory - which is also the answer where neither has it. A player's
-	// file (getPlayerFiles) is looked for the other way round.
+	// file (belongsToPlayer) is looked for the other way round.
 	std::string resolveContentPath(const std::string& relative) const;
 
 	// Does this file belong to the game - shipped and not a player's file?
@@ -41,15 +41,8 @@ public:
 	// save under this name".
 	bool isShippedContent(const std::string& relative);
 
-	// Files that ship with the game but belong to the player; the game
-	// folder's copy is only a template. The list ends with a null pointer, and
-	// copyOnFirstStart says whether main.cpp copies the file over once.
-	struct PlayerFile
-	{
-		const char* p_path;
-		bool copyOnFirstStart;
-	};
-	static const PlayerFile* getPlayerFiles();
+	// Does this file ship with the game but belong to the player? The game
+	// folder's copy is only a template then.
 	bool belongsToPlayer(const std::string& relative) const;
 
 	// Is this one of the archives every installation has, by its path in the

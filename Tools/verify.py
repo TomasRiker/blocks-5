@@ -286,8 +286,9 @@ def check_encoding():
     """Pure ASCII and LF in the sources, scripts and pages - LinuxBuild's and
     Tools' too - CRLF in the shipped files and the .bat.
 
-    data/languages.txt and the German readme and changelog are UTF-8 with a
-    byte order mark, which every Notepad takes the hint of, and the legal pages
+    data/languages.txt, the German readme and changelog and the texts for the
+    user directory that have umlauts are UTF-8 with a byte order mark, which
+    every Notepad takes the hint of, and the legal pages
     UTF-8 without one. One single umlaut in a comment makes the encoding of the
     tree a question again."""
     bad = []
@@ -314,7 +315,11 @@ def check_encoding():
                           ('Blocks5/readme-de.txt', 'UTF-8'),
                           ('Blocks5/changelog-en.txt', 'ASCII'),
                           ('Blocks5/changelog-de.txt', 'UTF-8'),
-                          ('Blocks5/levels/readme.txt', 'ASCII'),
+                          ('Blocks5/data/readme_levels.txt', 'ASCII'),
+                          ('Blocks5/data/readme_campaigns.txt', 'ASCII'),
+                          ('Blocks5/data/readme_skins.txt', 'UTF-8'),
+                          ('Blocks5/data/readme_screenshots.txt', 'UTF-8'),
+                          ('Blocks5/data/readme_videos.txt', 'UTF-8'),
                           ('Blocks5/data/languages.txt', 'UTF-8')):
         p = os.path.join(ROOT, rel)
         if not os.path.exists(p):

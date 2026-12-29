@@ -250,7 +250,7 @@ std::vector<std::string> list(Kind kind)
 
 	// Both roots, since both are playable. Nothing can be saved or imported
 	// under a shipped name, so a name stands in both only for an example
-	// level the player has saved a copy of (FileSystem::getPlayerFiles); the
+	// level the player has saved a copy of (FileSystem::belongsToPlayer); the
 	// find below lists it once.
 	FileSystem& fs = FileSystem::inst();
 
@@ -295,7 +295,7 @@ bool isBuiltIn(Kind kind, const std::string& name)
 	const std::string sub(subdirectoryFor(kind));
 	if(sub.empty()) return false;
 	// Not a list but the disk: shipped is whatever lies in the game folder,
-	// less the player's own files (FileSystem::getPlayerFiles). Case is the
+	// less the player's own files (FileSystem::belongsToPlayer). Case is the
 	// file system's business, and rightly so: on Windows "Blocks.zip" is
 	// "blocks.zip".
 	return FileSystem::inst().isShippedContent(sub + name);

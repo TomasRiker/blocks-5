@@ -2,31 +2,39 @@
 pages in English and a player of 1.1.2 in German and in the dark look, each
 starts the game from the last page, which shows only the latter what is new,
 and uninstalling leaves nothing but their saved games. The update removes what
-1.1.2 alone needed, and in a folder with files of something else the setup
-touches none of them.
+1.1.2 alone needed, and one over 1.0.4 what that did, but not the player's own
+files, which it kept in the same folder. In a folder with files of something
+else the setup touches none of them.
 
     python installer.py SETUP STAGE MESA
 
 SETUP is the setup built from Blocks5/setup, STAGE the folder it was made of
 (Blocks5/stage) and MESA a folder with an opengl32.dll that draws in software,
-which the started games get beside them. 1.1.2's setup comes from the author's
+which the started games get beside them. The old setups come from the author's
 website, whose bytes are known.
 """
 
 import hashlib
+import io
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.request
 import winreg
+import zipfile
 
 import desktop as d
 
 SETUP, STAGE, MESA = (os.path.abspath(p) for p in sys.argv[1:4])
 OLD_SETUP = 'https://www.david-scherfgen.de/downloads/blocks-5-1.1.2-setup.exe'
 OLD_SHA256 = '01b1f8f93bcff5afd52e324b2d8e9abab47270aae27751a356acb72e439c959e'
+# The versions before that are in one archive, 215 MB of them.
+OLDEST_SETUPS = 'https://www.david-scherfgen.de/downloads/blocks-5-historical-versions.zip'
+OLDEST_SETUP = 'releases/blocks-5-1.0.4-setup.exe'
+OLDEST_SHA256 = '9452648bd1c58322f50ef88d88e38a68ead3561da7375268e1eaecad3ff468d3'
 KEY = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\Blocks 5_is1'
 
 DESKTOP_ICON = os.path.expanduser(r'~\Desktop\Blocks 5.lnk')
@@ -83,6 +91,14 @@ def matchesStage(folder):
     d.check(not wrong, 'all %d files are installed' % len(files(STAGE)), wrong)
     own = {f.lower() for f in files(STAGE)}
     return [f for f in files(folder) if f.lower() not in own and not f.lower().startswith('uninst')]
+
+
+README_FOLDERS = ('levels', r'levels\campaigns', r'levels\skins', 'screenshots', 'videos')
+
+
+def readmes(folder):
+    """Its folders with a readme.txt that says what the player's are for."""
+    return tuple(f for f in README_FOLDERS if os.path.isfile(os.path.join(folder, f, 'readme.txt')))
 
 
 def uninstall(others=()):
@@ -260,6 +276,8 @@ def newPlayer():
     if not d.check([(i['for'], i['version']) for i in found] == [('user', d.VERSION)], 'it is installed for this user', found): return
     besides = set(matchesStage(found[0]['folder'])) - WRITTEN
     d.check(not besides, 'and nothing else is', sorted(besides))
+    d.check((readmes(d.HOME), readmes(found[0]['folder'])) == (README_FOLDERS, ()),
+            "the player's folders have their readme.txt, the game's none", (readmes(d.HOME), readmes(found[0]['folder'])))
     d.check(shortcutNames() == SHORTCUTS['english'], 'the start menu has it', shortcutNames())
     d.check(not withoutIcon(), 'each shortcut with an icon', withoutIcon())
     # What SDL leaves there now and then, and a crash.
@@ -283,12 +301,74 @@ def sharedFolder():
     uninstall(others)
 
 
+class Remote(io.RawIOBase):
+    """A file on a web server, of which only what is read comes over."""
+    def __init__(self, url):
+        self.url, self.at = url, 0
+        with urllib.request.urlopen(urllib.request.Request(url, method='HEAD')) as answer:
+            self.size = int(answer.headers['Content-Length'])
+
+    def seekable(self): return True
+
+    def tell(self): return self.at
+
+    def seek(self, offset, whence=0):
+        self.at = offset + (0, self.at, self.size)[whence]
+        return self.at
+
+    def read(self, size=-1):
+        end = min(self.size, self.at + size) if size is not None and size >= 0 else self.size
+        if end <= self.at: return b''
+        request = urllib.request.Request(self.url, headers={'Range': 'bytes=%d-%d' % (self.at, end - 1)})
+        with urllib.request.urlopen(request) as answer: data = answer.read()
+        self.at += len(data)
+        return data
+
+
+def oldSetup(data, sha256):
+    """The path of an old version's setup, if it is the one that was released."""
+    if not d.check(hashlib.sha256(data).hexdigest() == sha256, 'its setup is the one that was released'): return None
+    path = os.path.join(d.OUT, 'old-setup.exe')
+    with open(path, 'wb') as f: f.write(data)
+    return path
+
+
+def oldestPlayer():
+    """Its exe says no version, and it has no user directory: what the player
+    has made lies in the game's own folder."""
+    d.section('A player of 1.0.4')
+    with zipfile.ZipFile(Remote(OLDEST_SETUPS)) as setups: data = setups.read(OLDEST_SETUP)
+    old = oldSetup(data, OLDEST_SHA256)
+    if not old: return
+    run(old, '/LANG=german', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=')
+    os.remove(old)
+    before = installations()
+    print('    ', before, shortcutNames())
+    folder = before[0]['folder']
+    print('     its folder has:', files(folder))
+    own = ['progress.zip', r'screenshots\picture.png']
+    for name in own:
+        with open(os.path.join(folder, name), 'w') as f: f.write('something')
+
+    run(SETUP, '/LANG=english', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=')
+    now = installations()
+    d.check([(i['for'], i['folder'], i['version']) for i in now] == [(before[0]['for'], folder, d.VERSION)],
+            'the update goes where 1.0.4 was, and only there', now)
+    left = matchesStage(folder)
+    d.check(left == own, "only the player's own files are left of it", left)
+    d.check(not os.path.exists(os.path.join(folder, 'videos')), 'and no empty folder')
+    d.check(shortcutNames() == SHORTCUTS['english'], 'nor a shortcut of it', shortcutNames())
+    uninstall(own)
+    # 1.1.2 goes into the same folder next, and with a progress.zip there it
+    # would ask a question at its first start.
+    shutil.rmtree(folder)
+
+
 def oldPlayer():
     d.section('A player of 1.1.2')
     with urllib.request.urlopen(OLD_SETUP) as answer: data = answer.read()
-    if not d.check(hashlib.sha256(data).hexdigest() == OLD_SHA256, 'its setup is the one that was released'): return
-    old = os.path.join(d.OUT, 'old-setup.exe')
-    with open(old, 'wb') as f: f.write(data)
+    old = oldSetup(data, OLD_SHA256)
+    if not old: return
     # A setup names its shortcuts in its language, and the update comes in one
     # of the two. The second time with everything it offers.
     for language, tasks in (('english', ''),
@@ -321,6 +401,8 @@ def oldPlayer():
             'it is installed where 1.1.2 was, and only there', now)
     left = set(matchesStage(folder)) - WRITTEN
     d.check(not left, 'no other file of 1.1.2 is left', sorted(left))
+    empty = [f for f in ('screenshots', 'videos') if os.path.exists(os.path.join(folder, f))]
+    d.check(not empty, 'nor an empty folder', empty)
     d.check(shortcutNames() == SHORTCUTS['german'], 'nor a shortcut of it', shortcutNames())
     d.check(not withoutIcon(), 'and each has an icon', withoutIcon())
     print('    the user directory has:', files(d.HOME))
@@ -337,5 +419,6 @@ if __name__ == '__main__':
     d.prepare()
     newPlayer()
     sharedFolder()
+    oldestPlayer()
     oldPlayer()
     d.finish()

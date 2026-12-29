@@ -72,19 +72,23 @@ version first installed them, is how a skin marker went missing on a machine tha
 sources. Game-first has one cost, and it is why both editors refuse to save under a shipped
 name: such a file could never be loaded again.
 
-**Seven files belong to the player even though they ship with the game**, and for them the order is reversed:
-`FileSystem::getPlayerFiles` lists the two example levels and the five `readme.txt`, `belongsToPlayer` makes
-`isShippedContent` say no for them, and `resolveContentPath` looks in the user directory first, falling back
-to the game folder's copy as a template. The two halves belong together — allowing the save while still
-answering from the game folder would write a file that could never be read back. The list is hard-written
-rather than a directory listing because a working tree also holds the forty-two campaign sources.
+**The two example levels belong to the player even though they ship with the game**, and for them the order is
+reversed: `FileSystem::belongsToPlayer` knows them by name, `isShippedContent` says no for them, and
+`resolveContentPath` looks in the user directory first, falling back to the game folder's copy as a template.
+The two halves belong together — allowing the save while still answering from the game folder would write a
+file that could never be read back. The list is hard-written rather than a directory listing because a working
+tree also holds the forty-two campaign sources.
 
-Only the five `readme.txt` are *copied* on a first start, and only because nothing in the game reads them:
-without the copy they would sit in no folder at all. The examples are not copied — they are listed and
+They are not copied on a first start — they are listed and
 loadable straight out of the game folder, and the player's own version appears the moment they save one, so an
 untouched installation keeps getting the newest examples and Delete stays greyed until there is something of
 theirs to delete. That is why the Manager asks `Transfer::isRemovable` ("is there a copy in the user
 directory") rather than `isBuiltIn`.
+
+**Each folder in the user directory gets a `readme.txt` when it is created**, by `main.cpp` out of `data.zip`,
+where the texts are `data/readme_*.txt`. They speak of "this directory", so nothing puts them beside the game,
+where a player would look for screenshots in vain. They are written after `data.zip` is mounted and
+`.initialized` is there, so that a damaged archive does not leave a half-made user directory behind.
 
 **On the first start of 1.2.0 the old copies are set aside.** `retireShadowingCopies` in `main.cpp` renames
 every file in the user directory whose name the game folder also has to `<name>.bak` — renamed and not

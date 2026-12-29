@@ -30,6 +30,19 @@ versions are listed in changelog-en.txt, and in the game: the help has a
 "What's New" button.
 
 
+Where Are My Files?
+===================
+Your saved games, settings, screenshots and videos, and the levels, campaigns
+and skins you make or add, are not in the game's folder but in one of your own,
+which the game creates when it first starts:
+
+    Windows ...... the folder "Blocks 5" in your Documents
+    Linux ........ ~/.local/share/blocks5, or blocks5 in $XDG_DATA_HOME
+
+Under Windows, "Show user directory" in the start menu opens it, and so does
+showuserdir.exe in the game's folder.
+
+
 System Requirements
 ===================
     Windows ...... Windows 7 SP1 or later

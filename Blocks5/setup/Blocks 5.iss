@@ -76,9 +76,19 @@ Type: files; Name: "{group}\Blocks 5 deinstallieren.lnk"
 ; their place afterwards, in the language it runs in now.
 Type: files; Name: "{group}\Show readme file.lnk"
 Type: files; Name: "{group}\Readme-Datei anzeigen (englisch).lnk"
-; What only 1.1.1 and 1.1.2 had. Some of the names are common ones and the
+; What only versions before 1.2.0 had. Some of the names are common ones and the
 ; folder is the player's choice, so they go only where it holds an older game.
 Type: files; Name: "{app}\readme.txt"; Check: HoldsOldVersion
+; Such texts lie in the user directory's folders alone now. Two of the game's
+; folders are empty without them and go as well, unless they hold what a version
+; before 1.1.0 saved there, which had no user directory.
+Type: files; Name: "{app}\levels\readme.txt"; Check: HoldsOldVersion
+Type: files; Name: "{app}\levels\campaigns\readme.txt"; Check: HoldsOldVersion
+Type: files; Name: "{app}\levels\skins\readme.txt"; Check: HoldsOldVersion
+Type: files; Name: "{app}\screenshots\readme.txt"; Check: HoldsOldVersion
+Type: files; Name: "{app}\videos\readme.txt"; Check: HoldsOldVersion
+Type: dirifempty; Name: "{app}\screenshots"; Check: HoldsOldVersion
+Type: dirifempty; Name: "{app}\videos"; Check: HoldsOldVersion
 Type: files; Name: "{app}\_config_de.xml"; Check: HoldsOldVersion
 Type: files; Name: "{app}\_config_en.xml"; Check: HoldsOldVersion
 Type: files; Name: "{app}\config.xml"; Check: HoldsOldVersion
@@ -106,6 +116,9 @@ Type: files; Name: "{app}\avutil-50.dll"; Check: HoldsOldVersion
 Type: files; Name: "{app}\avutil-51.dll"; Check: HoldsOldVersion
 Type: files; Name: "{app}\swscale-0.dll"; Check: HoldsOldVersion
 Type: files; Name: "{app}\swscale-2.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\zip.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\libpng12.dll"; Check: HoldsOldVersion
+Type: files; Name: "{app}\updates.no"; Check: HoldsOldVersion
 
 [Files]
 Source: "..\stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -137,13 +150,15 @@ Type: files; Name: "{app}\stderr.txt"
 
 [Code]
 // Whether the game in the folder is older than 1.2.0. [InstallDelete] asks
-// before Setup replaces it. The exe of 1.1.2 says 1.1.1.
+// before Setup replaces it. The exe of 1.1.2 says 1.1.1, and those up to 1.0.4
+// say nothing.
 function HoldsOldVersion: Boolean;
 var
   Version: Int64;
 begin
-  Result := GetPackedVersion(ExpandConstant('{app}\blocks5.exe'), Version) and
-            (ComparePackedVersion(Version, PackVersionComponents(1, 2, 0, 0)) < 0);
+  Result := FileExists(ExpandConstant('{app}\blocks5.exe')) and
+            (not GetPackedVersion(ExpandConstant('{app}\blocks5.exe'), Version) or
+             (ComparePackedVersion(Version, PackVersionComponents(1, 2, 0, 0)) < 0));
 end;
 
 procedure LegalPageOnLinkClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);

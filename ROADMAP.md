@@ -589,9 +589,8 @@ one-shot may have finished on its own.
 Two roots, and the game folder is asked first: `FileSystem::resolveContentPath`
 is the one place that knows, `isShippedContent` ("it exists in the game folder")
 replaced the hand-written list in `Transfer::isBuiltIn`, and the one-time copy in
-`main.cpp` is gone. Seven files belong to the player and reverse the order - the
-two example levels and the five `readme.txt`, `FileSystem::getPlayerFiles`. Both
-editors refuse to save under a shipped name, since the game folder would answer
+`main.cpp` is gone. The two example levels belong to the player and reverse
+the order, `FileSystem::belongsToPlayer`. Both editors refuse to save under a shipped name, since the game folder would answer
 first for ever after; `retireShadowingCopies` renames old copies to `.bak` rather
 than deleting them. The trap that was not in this item: `ProgressDB` keyed on the
 campaign's full path and would have silently reset everyone's 42 levels; it keys

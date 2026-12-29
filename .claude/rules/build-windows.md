@@ -97,12 +97,14 @@ over - that switch was on unless turned off. It is `.update_checker`, `1` or `0`
 (`[InstallDelete]`) and in the user directory, where the main menu deletes it and says once, in a toast, that
 the check is now off to a player who had it on. The two `.bat` files that wrote it go too (`main.cpp`).
 
-**An update removes what only 1.1.1 and 1.1.2 needed** (`[InstallDelete]`), since Inno Setup leaves a file that
+**An update removes what only older versions needed** (`[InstallDelete]`), since Inno Setup leaves a file that
 the new version no longer has. Some of those names are common ones, `config.xml` and `zlib1.dll` among them, and
 the folder is the player's choice, so they go only where the `blocks5.exe` that Setup is about to replace is
-older than 1.2.0 (`HoldsOldVersion`), and so does the `readme.txt` that the readmes and changelogs in both
-languages took the place of, with the shortcuts to it. A file dropped from `stage.bat` after a release belongs in that list, with a
-check for the release that dropped it. The start
+older than 1.2.0 (`HoldsOldVersion`; up to 1.0.4 it says no version), and so does the `readme.txt` that the
+readmes and changelogs in both languages took the place of, with the shortcuts to it. The `readme.txt` of the
+folders that the user directory has as well go too, and `screenshots` and `videos` with theirs, but only while
+empty (`dirifempty`): before 1.1.0 the game had no user directory, so they can hold a player's own. A file dropped
+from `stage.bat` after a release belongs in that list, with a check for the release that dropped it. The start
 menu's old entries are listed in both languages, since the update may run in the other one, so a renamed entry
 belongs there too. `[UninstallDelete]` takes away the `stdout.txt` SDL writes beside the game
 and leaves where it is not empty, and the `stderr.txt` a crash leaves.
