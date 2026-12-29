@@ -618,7 +618,12 @@ void Font::buildText(const std::string& text,
 			// foot, while the cursor advances by the upright width.
 			const float w = options.charScaling * info.size.x;
 			const float h = options.charScaling * info.size.y;
-			const float x = static_cast<float>(cursor.x), y = static_cast<float>(cursor.y);
+
+			// A scaled glyph grows around the middle of its cell, and up and
+			// down around the middle of the capitals, which the line shares.
+			const float middle = static_cast<float>(keyBoxRows.x) + 0.5f * static_cast<float>(keyBoxRows.y);
+			const float x = static_cast<float>(cursor.x) + 0.5f * (static_cast<float>(info.size.x) - w);
+			const float y = static_cast<float>(cursor.y) + middle * (1.0f - options.charScaling);
 			const float lean = static_cast<float>(leanFor(options.italic));
 			const Vec2i& t = info.position;
 			const Vec2i& ts = info.size;

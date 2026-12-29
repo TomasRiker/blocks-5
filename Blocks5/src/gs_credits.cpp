@@ -26,20 +26,21 @@ namespace
 		const char* p_text;
 		float start;
 		float duration;
+		float titleLineSpacing;
 		float lineSpacing;
 		bool ending;
 	};
 
 	const CreditsBlock p_blocks[] =
 	{
-		{0, 34, "$C_THANKS_FOR_PLAYING", "", 2.0f, 5.0f, 1.0f, true},
-		{100, 100, "$C_PROGRAMMING", "David Scherfgen\nClaude", 6.0f, 5.0f, 1.0f, false},
-		{-100, -100, "$C_GRAPHICS", "David Scherfgen\nPatrick Jerusalem\nin2ear Productions\nClaude", 10.0f, 7.0f, 1.0f, false},
-		{-100, 100, "$C_SOUND_EFFECTS", "David Scherfgen\nin2ear Productions\nTobias Roesener\nClaude", 16.0f, 7.0f, 1.0f, false},
-		{100, -100, "$C_MUSIC", "in2ear Productions\nPatrick Jerusalem\nDavid Scherfgen", 22.0f, 7.0f, 1.0f, false},
-		{-150, -100, "$C_TESTERS", "Tobias Roesener\nPatrick Jerusalem\nRolf Scherfgen\nGertrud Scherfgen\nFelix Scherfgen\nEckehard Kirmas\nIngmar Baum\nMartin Linnartz\nJan Hapke\nWilhelm Mail\xE4nder\nDennis Kleine-Arndt\nGuido Kie\xDFling\nChristian Ewald\nAlbert Kalchmair\nBernhard Kalchmair\nClaude", 28.0f, 10.0f, 0.75f, false},
-		{40, -157, "$C_TESTERS_SPPRO", "Abrexxes\nAnf\xE4nger\nbabelfish\nbig_muff\nBlack-Panther\nChase\nCodingCat\nDas Gurke\nDragonFlame\nFOGX\nFred\ngrek40\nHelmut\nkaid\nLemming\nmatthias\nPaul_C.\nRiddick\nSteveKr\nThomasS", 31.0f, 10.0f, 0.7f, false},
-		{0, 34, "$C_STAY_TUNED", "", 45.0f, 8.0f, 1.0f, true}
+		{0, 34, "$C_THANKS_FOR_PLAYING", "", 2.0f, 5.0f, 1.0f, 1.0f, true},
+		{100, 100, "$C_PROGRAMMING", "David Scherfgen\nClaude", 6.0f, 5.0f, 1.0f, 1.0f, false},
+		{-100, -100, "$C_GRAPHICS", "David Scherfgen\nPatrick Jerusalem\nin2ear Productions\nClaude", 10.0f, 7.0f, 1.0f, 1.0f, false},
+		{-100, 100, "$C_SOUND_EFFECTS", "David Scherfgen\nin2ear Productions\nTobias Roesener\nClaude", 16.0f, 7.0f, 1.0f, 1.0f, false},
+		{100, -100, "$C_MUSIC", "in2ear Productions\nPatrick Jerusalem\nDavid Scherfgen", 22.0f, 7.0f, 1.0f, 1.0f, false},
+		{-150, -100, "$C_TESTERS", "Tobias Roesener\nPatrick Jerusalem\nRolf Scherfgen\nGertrud Scherfgen\nFelix Scherfgen\nEckehard Kirmas\nIngmar Baum\nMartin Linnartz\nJan Hapke\nWilhelm Mail\xE4nder\nDennis Kleine-Arndt\nGuido Kie\xDFling\nChristian Ewald\nAlbert Kalchmair\nBernhard Kalchmair\nClaude", 28.0f, 10.0f, 1.0f, 0.75f, false},
+		{40, -157, "$C_TESTERS_SPPRO", "Abrexxes\nAnf\xE4nger\nbabelfish\nbig_muff\nBlack-Panther\nChase\nCodingCat\nDas Gurke\nDragonFlame\nFOGX\nFred\ngrek40\nHelmut\nkaid\nLemming\nmatthias\nPaul_C.\nRiddick\nSteveKr\nThomasS", 31.0f, 10.0f, 0.85f, 0.7f, false},
+		{0, 34, "$C_STAY_TUNED", "", 45.0f, 8.0f, 1.0f, 1.0f, true}
 	};
 	const int NUM_BLOCKS = sizeof(p_blocks) / sizeof(p_blocks[0]);
 
@@ -60,11 +61,10 @@ namespace
 	const float TITLE_SCALE = 3.0f;
 
 	// Draws a title whose last line ends at bottom, each line centred on x.
-	// offset and scaling are what the ending's zoom does to a block.
 	void renderTitle(const std::string& title,
 					 float x,
 					 float bottom,
-					 const Vec2f& offset,
+					 float lineSpacing,
 					 float scaling,
 					 float alpha,
 					 bool cache)
@@ -80,7 +80,7 @@ namespace
 		}
 
 		const float lineHeight = TITLE_SCALE * static_cast<float>(p_font->getLineHeight());
-		float y = bottom - lineHeight * static_cast<float>(lines.size());
+		float y = bottom - lineHeight * (1.0f + lineSpacing * static_cast<float>(lines.size() - 1));
 		for(size_t i = 0; i < lines.size(); i++)
 		{
 			// Measured before the options change: charScaling is part of the
@@ -97,14 +97,11 @@ namespace
 			renderer.push();
 			renderer.translate(floorf(x - 0.5f * TITLE_SCALE * static_cast<float>(size.x)), y);
 			renderer.scale(TITLE_SCALE, TITLE_SCALE);
-			// The offset is meant for the names' letters, and one of these is
-			// about 0.6 times as large before it is enlarged.
-			renderer.translate(0.6f * offset.x, 0.6f * offset.y);
 			p_font->renderText(lines[i], Vec2i(0, 0), Vec4f(0.75f, 0.75f, 1.0f, alpha), cache);
 			renderer.pop();
 
 			p_font->popOptions();
-			y += lineHeight;
+			y += lineSpacing * lineHeight;
 		}
 	}
 }
@@ -158,20 +155,14 @@ void GS_Credits::onRender()
 				// A block's life runs 0 to 2: in over the first half, out over
 				// the second, the remainder squared so it leaves quickly and
 				// then slowly. The ending also scales the letters, 0.75 to 1
-				// on the way in and on to 3 on the way out, drifting up and
-				// left so the growth reads as coming at the viewer. The plain
-				// version does neither: on black, the zoom would be the only
-				// thing moving.
+				// on the way in and on to 3 on the way out, each around its own
+				// middle. The plain version does not: on black, the zoom would
+				// be the only thing moving.
 				float alpha = 2.0f * (t - blockStart) / p_blocks[i].duration;
 				float scaling = full ? 0.75f + 0.25f * alpha : 1.0f;
-				Vec2f offset(0.0f, 0.0f);
 				if(alpha > 1.0f)
 				{
-					if(full)
-					{
-						scaling = 1.0f + 2.0f * (alpha - 1.0f);
-						offset -= Vec2f(6.0f, 8.0f) * (scaling - 1.0f);
-					}
+					if(full) scaling = 1.0f + 2.0f * (alpha - 1.0f);
 					alpha = 2.0f - alpha;
 					alpha *= alpha;
 				}
@@ -188,10 +179,10 @@ void GS_Credits::onRender()
 				// Cached only in the plain version: the ending animates
 				// charScaling, which is part of the cache key, so no frame
 				// would ever hit.
-				renderTitle(title, x, y - 4.0f, offset, scaling, alpha, !full);
+				renderTitle(title, x, y - 4.0f, p_blocks[i].titleLineSpacing, scaling, alpha, !full);
 
 				renderer.push();
-				renderer.translate(x + offset.x + static_cast<float>(textSize.x / -2), y + offset.y);
+				renderer.translate(x + static_cast<float>(textSize.x / -2), y);
 				p_font->renderText(text, Vec2i(0, 0), p_blockColors[i % NUM_BLOCK_COLORS] * Vec4f(1.0f, 1.0f, 1.0f, alpha), !full);
 
 				renderer.pop();
