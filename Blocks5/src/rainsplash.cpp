@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "rainsplash.h"
 #include "texture.h"
+#include <map>
 
 // The baked texture has a row of pictures for each variant, one for each tick that a
 // splash can last. A particle's place in its texture is given in bytes, so 256 texels
@@ -44,6 +45,15 @@ Texture* RainSplash::bake(Texture* p_sprites)
 	if(mean.a > 0.0f) mean = mean / mean.a;
 
 	const int width = TICKS * CELL, height = VARIANTS * CELL;
+
+	// Every level bakes these for itself, mostly from the same droplet, so the
+	// pixels are kept as in Lava::bake().
+	static std::map<std::vector<float>, std::vector<uchar> > baked;
+	std::vector<float> key(coverage, coverage + SPRITE_SIZE * SPRITE_SIZE);
+	for(int c = 0; c < 3; c++) key.push_back(mean[c]);
+	std::vector<uchar>& pixels = baked[key];
+	if(!pixels.empty()) return Texture::createFromPixels(Vec2i(width, height), &pixels[0], "rain splashes", Texture::WM_CLAMP, true);
+
 	std::vector<float> alpha(width * height, 0.0f);
 	uint state = 1;	// a fixed seed: the same pictures in every run
 	auto next = [&state]() { state = state * 1664525u + 1013904223u; return static_cast<float>(state >> 16) / 65536.0f; };
@@ -80,7 +90,7 @@ Texture* RainSplash::bake(Texture* p_sprites)
 		}
 	}
 
-	std::vector<uchar> pixels(width * height * 4);
+	pixels.resize(width * height * 4);
 	for(int i = 0; i < width * height; i++)
 	{
 		for(int c = 0; c < 3; c++) pixels[4 * i + c] = static_cast<uchar>(mean[c] * 255.0f + 0.5f);

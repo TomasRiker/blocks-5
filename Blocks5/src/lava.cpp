@@ -3,6 +3,7 @@
 #include "engine.h"
 #include "particlesystem.h"
 #include "texture.h"
+#include <map>
 
 // The flow scrolls one texel a tick and never stops, so scrollOffset reduces
 // the offset to whole periods and it stays small in float. Twice the baked
@@ -73,6 +74,17 @@ Texture* Lava::bake(Texture* p_sprites,
 			const Vec4f p = p_sprites->getPixel(origin + Vec2i(x, y));
 			source[y][x][0] = p.r; source[y][x][1] = p.g; source[y][x][2] = p.b;
 		}
+
+	// Every level bakes its skin's lava for itself, on a restart as well, and all
+	// of it together would be most of the time that takes. A bake depends on
+	// nothing but the picture and the seed, so each is done once and its pixels
+	// are kept.
+	static std::map<std::vector<float>, std::vector<uchar> > baked;
+	std::vector<float> key(&source[0][0][0], &source[0][0][0] + n * n * 3);
+	key.push_back(static_cast<float>(seed));
+	std::vector<uchar>& pixels = baked[key];
+	if(!pixels.empty()) return Texture::createFromPixels(Vec2i(N, N), &pixels[0], "lava", Texture::WM_REPEAT);
+
 	for(int y = 0; y < n; y++)
 		for(int x = 0; x < n; x++)
 		{
@@ -105,7 +117,7 @@ Texture* Lava::bake(Texture* p_sprites,
 		}
 
 	// Each channel by rank onto the source's sorted values.
-	std::vector<uchar> pixels(N * N * 4, 255);
+	pixels.assign(N * N * 4, 255);
 	std::vector<int> order(N * N);
 	for(int c = 0; c < 3; c++)
 	{
@@ -139,9 +151,13 @@ Texture* Lava::bakeEdges()
 		{Vec2i(64, 16), L | T, TL}, {Vec2i(48, 16), R | T, TR}, {Vec2i(64, 0), L | B, BL}, {Vec2i(48, 0), R | B, BR}
 	};
 
+	// The same for every skin, so worked out once and kept.
+	static std::vector<uchar> pixels;
+	if(!pixels.empty()) return Texture::createFromPixels(Vec2i(EDGES_SIZE, EDGES_SIZE), &pixels[0], "lava edges");
+
 	Texture* const p_pieces = Manager<Texture>::inst().request("lava_edges.png");
 	p_pieces->keepInMemory();
-	std::vector<uchar> pixels(EDGES_SIZE * EDGES_SIZE * 4, 255);
+	pixels.assign(EDGES_SIZE * EDGES_SIZE * 4, 255);
 	for(int i = 0; i < EDGES_SIZE * EDGES_SIZE; i++)
 	{
 		const Vec2i where(i % EDGES_SIZE, i / EDGES_SIZE);
