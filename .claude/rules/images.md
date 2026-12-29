@@ -17,7 +17,7 @@ lines; PNG and JPEG are enabled, and every image the game ships is a PNG.
 
 **Writing one needs no library at all**, and `img_save.cpp` is the mirror image of that reasoning: decoding
 PNG is hard, encoding it is not, because zlib does the work and zlib is already compiled into all three
-builds for minizip's sake. `compress2()` returns exactly the zlib datastream an `IDAT` chunk is defined to
+builds for minizip's sake. `deflate()` returns exactly the zlib datastream an `IDAT` chunk is defined to
 hold and `crc32()` is the checksum every chunk carries, so the whole encoder is a signature, three chunks
 and a filter loop. Screenshots are PNG because of it — `SDL_SaveBMP` and its 900 KB files are gone.
 
