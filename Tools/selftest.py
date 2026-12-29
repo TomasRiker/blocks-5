@@ -570,6 +570,13 @@ def c_windows_icon(p):
     p.raw(p.original[:4] + b'\x02\x00' + p.original[6:])
 
 
+@case('windows_icon', 'ShowUserDir/showuserdir.ico')
+def c_showuserdir_icon(p):
+    # One byte in the picture of the first image.
+    at = 6 + 16 * p.original[4] + 600
+    p.raw(p.original[:at] + bytes([p.original[at] ^ 0xFF]) + p.original[at + 1:])
+
+
 @case('font_metrics', 'Blocks5/levels/skins/blocks_01/hintfont.xml')
 def c_font_metrics(p):
     # Take the correction off the note's font. Nothing else in the tree says

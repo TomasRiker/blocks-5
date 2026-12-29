@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""make_ico.py - builds the Windows program icon out of data/window.png.
+"""make_ico.py - builds the Windows program icons: the game's out of
+data/window.png and ShowUserDir's out of a button in data/buttons.png.
 
     python3 Tools/make_ico.py Blocks5/data/window.png Blocks5/src/icon1.ico
     python3 Tools/make_ico.py --sizes 16,32,48,256 <in.png> <out.ico>
+    python3 Tools/make_ico.py --disc 8,568,64 Blocks5/data/buttons.png ShowUserDir/showuserdir.ico
 
 An .ico holds several images and Windows picks one of them out. Where the
 size it asks for is missing, it scales one itself, smoothly - and there goes
@@ -28,9 +30,14 @@ leave a margin themselves.
 There is no power-of-two restriction: an .ico directory entry stores each edge
 in a single byte, so anything from 1 to 255 is allowed (and 0 means 256).
 
+--disc x,y,diameter takes a round button out of a picture, without the shadow
+it casts. The main menu's buttons are smooth pictures and not pixel art, so
+these are scaled smoothly, to every size in full.
+
 The result is committed, as icon1.ico always was: the Windows build runs no
 Python, and it should stay that way.
 """
+import math
 import os
 import struct
 import sys
@@ -51,6 +58,10 @@ from make_icon import read_png, write_png            # noqa: E402
 # down from the 32 instead - smooth, but at full size, and at this one place
 # that is the lesser evil.
 DEFAULT_SIZES = (16, 20, 32, 40, 48, 64, 256)
+# Scaled smoothly, 24 comes out as good as the others.
+DISC_SIZES = (16, 20, 24, 32, 40, 48, 64, 256)
+# The file manager's button in data/buttons.png, ShowUserDir's icon.
+MANAGER_DISC = (8, 568, 64)
 
 
 def reduce_to_art(width, height, pixels):
@@ -96,6 +107,51 @@ def render(width, height, pixels, size):
     return bytes(out), scale, offset
 
 
+def resample(lines, size):
+    """Scales a list of lines, each a list of RGB values, to size lines, with
+    a Catmull-Rom kernel that widens where the picture shrinks."""
+    ratio = len(lines) / size
+    reach = max(1.0, ratio)
+    out = []
+    for i in range(size):
+        centre = (i + 0.5) * ratio - 0.5
+        mix, total = [0.0] * len(lines[0]), 0.0
+        for j in range(math.ceil(centre - 2 * reach), math.floor(centre + 2 * reach) + 1):
+            t = abs(j - centre) / reach
+            weight = 1.5 * t ** 3 - 2.5 * t ** 2 + 1 if t < 1 else -0.5 * t ** 3 + 2.5 * t ** 2 - 4 * t + 2
+            total += weight
+            line = lines[min(max(j, 0), len(lines) - 1)]
+            mix = [m + weight * v for m, v in zip(mix, line)]
+        out.append([m / total for m in mix])
+    return out
+
+
+def render_disc(width, pixels, disc, size):
+    """The round button at disc = (x, y, diameter), scaled to size x size."""
+    left, top, diameter = disc
+    middle = (diameter - 1) / 2
+
+    def colour(x, y):
+        # The edge has the shadow mixed in and the corners are nothing but
+        # shadow, so both take the colour that lies just inside of them.
+        dx, dy = x - middle, y - middle
+        distance = math.hypot(dx, dy)
+        if distance > middle - 1:
+            x, y = (round(middle + d * (middle - 1) / distance) for d in (dx, dy))
+        at = ((top + y) * width + left + x) * 4
+        return pixels[at:at + 3]
+
+    rows = resample([[v for x in range(diameter) for v in colour(x, y)] for y in range(diameter)], size)
+    out = bytearray()
+    for y, row in enumerate(rows):
+        for r, g, b in resample([row[3 * x:3 * x + 3] for x in range(diameter)], size):
+            x = len(out) // 4 % size
+            distance = math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2)
+            cover = min(max(size / 2 - distance + 0.5, 0), 1)
+            out += bytes(min(max(int(v + 0.5), 0), 255) for v in (r, g, b, 255 * cover))
+    return bytes(out)
+
+
 def dib_entry(size, rgba):
     """One image as a DIB, the only thing possible before Vista: 32-bit BGRA
     bottom-up, with the 1-bit mask behind it. The mask carries the same
@@ -124,12 +180,14 @@ def dib_entry(size, rgba):
 
 def main():
     args = sys.argv[1:]
-    sizes = DEFAULT_SIZES
+    sizes, disc = None, None
     positional = []
     while args:
         a = args.pop(0)
         if a == '--sizes':
             sizes = tuple(int(v) for v in args.pop(0).split(','))
+        elif a == '--disc':
+            disc = tuple(int(v) for v in args.pop(0).split(','))
         else:
             positional.append(a)
     if len(positional) != 2:
@@ -137,15 +195,20 @@ def main():
     src, dst = positional
 
     width, height, pixels = read_png(src)
-    if width != height:
-        raise SystemExit('%s is %dx%d - an icon needs a square'
-                         % (src, width, height))
-    width, height, pixels = reduce_to_art(width, height, pixels)
+    if not disc:
+        if width != height:
+            raise SystemExit('%s is %dx%d - an icon needs a square'
+                             % (src, width, height))
+        width, height, pixels = reduce_to_art(width, height, pixels)
 
     entries, blobs, notes = [], [], []
-    for size in sorted(sizes):
-        rgba, scale, margin = render(width, height, pixels, size)
-        notes.append((scale, margin))
+    for size in sorted(sizes or (DISC_SIZES if disc else DEFAULT_SIZES)):
+        if disc:
+            rgba = render_disc(width, pixels, disc, size)
+            notes.append('smooth')
+        else:
+            rgba, scale, margin = render(width, height, pixels, size)
+            notes.append('%dx' % scale if not margin else '%dx + %d margin' % (scale, margin))
         if size >= 256:
             # From Vista on an entry may be a PNG, and at 256x256 that saves a
             # quarter of a megabyte against a DIB.
@@ -168,9 +231,8 @@ def main():
         out += blob
     open(dst, 'wb').write(bytes(out))
 
-    print('%s: %d images from %dx%d art, %d bytes' % (dst, len(entries), width, height, len(out)))
-    for (size, length), (scale, margin) in zip(entries, notes):
-        how = '%dx' % scale if not margin else '%dx + %d margin' % (scale, margin)
+    print('%s: %d images from %s, %d bytes' % (dst, len(entries), os.path.basename(src), len(out)))
+    for (size, length), how in zip(entries, notes):
         print('    %3dx%-3d  %-14s %6d bytes' % (size, size, how, length))
 
 
