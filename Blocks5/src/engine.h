@@ -606,7 +606,7 @@ private:
 
 	void renderFrame(float fraction, bool tickSteps);
 	void captureOldImage();
-	void recordFramesBefore(uint nextTick);
+	void recordFramesBefore(uint nextTick, bool& taken);
 
 	// The frame cap: Windows' half, then the browser's, which says whether
 	// this animation frame is passed over.
