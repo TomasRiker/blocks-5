@@ -42,6 +42,12 @@ so an eventual Linux build can use the same ones. `videorecorder.cpp` does its o
 frame's duration is only known when the next arrives. minih264 needs the frame size to be a multiple of 16;
 640x480 is.
 
+**What a slow computer leaves out of a video is decided in two places.** The recorder keeps a few frames waiting
+for its encoder, which runs at a speed setting that halves its time for next to no loss (`encodeFrame`), and
+`Engine::recordFramesBefore` takes one frame a pass at most, so that drawing for the video cannot stretch the
+passes until the game crawls. The log says after each recording how many frames of how many are in it and what
+encoding, and drawing and reading one took.
+
 **Recorded audio is a loopback capture of what the machine is playing**, not OpenAL — `audiocapture.cpp`
 says why and how the two platforms differ. One thing about it is a build fact rather than an audio one:
 libpulse is `dlopen`'d with its declarations written out by hand, so the build needs no libpulse-dev and the

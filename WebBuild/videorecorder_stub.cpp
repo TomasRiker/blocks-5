@@ -20,6 +20,6 @@ VideoRecorder::VideoRecorder(const std::string&, const Vec2i&, const Vec2i&, uin
 VideoRecorder::~VideoRecorder()                  { delete p_impl; }
 bool  VideoRecorder::isReadyForNextFrame() const { return false; }
 void* VideoRecorder::getInputFrameBuffer()       { return 0; }
-void  VideoRecorder::encodeNextFrame(uint)       {}
+void  VideoRecorder::encodeNextFrame(uint, uint64) {}
 uint  VideoRecorder::getFPS() const              { return p_impl->fps; }
 bool  VideoRecorder::getError() const            { return true; }

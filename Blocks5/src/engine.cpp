@@ -858,7 +858,6 @@ void Engine::exit()
 }
 
 // #define RECORD
-// #define PROFILE_VIDEO_CAPTURE
 
 #ifdef __EMSCRIPTEN__
 // In the browser emscripten_set_main_loop_arg calls one pass per frame,
@@ -1195,6 +1194,7 @@ void Engine::mainLoopIteration()
 #ifdef BLOCKS5_TEST_HOOKS
 		if(TestHooks::lockstep()) ticksAhead = min<uint>(ticksAhead, 1);
 #endif
+		bool videoFrameTaken = false;
 		while(timeToProcess >= logicRate)
 		{
 #ifdef BLOCKS5_TEST_HOOKS
@@ -1220,7 +1220,7 @@ void Engine::mainLoopIteration()
 			// apart.
 			// Before the input: a video frame shows the picture as the last
 			// tick left it, and the tick about to run moves everything on.
-			if(p_videoRecorder) recordFramesBefore(time + logicRate);
+			if(p_videoRecorder) recordFramesBefore(time + logicRate, videoFrameTaken);
 
 			if(ticksAhead > 0) ticksAhead--;
 			Uint32 due = inputNow - ticksAhead * logicRate;
@@ -5082,7 +5082,7 @@ void Engine::renderFrame(float fraction, bool tickSteps)
 // clock: frame n is due n / fps seconds after recordingStartTicks on
 // SDL_GetTicks(), and logicMinusTicks, worked out at the top of every pass,
 // says where that lies on the logic clock.
-void Engine::recordFramesBefore(uint nextTick)
+void Engine::recordFramesBefore(uint nextTick, bool& taken)
 {
 	if(!p_videoRecorder) return;
 
@@ -5105,9 +5105,14 @@ void Engine::recordFramesBefore(uint nextTick)
 	}
 	nextRecordedFrame = frame + 1;
 
-	// A frame the encoder is still busy with the one before is left out; the
-	// one before then simply lasts longer.
-	if(!p_videoRecorder->isReadyForNextFrame()) return;
+	// A frame left out makes the one before last longer. One a pass at most:
+	// a computer that cannot keep up would otherwise draw more frames for the
+	// video the longer its passes get, which makes them longer still. And none
+	// while the encoder has no room for one.
+	if(taken || !p_videoRecorder->isReadyForNextFrame()) return;
+	taken = true;
+
+	const uint64 captureBegin = getExactTimeUS();
 
 	// From the picture the last tick left: up to a tick on, it is the same
 	// prediction the screen gets; before it, only after a stall, the tick's
@@ -5117,10 +5122,6 @@ void Engine::recordFramesBefore(uint nextTick)
 	renderFrame(fraction, false);
 
 	void* p_inputFrameBuffer = p_videoRecorder->getInputFrameBuffer();
-
-#ifdef PROFILE_VIDEO_CAPTURE
-	BEGIN_PROFILE(videoCapture)
-#endif
 
 	// Fetch the frame. Always 640x480 out of the framebuffer, whatever
 	// the window size - the video encoder is set up for that once.
@@ -5146,11 +5147,7 @@ void Engine::recordFramesBefore(uint nextTick)
 		}
 	}
 
-#ifdef PROFILE_VIDEO_CAPTURE
-	END_PROFILE(videoCapture)
-#endif
-
-	p_videoRecorder->encodeNextFrame(frame);
+	p_videoRecorder->encodeNextFrame(frame, getExactTimeUS() - captureBegin);
 }
 
 void Engine::showBlack()

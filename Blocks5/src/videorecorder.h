@@ -20,15 +20,17 @@ public:
 	VideoRecorder(const std::string& videoFilename, const Vec2i& inputFrameSize, const Vec2i& outputFrameSize, uint videoBitrate, uint audioBitrate, uint fps);
 	~VideoRecorder();
 
-	// asks whether the recorder is ready for the next frame
+	// asks whether a buffer is free for the next frame; a few frames may wait
+	// for the encoder
 	bool isReadyForNextFrame() const;
 
 	// returns the buffer the next frame to be recorded must be copied into (32-bit RGBX, row by row with no pitch)
 	void* getInputFrameBuffer();
 
-	// starts encoding the next frame; timecode counts frame periods since the
-	// recording began
-	void encodeNextFrame(uint timecode);
+	// hands the frame in the buffer over to the encoder; timecode counts frame
+	// periods since the recording began, captureUS is what drawing and reading
+	// the frame took, for the log
+	void encodeNextFrame(uint timecode, uint64 captureUS);
 
 	uint getFPS() const;
 
