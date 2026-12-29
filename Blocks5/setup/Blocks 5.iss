@@ -101,8 +101,10 @@ Name: "{group}\Blocks 5"; Filename: "{app}\blocks5.exe"; WorkingDir: "{app}"
 Name: "{group}\{cm:ShowReadme}"; Filename: "{app}\{cm:ReadmeFile}"
 Name: "{group}\{cm:ShowUserDirectory}"; Filename: "{app}\showuserdir.exe"
 Name: "{group}\{cm:WindowedMode}"; Filename: "{app}\blocks5.exe"; Parameters: "-windowed"; WorkingDir: "{app}"
-Name: "{group}\{cm:VisitBlocks5Website}"; Filename: "{app}\Blocks 5 Website.url"; WorkingDir: "{app}"
-Name: "{group}\{cm:VisitScherfgenWebsite}"; Filename: "{app}\Scherfgen-Software Website.url"; WorkingDir: "{app}"
+; For an address Setup writes a .url file, which has the browser's icon. A
+; shortcut to one of the .url files beside the game would have a blank one.
+Name: "{group}\{cm:VisitBlocks5Website}"; Filename: "https://www.david-scherfgen.de/meine-spiele/blocks-5/"
+Name: "{group}\{cm:VisitScherfgenWebsite}"; Filename: "https://www.david-scherfgen.de/"
 Name: "{group}\{cm:UninstallBlocks5}"; Filename: "{uninstallexe}"
 Name: "{userdesktop}\Blocks 5"; Filename: "{app}\blocks5.exe"; WorkingDir: "{app}"; Tasks: CreateDesktopIcon
 
