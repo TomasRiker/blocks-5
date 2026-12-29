@@ -10,6 +10,11 @@
 
 namespace LinuxWindow
 {
+	// Have the process end at once, without any cleaning up, where the X server
+	// goes away under the game. After SDL_Init, since the classic SDL 1.2 sets a
+	// handler of its own there.
+	void endWithDisplay();
+
 	// Ask the window manager to take the game window into fullscreen or back
 	// out. false means no X11 here, and the caller is on its own.
 	bool setFullScreen(bool wantFullScreen);

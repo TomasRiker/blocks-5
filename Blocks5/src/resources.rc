@@ -108,7 +108,7 @@ BEGIN
         BEGIN
             VALUE "FileDescription", "Blocks 5"
             VALUE "FileVersion", "1.2.0"
-            VALUE "LegalCopyright", "Copyright (C) 2011 David Scherfgen"
+            VALUE "LegalCopyright", "Copyright (C) 2007-2026 David Scherfgen"
             VALUE "OriginalFilename", "blocks5.exe"
             VALUE "ProductName", "Blocks 5 - Bob's Amazing Adventures"
             VALUE "ProductVersion", "1.2.0"

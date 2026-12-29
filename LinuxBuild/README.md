@@ -68,7 +68,8 @@ A file that `Blocks5/stage.bat` gains for the Windows Zip has to be added to
 
     build.sh            the build
     package.sh          the Zip for players, built in a container
-    linux_window.cpp    the fullscreen switch and the fixed window size
+    linux_window.cpp    the fullscreen switch, an X event's time, and the end of the
+                        game where the X server goes away
     linux_window.h      their interface, with no Xlib in it
     test/harness.sh     start the game and drive it by element names
     test/smoke.sh       one round through the GUI
@@ -85,7 +86,8 @@ A file that `Blocks5/stage.bat` gains for the Windows Zip has to be added to
     test/lostsound.sh   an output that goes away or changes while playing
     test/fatal.sh       missing and damaged files, a crash, and the window for them
     test/whatsnew.sh    what the menu shows after an update, and in which order
-    test/quit.sh        Quit in the editor and in a level played from it
+    test/quit.sh        Quit in the editor and in a level played from it, and an
+                        X server that goes away under the game
     test/logic.sh       whether levels still run like 1.1.2, to the tick
     test/logic/         the levels for that, and what 1.1.2 did in them
     test/frames.sh      twenty named scenes as byte-reproducible 640x480 PNGs

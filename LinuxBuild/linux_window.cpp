@@ -1,14 +1,37 @@
-// linux_window.cpp - the fullscreen switch under X11, and an X event's time.
+// linux_window.cpp - the fullscreen switch under X11, an X event's time, and
+// the end of the game where the X server goes away.
 //
 // Its own translation unit because <X11/Xlib.h>, which SDL_syswm.h brings in,
 // declares a Font type of its own that collides with the game's Font class.
 #include <SDL.h>
 #include <SDL_syswm.h>
+#include <cstdio>
 #include <cstring>
+#include <unistd.h>
 #include "linux_window.h"
+
+#ifdef SDL_VIDEO_DRIVER_X11
+namespace
+{
+	int handleLostDisplay(Display*)
+	{
+		fprintf(stderr, "Blocks 5: the connection to the X server is lost.\n");
+		// Xlib calls exit() where this returns. Its static destructors would
+		// tear down an engine that is in the middle of a frame.
+		_exit(1);
+	}
+}
+#endif
 
 namespace LinuxWindow
 {
+
+void endWithDisplay()
+{
+#ifdef SDL_VIDEO_DRIVER_X11
+	XSetIOErrorHandler(handleLostDisplay);
+#endif
+}
 
 bool setFullScreen(bool wantFullScreen)
 {

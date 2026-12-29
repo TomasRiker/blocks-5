@@ -21,9 +21,9 @@ cleanup.
 
 LOCAL CHANGES
 -------------
-Two kinds, all made in one commit while getting the tree to compile with Clang
-for Emscripten. Both are conformance fixes rather than behaviour changes, and
-MSVC accepts them unchanged.
+Three kinds, all of them conformance fixes rather than behaviour changes, and
+MSVC accepts them unchanged. The first two were made in one commit while getting
+the tree to compile with Clang for Emscripten.
 
 1. Two-phase name lookup. 144 dependent type names gained "typename" and 180
    references to inherited members gained "this->". Templates in a class
@@ -35,9 +35,14 @@ MSVC accepts them unchanged.
    the m_-prefixed members those classes actually declare. MSVC never
    instantiated those constructors, so it never diagnosed it; Clang did.
 
+3. A virtual destructor for each of the nine _connection_baseN templates. A
+   signal deletes its connections through a pointer to that class, which is
+   undefined without one, and AddressSanitizer stops the game there
+   (new-delete-type-mismatch).
+
 The changes are spread over the whole file, so a diff against a pristine copy
-looks alarming - 216 lines inserted against 207 deleted - but every one of them
-is a "typename", a "this->" or an m_ prefix.
+looks alarming, but every one of them is a "typename", a "this->", an m_ prefix
+or one of those destructors.
 
 UPDATING
 --------

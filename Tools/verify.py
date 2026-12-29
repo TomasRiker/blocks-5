@@ -863,9 +863,9 @@ def check_version():
     iss = os.path.join(ROOT, 'Blocks5', 'setup', 'Blocks 5.iss')
     if os.path.exists(iss):
         t = read(iss)
-        m = re.search(r'AppVersion=([\d.]+)', t)
-        if m:
-            found['Blocks 5.iss AppVersion'] = m.group(1)
+        for key in ('AppVersion', 'VersionInfoVersion'):
+            m = re.search(r'(?m)^' + key + r'=([\d.]+)', t)
+            found['Blocks 5.iss ' + key] = m.group(1) if m else 'none'
         m = re.search(r'OutputBaseFilename=blocks-5-([\d.]+)-setup', t)
         if m:
             found['Blocks 5.iss OutputBaseFilename'] = m.group(1)

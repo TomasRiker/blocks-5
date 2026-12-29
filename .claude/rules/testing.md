@@ -259,7 +259,9 @@ tube needs to go dark, and an Alt+Return in between must not reach the window. A
 the five that do is a start of its own in a fresh private home, and what proves the game quit is that its process ended having written
 `config.xml`, which only `Engine::exit()` does in a home that starts without one (the CRT start names the
 filter in one, and looks for the window's state that only the game writes). The pen on an empty cell
-is the change, as in `undo.sh`.
+is the change, as in `undo.sh`. Last it kills the X server under the running game, which has to end with
+1 and not with an abort: Xlib would call `exit()`, whose static destructors free the textures before the fonts
+that use them (`LinuxWindow::endWithDisplay`).
 Against three builds that each get one part wrong, each fails: with the editor's Quit unasked, and with
 the level played not told its editor's level is unsaved, the game quit where it should have asked; with
 Escape under the question left to the menu, the menu closed and the question stood on over the level.
