@@ -24,7 +24,9 @@ export XDG_DATA_HOME="${B5_UPDATE_XDG:-/tmp/blocks5-update-xdg}"
 B5_PRIVATE_HOME="$XDG_DATA_HOME/blocks5"
 export B5_DISPLAY="${B5_DISPLAY:-:87}"
 SHOTS="${B5_SHOTS:-/tmp/blocks5-update}"
-WORK="$SHOTS/work"
+# Not among the pictures: two folders in here link to every program on PATH, and
+# GitHub follows links when it uploads the pictures.
+WORK="$(mktemp -d)"
 
 source "$B5_HERE/harness.sh"
 
@@ -42,7 +44,7 @@ NEWER=$(echo "$VERSION" | awk -F. '{ printf "%d.%d.0", $1, $2 + 1 }')
 # this one's, and a refusal after it is gone has refused nothing.
 b5_clearDisplay || exit 2
 rm -rf "$SHOTS"
-mkdir -p "$WORK"
+mkdir -p "$SHOTS"
 
 # --- the server --------------------------------------------------------------
 # "answer" is the body, "mode" what to do with it: nothing, "404" to send it
@@ -91,6 +93,7 @@ cleanup()
 	b5_stop
 	kill "$SERVER_PID" 2>/dev/null
 	[ -f "$WORK/hang.pids" ] && kill $(cat "$WORK/hang.pids") 2>/dev/null
+	rm -rf "$WORK"
 }
 trap cleanup EXIT
 
