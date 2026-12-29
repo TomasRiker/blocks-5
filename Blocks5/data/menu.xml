@@ -1,239 +1,237 @@
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <Dialog>
-	<Element name="Menu" x="0" y="0" w="640" h="480">
-		<!-- The version alone, where no update check can run: in the browser,
-		     and under Linux with neither curl nor wget installed.
-		     GS_Menu::onEnter shows either this or the button below. In the
-		     dark bar of 13 rows, whose middle the digits' seven stand in. -->
-		<StaticText name="Version" x="5" y="2">
-			<Font>tooltip_font.xml</Font>
-		</StaticText>
-		<!-- The version and, under it, what the update check is doing, which
-		     GS_Menu::updateVersionButton() writes every tick. A button, because
-		     a click asks the website, or opens the download page once it has
-		     answered with a newer version. Fixed in size, so that it does not
-		     change shape with the state, and as low as two lines allow,
-		     tucked into the corner clear of the logo, which begins at x 107.
-		     Every state takes both lines, the version over a status of one,
-		     so nothing moves from one to the next.
-		     The frame in gui.png is a pixel thick on the left and at the top
-		     and two on the right and at the bottom, and a line W wide is drawn
-		     from (w - W) / 2 to one pixel past its end with the shadow. 81 is
-		     the narrowest that leaves the widest, "Update pruefen" at 74, a
-		     pixel clear on both sides: two on the left and one on the right.
-		     The text sits a pixel high (GUI_Button::onRender), so 26 leaves
-		     the version one row below the top and a descender in the second
-		     line, shadow and all, on the last row inside. -->
-		<Button name="VersionButton" x="0" y="0" w="81" h="26">
-			<Title></Title>
-			<Font>tooltip_font.xml</Font>
-		</Button>
-		<!-- The cells in buttons.png are 80x80 (large buttons) and 50x50
-		     (small ones), packed with no gaps: unpressed at column 0 and 160,
-		     pressed at column 80 and 210 respectively. In both states the
-		     disc sits centred in the cell, so x/y are offset up and to the
-		     left by the border: 8 pixels for the large ones, 9 for the small. -->
-		<Button name="StartGame" x="12" y="97" w="80" h="80">
-			<ExtendedStyle inset="8" />
-			<Font>tooltip_font.xml</Font>
-			<Title>$MM_START_GAME</Title>
-			<Image u="0" v="0" u2="80" v2="0">buttons.png</Image>
-		</Button>
-		<Button name="LevelEditor" x="97" y="82" w="80" h="80">
-			<ExtendedStyle inset="8" />
-			<Font>tooltip_font.xml</Font>
-			<Title>$MM_LEVEL_EDITOR</Title>
-			<Image u="0" v="80" u2="80" v2="80">buttons.png</Image>
-		</Button>
-		<Button name="CampaignEditor" x="182" y="77" w="80" h="80">
-			<ExtendedStyle inset="8" />
-			<Font>tooltip_font.xml</Font>
-			<Title>$MM_CAMPAIGN_EDITOR</Title>
-			<Image u="0" v="160" u2="80" v2="160">buttons.png</Image>
-		</Button>
-		<Button name="Manager" x="267" y="67" w="80" h="80">
-			<ExtendedStyle inset="8" />
-			<Font>tooltip_font.xml</Font>
-			<Title>$MM_MANAGE</Title>
-			<Image u="0" v="560" u2="80" v2="560">buttons.png</Image>
-		</Button>
-		<Button name="Options" x="468" y="52" w="80" h="80">
-			<ExtendedStyle inset="8" />
-			<Font>tooltip_font.xml</Font>
-			<Title>$OPTIONS</Title>
-			<Image u="0" v="240" u2="80" v2="240">buttons.png</Image>
-		</Button>
-		<Button name="Help" x="548" y="82" w="80" h="80">
-			<ExtendedStyle inset="8" />
-			<Font>tooltip_font.xml</Font>
-			<Title>$HELP</Title>
-			<Image u="0" v="320" u2="80" v2="320">buttons.png</Image>
-		</Button>
-		<Button name="Quit" x="547" y="377" w="80" h="80">
-			<ExtendedStyle inset="8" />
-			<Font>tooltip_font.xml</Font>
-			<Title>$MM_QUIT</Title>
-			<Image u="0" v="400" u2="80" v2="400">buttons.png</Image>
-		</Button>
-		<!-- The address at the top right belongs to menu.png and is not an
-		     element of its own. This button just sits over it and draws
-		     nothing. The rectangle is what the text actually covers, its soft
-		     shadow included, measured with Tools/measure_text_box.py against
-		     a copy of the picture without the address. -->
-		<Button name="Website" x="509" y="0" w="130" h="15">
-			<ExtendedStyle />
-			<Title></Title>
-		</Button>
-		<!-- The Credits line at the foot of the picture belongs to menu.png in
-		     the same way the address does, so this button sits over it and
-		     draws nothing either, its rectangle measured the same way. It
-		     passes no parameter, which is the whole of what it has to get
-		     right: GS_Credits::onEnter then asks
-		     Campaign::isBuiltInCompleted() and gives the player the version
-		     they have earned. -->
-		<Button name="Credits" x="299" y="466" w="43" h="14">
-			<ExtendedStyle />
-			<Title></Title>
-		</Button>
-		<!-- The legal notice and privacy policy, a web page. In the lettering
-		     of the other lines, but a picture of its own per language, both
-		     as wide as the German line and set to its right edge. The button
-		     over it draws nothing, as over the other lines: with the picture
-		     on the button itself, it would be dimmed until pointed at. -->
-		<StaticImage name="LegalText" x="504" y="466" w="136" h="14">
-			<Deactivated />
-			<Image>$MM_LEGAL_FILENAME</Image>
-		</StaticImage>
-		<Button name="Legal" x="504" y="466" w="136" h="14">
-			<ExtendedStyle />
-			<Title></Title>
-		</Button>
-		<!-- Centred over the roof of the title level, x 369 to 464, and level
-		     with the logo's blocks. -->
-		<Button name="Donate" x="367" y="22" w="100" h="43">
-			<ExtendedStyle />
-			<Title></Title>
-			<Image>$MM_DONATE_BUTTON_FILENAME</Image>
-		</Button>
+	<!-- The version alone, where no update check can run: in the browser,
+	     and under Linux with neither curl nor wget installed.
+	     GS_Menu::onEnter shows either this or the button below. In the
+	     dark bar of 13 rows, whose middle the digits' seven stand in. -->
+	<StaticText name="Version" x="5" y="2">
+		<Font>tooltip_font.xml</Font>
+	</StaticText>
+	<!-- The version and, under it, what the update check is doing, which
+	     GS_Menu::updateVersionButton() writes every tick. A button, because
+	     a click asks the website, or opens the download page once it has
+	     answered with a newer version. Fixed in size, so that it does not
+	     change shape with the state, and as low as two lines allow,
+	     tucked into the corner clear of the logo, which begins at x 107.
+	     Every state takes both lines, the version over a status of one,
+	     so nothing moves from one to the next.
+	     The frame in gui.png is a pixel thick on the left and at the top
+	     and two on the right and at the bottom, and a line W wide is drawn
+	     from (w - W) / 2 to one pixel past its end with the shadow. 81 is
+	     the narrowest that leaves the widest, "Update pruefen" at 74, a
+	     pixel clear on both sides: two on the left and one on the right.
+	     The text sits a pixel high (GUI_Button::onRender), so 26 leaves
+	     the version one row below the top and a descender in the second
+	     line, shadow and all, on the last row inside. -->
+	<Button name="VersionButton" x="0" y="0" w="81" h="26">
+		<Title></Title>
+		<Font>tooltip_font.xml</Font>
+	</Button>
+	<!-- The cells in buttons.png are 80x80 (large buttons) and 50x50
+	     (small ones), packed with no gaps: unpressed at column 0 and 160,
+	     pressed at column 80 and 210 respectively. In both states the
+	     disc sits centred in the cell, so x/y are offset up and to the
+	     left by the border: 8 pixels for the large ones, 9 for the small. -->
+	<Button name="StartGame" x="12" y="97" w="80" h="80">
+		<ExtendedStyle inset="8" />
+		<Font>tooltip_font.xml</Font>
+		<Title>$MM_START_GAME</Title>
+		<Image u="0" v="0" u2="80" v2="0">buttons.png</Image>
+	</Button>
+	<Button name="LevelEditor" x="97" y="82" w="80" h="80">
+		<ExtendedStyle inset="8" />
+		<Font>tooltip_font.xml</Font>
+		<Title>$MM_LEVEL_EDITOR</Title>
+		<Image u="0" v="80" u2="80" v2="80">buttons.png</Image>
+	</Button>
+	<Button name="CampaignEditor" x="182" y="77" w="80" h="80">
+		<ExtendedStyle inset="8" />
+		<Font>tooltip_font.xml</Font>
+		<Title>$MM_CAMPAIGN_EDITOR</Title>
+		<Image u="0" v="160" u2="80" v2="160">buttons.png</Image>
+	</Button>
+	<Button name="Manager" x="267" y="67" w="80" h="80">
+		<ExtendedStyle inset="8" />
+		<Font>tooltip_font.xml</Font>
+		<Title>$MM_MANAGE</Title>
+		<Image u="0" v="560" u2="80" v2="560">buttons.png</Image>
+	</Button>
+	<Button name="Options" x="468" y="52" w="80" h="80">
+		<ExtendedStyle inset="8" />
+		<Font>tooltip_font.xml</Font>
+		<Title>$OPTIONS</Title>
+		<Image u="0" v="240" u2="80" v2="240">buttons.png</Image>
+	</Button>
+	<Button name="Help" x="548" y="82" w="80" h="80">
+		<ExtendedStyle inset="8" />
+		<Font>tooltip_font.xml</Font>
+		<Title>$HELP</Title>
+		<Image u="0" v="320" u2="80" v2="320">buttons.png</Image>
+	</Button>
+	<Button name="Quit" x="547" y="377" w="80" h="80">
+		<ExtendedStyle inset="8" />
+		<Font>tooltip_font.xml</Font>
+		<Title>$MM_QUIT</Title>
+		<Image u="0" v="400" u2="80" v2="400">buttons.png</Image>
+	</Button>
+	<!-- The address at the top right belongs to menu.png and is not an
+	     element of its own. This button just sits over it and draws
+	     nothing. The rectangle is what the text actually covers, its soft
+	     shadow included, measured with Tools/measure_text_box.py against
+	     a copy of the picture without the address. -->
+	<Button name="Website" x="509" y="0" w="130" h="15">
+		<ExtendedStyle />
+		<Title></Title>
+	</Button>
+	<!-- The Credits line at the foot of the picture belongs to menu.png in
+	     the same way the address does, so this button sits over it and
+	     draws nothing either, its rectangle measured the same way. It
+	     passes no parameter, which is the whole of what it has to get
+	     right: GS_Credits::onEnter then asks
+	     Campaign::isBuiltInCompleted() and gives the player the version
+	     they have earned. -->
+	<Button name="Credits" x="299" y="466" w="43" h="14">
+		<ExtendedStyle />
+		<Title></Title>
+	</Button>
+	<!-- The legal notice and privacy policy, a web page. In the lettering
+	     of the other lines, but a picture of its own per language, both
+	     as wide as the German line and set to its right edge. The button
+	     over it draws nothing, as over the other lines: with the picture
+	     on the button itself, it would be dimmed until pointed at. -->
+	<StaticImage name="LegalText" x="504" y="466" w="136" h="14">
+		<Deactivated />
+		<Image>$MM_LEGAL_FILENAME</Image>
+	</StaticImage>
+	<Button name="Legal" x="504" y="466" w="136" h="14">
+		<ExtendedStyle />
+		<Title></Title>
+	</Button>
+	<!-- Centred over the roof of the title level, x 369 to 464, and level
+	     with the logo's blocks. -->
+	<Button name="Donate" x="367" y="22" w="100" h="43">
+		<ExtendedStyle />
+		<Title></Title>
+		<Image>$MM_DONATE_BUTTON_FILENAME</Image>
+	</Button>
 
-		<!-- The Manager. Five kinds along the top in 92-pixel columns and four
-		     buttons along the bottom in four wider ones, both rows spanning
-		     the same x=10..486: the captions decide the first width and the
-		     window the second, and forcing one grid on both would either
-		     cramp "Zusammenfuehren" or leave a hole where the fifth button
-		     would be. -->
-		<Element name="ManagerPane" w="640" h="480">
-			<Hidden />
-			<Fill r="0" g="0" b="0" a="0.5" />
-			<Window name="Manager" w="496" h="320">
-				<Title>$TR_MANAGER_TITLE</Title>
-				<Center />
-				<StaticText name="What" x="10" y="30">
-					<Text>$TR_MANAGER_WHAT</Text>
-				</StaticText>
-				<RadioButton name="KindLevel" x="10" y="50" w="92" h="24">
-					<Title>$TR_KIND_LEVEL</Title>
-					<Group>1</Group>
-					<ButtonLook />
-				</RadioButton>
-				<RadioButton name="KindCampaign" x="106" y="50" w="92" h="24">
-					<Title>$TR_KIND_CAMPAIGN</Title>
-					<Group>1</Group>
-					<ButtonLook />
-				</RadioButton>
-				<RadioButton name="KindMusic" x="202" y="50" w="92" h="24">
-					<Title>$TR_KIND_MUSIC</Title>
-					<Group>1</Group>
-					<ButtonLook />
-				</RadioButton>
-				<RadioButton name="KindSkin" x="298" y="50" w="92" h="24">
-					<Title>$TR_KIND_SKIN</Title>
-					<Group>1</Group>
-					<ButtonLook />
-				</RadioButton>
-				<RadioButton name="KindProgress" x="394" y="50" w="92" h="24">
-					<Title>$TR_KIND_PROGRESS</Title>
-					<Group>1</Group>
-					<ButtonLook />
-				</RadioButton>
-				<!-- Before the list on purpose: a list resolves its SubmitButton by
-				     name while it loads, and a button named further down does not
-				     exist yet - Return and a double-click in the list would then do
-				     nothing. -->
-				<Button name="Export" x="130" y="280" w="116" h="30">
-					<Title>$TR_EXPORT_DO</Title>
-				</Button>
-				<ListBox name="Items" x="10" y="85" w="380" h="184">
-					<SubmitButton>Export</SubmitButton>
-				</ListBox>
-				<Button name="Refresh" x="394" y="85" w="92" h="24">
-					<Title>$TR_REFRESH</Title>
-					<Font>tooltip_font.xml</Font>
-				</Button>
-				<Button name="Import" x="10" y="280" w="116" h="30">
-					<Title>$TR_IMPORT_DO</Title>
-				</Button>
-				<Button name="Delete" x="250" y="280" w="116" h="30">
-					<Title>$TR_DELETE_DO</Title>
-				</Button>
-				<Button name="Close" x="370" y="280" w="116" h="30">
-					<Title>$CLOSE</Title>
-				</Button>
-			</Window>
-		</Element>
+	<!-- The Manager. Five kinds along the top in 92-pixel columns and four
+	     buttons along the bottom in four wider ones, both rows spanning
+	     the same x=10..486: the captions decide the first width and the
+	     window the second, and forcing one grid on both would either
+	     cramp "Zusammenfuehren" or leave a hole where the fifth button
+	     would be. -->
+	<Element name="ManagerPane" w="640" h="480">
+		<Hidden />
+		<Fill r="0" g="0" b="0" a="0.5" />
+		<Window name="Manager" w="496" h="320">
+			<Title>$TR_MANAGER_TITLE</Title>
+			<Center />
+			<StaticText name="What" x="10" y="30">
+				<Text>$TR_MANAGER_WHAT</Text>
+			</StaticText>
+			<RadioButton name="KindLevel" x="10" y="50" w="92" h="24">
+				<Title>$TR_KIND_LEVEL</Title>
+				<Group>1</Group>
+				<ButtonLook />
+			</RadioButton>
+			<RadioButton name="KindCampaign" x="106" y="50" w="92" h="24">
+				<Title>$TR_KIND_CAMPAIGN</Title>
+				<Group>1</Group>
+				<ButtonLook />
+			</RadioButton>
+			<RadioButton name="KindMusic" x="202" y="50" w="92" h="24">
+				<Title>$TR_KIND_MUSIC</Title>
+				<Group>1</Group>
+				<ButtonLook />
+			</RadioButton>
+			<RadioButton name="KindSkin" x="298" y="50" w="92" h="24">
+				<Title>$TR_KIND_SKIN</Title>
+				<Group>1</Group>
+				<ButtonLook />
+			</RadioButton>
+			<RadioButton name="KindProgress" x="394" y="50" w="92" h="24">
+				<Title>$TR_KIND_PROGRESS</Title>
+				<Group>1</Group>
+				<ButtonLook />
+			</RadioButton>
+			<!-- Before the list on purpose: a list resolves its SubmitButton by
+			     name while it loads, and a button named further down does not
+			     exist yet - Return and a double-click in the list would then do
+			     nothing. -->
+			<Button name="Export" x="130" y="280" w="116" h="30">
+				<Title>$TR_EXPORT_DO</Title>
+			</Button>
+			<ListBox name="Items" x="10" y="85" w="380" h="184">
+				<SubmitButton>Export</SubmitButton>
+			</ListBox>
+			<Button name="Refresh" x="394" y="85" w="92" h="24">
+				<Title>$TR_REFRESH</Title>
+				<Font>tooltip_font.xml</Font>
+			</Button>
+			<Button name="Import" x="10" y="280" w="116" h="30">
+				<Title>$TR_IMPORT_DO</Title>
+			</Button>
+			<Button name="Delete" x="250" y="280" w="116" h="30">
+				<Title>$TR_DELETE_DO</Title>
+			</Button>
+			<Button name="Close" x="370" y="280" w="116" h="30">
+				<Title>$CLOSE</Title>
+			</Button>
+		</Window>
+	</Element>
 
-		<!-- The confirmation, before a delete and before an import replaces
-		     something. askConfirmation() focuses it, which brings it in front
-		     of the Manager.
+	<!-- The confirmation, before a delete and before an import replaces
+	     something. askConfirmation() focuses it, which brings it in front
+	     of the Manager.
 
-		     Three columns, of which the middle one is used only where there
-		     is a third answer - merging an imported progress with the one
-		     already there. Yes and No therefore keep their places whether it
-		     is shown or not, and the text is set from the code, so it is
-		     wrapped rather than trusted to fit. The code also puts the
-		     buttons below it and sets the window's height: these are the
-		     places for two lines. -->
-		<Element name="ConfirmPane" w="640" h="480">
-			<Hidden />
-			<Window name="Confirm" w="445" h="115">
-				<Title>$TR_CONFIRM_TITLE</Title>
-				<Center />
-				<StaticText name="Text" x="10" y="30" w="425" h="35">
-					<Text>$TR_CONFIRM_DELETE</Text>
-					<WordWrap />
-				</StaticText>
-				<Button name="Yes" x="10" y="75" w="135" h="30">
-					<Title>$YES</Title>
-				</Button>
-				<Button name="Merge" x="155" y="75" w="135" h="30">
-					<Title>$TR_MERGE_DO</Title>
-					<Hidden />
-				</Button>
-				<Button name="No" x="300" y="75" w="135" h="30">
-					<Title>$NO</Title>
-				</Button>
-			</Window>
-		</Element>
+	     Three columns, of which the middle one is used only where there
+	     is a third answer - merging an imported progress with the one
+	     already there. Yes and No therefore keep their places whether it
+	     is shown or not, and the text is set from the code, so it is
+	     wrapped rather than trusted to fit. The code also puts the
+	     buttons below it and sets the window's height: these are the
+	     places for two lines. -->
+	<Element name="ConfirmPane" w="640" h="480">
+		<Hidden />
+		<Window name="Confirm" w="445" h="115">
+			<Title>$TR_CONFIRM_TITLE</Title>
+			<Center />
+			<StaticText name="Text" x="10" y="30" w="425" h="35">
+				<Text>$TR_CONFIRM_DELETE</Text>
+				<WordWrap />
+			</StaticText>
+			<Button name="Yes" x="10" y="75" w="135" h="30">
+				<Title>$YES</Title>
+			</Button>
+			<Button name="Merge" x="155" y="75" w="135" h="30">
+				<Title>$TR_MERGE_DO</Title>
+				<Hidden />
+			</Button>
+			<Button name="No" x="300" y="75" w="135" h="30">
+				<Title>$NO</Title>
+			</Button>
+		</Window>
+	</Element>
 
-		<!-- Once, on the first start of 1.2.0: the offer of the CRT
-		     filter. -->
-		<Element name="CrtPane" w="640" h="480">
-			<Hidden />
-			<Fill r="0" g="0" b="0" a="0.5" />
-			<Window name="Crt" w="420" h="190">
-				<Title>$MM_CRT_TITLE</Title>
-				<Center />
-				<StaticText name="Text" x="10" y="30" w="400" h="110">
-					<WordWrap />
-					<Text>$MM_CRT_TEXT</Text>
-				</StaticText>
-				<Button name="TryIt" x="10" y="150" w="135" h="30">
-					<Title>$MM_CRT_TRY</Title>
-				</Button>
-				<Button name="NoThanks" x="275" y="150" w="135" h="30">
-					<Title>$MM_CRT_NO_THANKS</Title>
-				</Button>
-			</Window>
-		</Element>
+	<!-- Once, on the first start of 1.2.0: the offer of the CRT
+	     filter. -->
+	<Element name="CrtPane" w="640" h="480">
+		<Hidden />
+		<Fill r="0" g="0" b="0" a="0.5" />
+		<Window name="Crt" w="420" h="190">
+			<Title>$MM_CRT_TITLE</Title>
+			<Center />
+			<StaticText name="Text" x="10" y="30" w="400" h="110">
+				<WordWrap />
+				<Text>$MM_CRT_TEXT</Text>
+			</StaticText>
+			<Button name="TryIt" x="10" y="150" w="135" h="30">
+				<Title>$MM_CRT_TRY</Title>
+			</Button>
+			<Button name="NoThanks" x="275" y="150" w="135" h="30">
+				<Title>$MM_CRT_NO_THANKS</Title>
+			</Button>
+		</Window>
 	</Element>
 </Dialog>
