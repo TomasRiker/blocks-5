@@ -4,7 +4,7 @@
 /*** Saving images ***/
 
 // PNG encoder, the counterpart to img_load.h but with no library of its own:
-// zlib is compiled into all three builds anyway, compress2() returns exactly
+// zlib is compiled into all three builds anyway, deflate() returns exactly
 // the zlib stream an IDAT chunk holds and crc32() is every chunk's checksum.
 //
 // srcChannels is the layout in memory, dstChannels what goes into the file;
