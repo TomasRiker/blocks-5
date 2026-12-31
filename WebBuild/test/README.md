@@ -105,6 +105,15 @@ asked of a browser that keeps Escape to itself and of one that refuses the
 fullscreen when asked for the key, both made by an init script. And that the
 game names the way back once the fullscreen is gone, by whatever way it went.
 
+## Keys on other layouts
+
+    node layout.js
+
+Keys whose release the browser reports as another key than their press - Shift
+and the arrows of the Neo layout, the number pad with Shift under Windows -
+must not stay held in the game. And in frames of 100 ms and more, eight taps of
+30 ms are eight steps.
+
 ## The files that get uploaded
 
     node shipped.js DIRECTORY
