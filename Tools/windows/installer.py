@@ -389,7 +389,20 @@ def oldPlayer():
     d.software(folder, MESA)
     # Without a sound device 1.1.2 ends at once, but not before it has laid
     # out the user directory.
-    subprocess.run([os.path.join(folder, 'blocks5.exe'), '-windowed'], cwd=folder, timeout=60)
+    # In between it asks the website for a newer version, and with this one out
+    # it offers that and waits for an answer. A box of Yes and No has no other
+    # way to be closed than one of the two.
+    game = subprocess.Popen([os.path.join(folder, 'blocks5.exe'), '-windowed'], cwd=folder)
+    offer = d.waitFor(lambda: game.poll() is not None or d.findWindow(title='Update available!', process=game.pid), 60)
+    if isinstance(offer, d.Window):
+        print('    it offers an update')
+        no = d.waitFor(lambda: offer.child('No'), 10)
+        if no: no.click()
+    try: game.wait(60)
+    except subprocess.TimeoutExpired:
+        d.shoot('old-game-stays')
+        d.note('1.1.2 does not end, its windows: %s' % [w for w in d.windows() if w.process == game.pid])
+        game.kill()
     d.check(d.inHome('.initialized') == '1.1.2', '1.1.2 has laid out the user directory', files(d.HOME))
     print('    .update_checker says %r' % d.inHome('.update_checker'))
 
