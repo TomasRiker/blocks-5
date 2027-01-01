@@ -477,6 +477,7 @@ void GS_Menu::onEnter(const ParameterBlock& context)
 	new MenuGUI(*this);
 
 	static_cast<GUI_Button*>(gui["Menu.VersionButton"])->connectClicked(this, &GS_Menu::handleClick);
+	static_cast<GUI_Button*>(gui["Menu.Commit"])->connectClicked(this, &GS_Menu::handleClick);
 	static_cast<GUI_Button*>(gui["Menu.StartGame"])->connectClicked(this, &GS_Menu::handleClick);
 	static_cast<GUI_Button*>(gui["Menu.LevelEditor"])->connectClicked(this, &GS_Menu::handleClick);
 	static_cast<GUI_Button*>(gui["Menu.CampaignEditor"])->connectClicked(this, &GS_Menu::handleClick);
@@ -510,7 +511,17 @@ void GS_Menu::onEnter(const ParameterBlock& context)
 	static_cast<GUI_Button*>(gui["Menu.ConfirmPane.Confirm.No"])->connectClicked(this, &GS_Menu::handleClick);
 
 	// The button where a check can run, and the version alone where none can.
-	static_cast<GUI_StaticText*>(gui["Menu.Version"])->setText(p_localVersion);
+	GUI_StaticText* p_version = static_cast<GUI_StaticText*>(gui["Menu.Version"]);
+	p_version->setText(p_localVersion);
+#ifdef BLOCKS5_COMMIT
+	// The commit the browser version was built from, set by WebBuild/build.sh,
+	// since the page can change without a new version number. The button over
+	// the text opens it, as far to the right of the text as it is to the left.
+	p_version->setText(std::string(p_localVersion) + " (" + std::string(BLOCKS5_COMMIT).substr(0, 7) + ")");
+	GUI_Element* p_commit = gui["Menu.Commit"];
+	p_commit->setSize(Vec2i(2 * p_version->getPosition().x + p_version->measureDrawnText().x, p_commit->getSize().y));
+	p_commit->show();
+#endif
 #ifndef __EMSCRIPTEN__
 	updateCheckPossible = UpdateCheck::isPossible();
 	updateVersionButton();
@@ -758,6 +769,13 @@ void GS_Menu::handleClick(GUI_Element* p_element)
 		updateVersionButton();
 #endif
 	}
+#ifdef BLOCKS5_COMMIT
+	else if(name == "Menu.Commit")
+	{
+		// The whole SHA, which stays the only one however many commits follow.
+		EM_ASM({ window.open(UTF8ToString($0), "_blank"); }, "https://github.com/TomasRiker/blocks-5/commit/" BLOCKS5_COMMIT);
+	}
+#endif
 	else if(name == "Menu.StartGame")
 	{
 		engine.pushGameState("GS_SelectLevel");

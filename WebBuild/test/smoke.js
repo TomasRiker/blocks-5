@@ -39,6 +39,26 @@ const zlib = require('zlib');
 		console.log('  . the version stands in the corner as a label, with no button');
 	}
 
+	// The commit the build was made from stands behind the version, and a click
+	// on the text opens it. Only the address is looked at: nothing here needs
+	// GitHub. Which commit is not compared, as a build is not stale for a
+	// commit made after it.
+	await page.evaluate(() => {
+		window.b5_open = window.open;
+		window.open = url => { window.b5_opened = url; return null; };
+	});
+	await h.clickPath(page, 'Menu.Commit');
+	const opened = await page.waitForFunction(() => window.b5_opened, null, { timeout: 10000 })
+		.then(x => x.jsonValue()).catch(() => 'nothing');
+	await page.evaluate(() => { window.open = window.b5_open; });
+	const commit = /^[\d.]+ \(([0-9a-f]{7})\)$/.exec(versionLabel.drawnText);
+	const link = /^https:\/\/github\.com\/TomasRiker\/blocks-5\/commit\/([0-9a-f]{40})$/.exec(opened);
+	if (commit && link && link[1].startsWith(commit[1])) {
+		console.log('  . a click on the version opens its commit on GitHub');
+	} else {
+		h.note('a click on "' + versionLabel.drawnText + '" opened ' + opened + ', not its commit on GitHub');
+	}
+
 	// --- options: open, close again -------------------------------------------
 	await h.clickPath(page, 'Menu.Options');
 	await h.expectShown(page, 'OptionsPane.Options');

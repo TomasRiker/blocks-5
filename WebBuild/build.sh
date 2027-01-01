@@ -137,6 +137,11 @@ compile() { # $1=file $2=flags
   fi
   echo "$o"
 }
+# The commit the menu shows after the version. Empty outside a git checkout,
+# and the menu then shows the version alone. The whole SHA, for the link to
+# GitHub behind it. BLOCKS5_COMMIT names another one than git does: GitHub
+# builds a pull request from a merge commit of its own, which nobody knows.
+COMMIT=${BLOCKS5_COMMIT:-$(git -C "$HERE" rev-parse -q --verify HEAD 2>/dev/null)}
 OBJS=""
 for f in $CSRCS; do n=$((n+1)); o=$(compile "$f" "$CFLAGS") || { fail=1; continue; }; OBJS="$OBJS $o"; done
 for f in $SRCS;  do
@@ -146,6 +151,8 @@ for f in $SRCS;  do
   # the two output directories keep them apart anyway.
   extra=""
   case "$f" in */test_hooks.cpp|*/testhooks.cpp|*/engine.cpp|*/renderer.cpp) extra="$HOOKS";; esac
+  # Only the menu, or every commit would recompile everything.
+  case "$f" in */gs_menu.cpp) [ -n "$COMMIT" ] && extra="-DBLOCKS5_COMMIT=\"$COMMIT\"";; esac
   o=$(compile "$f" "$CXXFLAGS $extra") || { fail=1; continue; }
   OBJS="$OBJS $o"
 done

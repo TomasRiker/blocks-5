@@ -27,6 +27,9 @@ env:
   EMSDK_VERSION: 7.0.5
   PLAYWRIGHT_VERSION: 1.63.0
   B5_SHOTS: ${{ github.workspace }}/shots
+  # What the menu shows: the pull request's last commit, not the merge commit
+  # checked out for it. Empty elsewhere, where build.sh asks git.
+  BLOCKS5_COMMIT: ${{ github.event.pull_request.head.sha }}
 jobs:
   build:
     runs-on: ubuntu-24.04
