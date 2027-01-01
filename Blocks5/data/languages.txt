@@ -186,6 +186,11 @@ $MM_UPDATE_ASK
 §en:A click asks the website for the newest version.
 §de:Ein Klick fragt auf der Website nach der neuesten Version.
 
+$MM_OPEN_COMMIT
+// Only in the browser: the tooltip over the version, which shows the commit the game was built from
+§en:A click opens this version's commit on GitHub.
+§de:Ein Klick öffnet den Commit dieser Version auf GitHub.
+
 // *******
 // OPTIONS
 // *******

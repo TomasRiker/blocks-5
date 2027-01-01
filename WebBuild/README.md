@@ -22,6 +22,10 @@ git clone https://github.com/emscripten-core/emsdk && emsdk/emsdk install latest
 
 Serve `build/` over HTTP; `file://` will not work.
 
+The menu shows the commit the build was made from behind the version, and a click
+on it opens that commit on GitHub. `build.sh` asks git for it, so commit first: a
+change that is not committed shows under the commit before it.
+
 `build.sh` writes `htaccess` out as `.htaccess` beside `index.html`, which gives
 Apache the headers the caching story depends on: a year of `immutable` for the
 three stamped payload files, `no-cache, must-revalidate` for `index.html`, `sw.js`,

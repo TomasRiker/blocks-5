@@ -1,12 +1,22 @@
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <Dialog>
 	<!-- The version alone, where no update check can run: in the browser,
+	     where the commit it was built from follows in parentheses,
 	     and under Linux with neither curl nor wget installed.
 	     GS_Menu::onEnter shows either this or the button below. In the
 	     dark bar of 13 rows, whose middle the digits' seven stand in. -->
 	<StaticText name="Version" x="5" y="2">
 		<Font>tooltip_font.xml</Font>
 	</StaticText>
+	<!-- Over that text where a commit follows the version, which it opens on
+	     GitHub. Draws nothing. GS_Menu::onEnter shows it and makes it as
+	     wide as the text. -->
+	<Button name="Commit" x="0" y="0" w="0" h="15">
+		<Hidden />
+		<ExtendedStyle />
+		<Title></Title>
+		<ToolTip>$MM_OPEN_COMMIT</ToolTip>
+	</Button>
 	<!-- The version and, under it, what the update check is doing, which
 	     GS_Menu::updateVersionButton() writes every tick. A button, because
 	     a click asks the website, or opens the download page once it has
