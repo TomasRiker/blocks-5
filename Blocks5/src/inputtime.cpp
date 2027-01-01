@@ -31,6 +31,7 @@ void InputTime::beforeSDLInit()
 		var maxAge = $0;
 		var receive = SDL.receiveEvent;
 		SDL.receiveEvent = function(event) {
+			noteKey(event);
 			var first = SDL.events.length;
 			receive.call(SDL, event);
 			var stamp = event.b5time !== undefined ? event.b5time : event.timeStamp;
@@ -40,6 +41,27 @@ void InputTime::beforeSDLInit()
 			for (var i = first; i < SDL.events.length; i++) {
 				if (typeof SDL.events[i] === "object") SDL.events[i].b5ticks = ticks;
 			}
+		};
+		// SDL makes a key of an event's keyCode, which goes by what the key
+		// means at that moment and can differ between its press and its release:
+		// on the Neo layout both Shift keys are let go of as Caps Lock, and
+		// under Windows a digit on the number pad as an arrow once Shift is
+		// down. The key pressed would stay held for good. So whatever a place on
+		// the keyboard (event.code) was pressed as, its repeats and its release
+		// are too. A key without a code, a phone's keyboard's, goes by itself.
+		var pressedAs = new Map();
+		var lookup = SDL.lookupKeyCodeForEvent;
+		SDL.lookupKeyCodeForEvent = function(event) {
+			return event.b5key !== undefined ? event.b5key : lookup.call(SDL, event);
+		};
+		var noteKey = function(event) {
+			// The page lost the focus: SDL lets go of every key by itself.
+			if (event.type === "blur" || event.type === "visibilitychange") pressedAs.clear();
+			if ((event.type !== "keydown" && event.type !== "keyup") || !event.code) return;
+			var known = pressedAs.get(event.code);
+			if (event.type === "keyup") pressedAs.delete(event.code);
+			else if (!event.repeat || known === undefined) pressedAs.set(event.code, known = lookup.call(SDL, event));
+			if (known !== undefined) event.b5key = known;
 		};
 		// SDL_PollEvent makes the C event of the oldest one here.
 		var make = SDL.makeCEvent;

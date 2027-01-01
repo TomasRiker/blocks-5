@@ -68,6 +68,12 @@ place where the message or X event it was made of can still be asked.
   on everything SDL queues of that event. It goes in before `SDL_Init`, which registers the listener by
   reference. A touch `pre.js` copies and a key the pad sends carry the original event's time as `b5time`.
 
+**In the browser a key is let go of as what it was pressed as.** Emscripten's SDL makes its key of the DOM
+event's `keyCode`, which goes by what the key means at that moment: the Neo layout lets go of Shift as Caps Lock, and
+Windows of the number pad's 4 as an arrow once Shift is down. The same wrapper therefore keeps the key each
+`event.code` went down as and gives it to the repeats and the release, or the key would stay held until the page
+loses the focus. Natively SDL goes by the scan code and has no such case. `WebBuild/test/layout.js` holds it.
+
 An event SDL makes up itself, a key repeat for one, takes the time it was made, and one more than ten
 seconds old is taken for one of now.
 
